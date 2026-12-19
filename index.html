@@ -15,45 +15,49 @@
       --card: var(--tg-theme-secondary-bg-color, #1e1e33);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 14px;
+      padding: 16px;
       user-select: none;
       touch-action: none;
     }
     .header {
       width: 100%;
-      max-width: 340px;
+      max-width: 360px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 10px;
+      margin-bottom: 14px;
     }
-    h1 { font-size: 22px; }
+    h1 { font-size: 24px; }
     .stats {
       display: flex;
-      gap: 14px;
-      font-size: 14px;
+      gap: 16px;
+      font-size: 15px;
       color: var(--hint);
     }
-    .stats strong { color: var(--text); font-size: 16px; }
+    .stats strong { color: var(--text); font-size: 18px; }
     .canvas-wrap {
       position: relative;
       width: 100%;
-      max-width: 340px;
+      max-width: 360px;
       aspect-ratio: 1 / 1;
       background: var(--card);
-      border-radius: 16px;
+      border-radius: 18px;
       overflow: hidden;
       border: 2px solid rgba(255,255,255,0.08);
-      margin-bottom: 14px;
     }
     canvas {
       width: 100%;
@@ -63,60 +67,33 @@
     .overlay {
       position: absolute;
       inset: 0;
-      background: rgba(18, 18, 31, 0.82);
+      background: rgba(18, 18, 31, 0.85);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 12px;
+      gap: 14px;
       text-align: center;
       padding: 20px;
     }
     .overlay.hidden { display: none; }
-    .overlay h2 { font-size: 24px; }
+    .overlay h2 { font-size: 26px; }
     .overlay p { font-size: 15px; color: var(--hint); }
     .start-btn {
       background: var(--btn);
       color: var(--btn-text);
       border: none;
-      padding: 12px 28px;
-      border-radius: 12px;
-      font-size: 16px;
+      padding: 14px 36px;
+      border-radius: 14px;
+      font-size: 17px;
       font-weight: 600;
       cursor: pointer;
     }
-    .controls {
-      display: grid;
-      grid-template-columns: repeat(3, 64px);
-      grid-template-rows: repeat(2, 54px);
-      gap: 8px;
-      justify-content: center;
-    }
-    .ctrl-btn {
-      background: var(--card);
-      color: var(--text);
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 12px;
-      font-size: 22px;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-    .ctrl-btn:active {
-      background: var(--btn);
-      color: var(--btn-text);
-      transform: scale(0.95);
-    }
-    .up { grid-column: 2; grid-row: 1; }
-    .left { grid-column: 1; grid-row: 2; }
-    .down { grid-column: 2; grid-row: 2; }
-    .right { grid-column: 3; grid-row: 2; }
     .tip {
-      margin-top: 10px;
-      font-size: 12px;
+      margin-top: 16px;
+      font-size: 14px;
       color: var(--hint);
+      text-align: center;
     }
   </style>
 </head>
@@ -129,28 +106,23 @@
     </div>
   </div>
 
-  <div class="canvas-wrap" id="touchArea">
+  <div class="canvas-wrap">
     <canvas id="game" width="320" height="320"></canvas>
     <div class="overlay" id="overlay">
       <h2 id="ovTitle">Готов?</h2>
-      <p id="ovSub">Управляй свайпами по полю или кнопками ниже</p>
+      <p id="ovSub">Проходи сквозь стены! Умираешь только от хвоста.</p>
       <button class="start-btn" onclick="startGame()">Играть</button>
     </div>
   </div>
 
-  <div class="controls">
-    <button class="ctrl-btn up" onclick="setDir(0, -1)">▲</button>
-    <button class="ctrl-btn left" onclick="setDir(-1, 0)">◄</button>
-    <button class="ctrl-btn down" onclick="setDir(0, 1)">▼</button>
-    <button class="ctrl-btn right" onclick="setDir(1, 0)">►</button>
-  </div>
-  <div class="tip">Можно водить пальцем прямо по полю (свайпы)</div>
+  <div class="tip">Води пальцем в любую сторону по всему экрану</div>
 
   <script>
     const tg = window.Telegram?.WebApp;
     if (tg) {
       tg.ready();
       tg.expand();
+      if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
     }
 
     const canvas = document.getElementById('game');
@@ -213,14 +185,14 @@
 
     function step() {
       dir = nextDir;
-      const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+      // Проход сквозь стены (как на Nokia)
+      const head = {
+        x: (snake[0].x + dir.x + gridSize) % gridSize,
+        y: (snake[0].y + dir.y + gridSize) % gridSize
+      };
 
-      // Столкновение со стеной или собой
-      if (
-        head.x < 0 || head.x >= gridSize ||
-        head.y < 0 || head.y >= gridSize ||
-        snake.some(s => s.x === head.x && s.y === head.y)
-      ) {
+      // Смерть только если укусил свой хвост
+      if (snake.some(s => s.x === head.x && s.y === head.y)) {
         gameOver();
         return;
       }
@@ -239,7 +211,7 @@
         spawnFood();
         // Плавное ускорение
         if (speed > 70) {
-          speed -= 3;
+          speed -= 2;
           clearInterval(timer);
           timer = setInterval(step, speed);
         }
@@ -270,7 +242,7 @@
       running = false;
       clearInterval(timer);
       tg?.HapticFeedback?.notificationOccurred?.('error');
-      ovTitle.textContent = 'Игра окончена';
+      ovTitle.textContent = 'Укусил хвост!';
       ovSub.textContent = `Твой счёт: ${score}  •  Рекорд: ${best}`;
       overlay.classList.remove('hidden');
     }
@@ -278,28 +250,40 @@
     function setDir(x, y) {
       if (!running) return;
       if (x === -dir.x && y === -dir.y) return;
+      if (nextDir.x === x && nextDir.y === y) return;
       nextDir = { x, y };
       haptic('light');
     }
 
-    // Управление свайпами
-    let sx = 0, sy = 0;
-    const touchArea = document.getElementById('touchArea');
-    touchArea.addEventListener('touchstart', e => {
+    // Мгновенные свайпы по всему экрану (работает даже не отрывая палец)
+    let sx = 0, sy = 0, active = false;
+    window.addEventListener('touchstart', e => {
+      if (!running) return;
       sx = e.touches[0].clientX;
       sy = e.touches[0].clientY;
+      active = true;
     }, { passive: true });
 
-    touchArea.addEventListener('touchend', e => {
-      const dx = e.changedTouches[0].clientX - sx;
-      const dy = e.changedTouches[0].clientY - sy;
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
-      if (Math.abs(dx) > Math.abs(dy)) {
-        setDir(dx > 0 ? 1 : -1, 0);
-      } else {
-        setDir(0, dy > 0 ? 1 : -1);
+    window.addEventListener('touchmove', e => {
+      if (!active || !running) return;
+      const cx = e.touches[0].clientX;
+      const cy = e.touches[0].clientY;
+      const dx = cx - sx;
+      const dy = cy - sy;
+
+      if (Math.max(Math.abs(dx), Math.abs(dy)) > 18) {
+        if (Math.abs(dx) > Math.abs(dy)) {
+          setDir(dx > 0 ? 1 : -1, 0);
+        } else {
+          setDir(0, dy > 0 ? 1 : -1);
+        }
+        // Сбрасываем точку отсчёта, чтобы можно было поворачивать плавно, не отрывая палец
+        sx = cx;
+        sy = cy;
       }
     }, { passive: true });
+
+    window.addEventListener('touchend', () => { active = false; }, { passive: true });
 
     // Клавиатура (если откроешь с ПК)
     window.addEventListener('keydown', e => {
@@ -313,6 +297,3 @@
   </script>
 </body>
 </html>
-
-
-      
