@@ -113,6 +113,18 @@
       color: var(--hint);
       text-align: center;
     }
+    .copyright {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--hint);
+      text-align: center;
+      opacity: 0.85;
+    }
+    .copyright a {
+      color: var(--btn);
+      text-decoration: none;
+      font-weight: 600;
+    }
   </style>
 </head>
 <body>
@@ -138,6 +150,11 @@
 
   <div class="tip">Води пальцем в любую сторону по всему экрану</div>
 
+  <div class="copyright">
+    Игра создана © Дастан Шадыбеков •
+    <a href="https://t.me/dshadybekov" id="authorLink">@dshadybekov</a>
+  </div>
+
   <script>
     const tg = window.Telegram?.WebApp;
     if (tg) {
@@ -145,6 +162,14 @@
       tg.expand();
       if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
     }
+
+    // Открытие ссылки на Telegram внутри Mini App
+    document.getElementById('authorLink').addEventListener('click', (e) => {
+      if (tg?.openTelegramLink) {
+        e.preventDefault();
+        tg.openTelegramLink('https://t.me/dshadybekov');
+      }
+    });
 
     // --- Звуковой движок (Web Audio API, без внешних файлов) ---
     let audioCtx = null;
@@ -191,18 +216,15 @@
       osc.stop(now + duration + 0.02);
     }
 
-    // Сочный звук "хуп!" при съедании обычного яблока
     function playEat() {
       playTone(320, 760, 0.11, 'sine', 0.18);
     }
 
-    // Звонкий двойной звук для золотого яблока
     function playGold() {
       playTone(587, 880, 0.12, 'triangle', 0.2, 0);
       playTone(880, 1318, 0.22, 'sine', 0.2, 0.08);
     }
 
-    // Короткий звук проигрыша
     function playGameOver() {
       playTone(260, 110, 0.28, 'sawtooth', 0.14, 0);
       playTone(180, 80, 0.32, 'triangle', 0.12, 0.1);
@@ -219,13 +241,13 @@
 
     const gridSize = 16;
     const tile = canvas.width / gridSize;
-    const GOLD_DURATION = 6000; // 6 секунд
+    const GOLD_DURATION = 6000;
 
     let snake = [];
     let dir = { x: 1, y: 0 };
     let nextDir = { x: 1, y: 0 };
     let food = { x: 10, y: 10 };
-    let gold = null; // { x, y, expiresAt }
+    let gold = null;
     let eatenCount = 0;
     let score = 0;
     let best = Number(localStorage.getItem('snake_best') || 0);
@@ -285,19 +307,16 @@
           const cy = gold.y * tile + tile / 2;
           const pct = Math.max(0, left / GOLD_DURATION);
 
-          // Мягкое свечение
           ctx.fillStyle = 'rgba(250, 204, 21, 0.25)';
           ctx.beginPath();
           ctx.arc(cx, cy, tile / 2 + 2, 0, Math.PI * 2);
           ctx.fill();
 
-          // Само золотое яблоко
           ctx.fillStyle = '#facc15';
           ctx.beginPath();
           ctx.arc(cx, cy, tile / 2 - 2, 0, Math.PI * 2);
           ctx.fill();
 
-          // Кольцо-таймер
           ctx.strokeStyle = '#fde047';
           ctx.lineWidth = 2.5;
           ctx.beginPath();
@@ -333,20 +352,17 @@
         y: (snake[0].y + dir.y + gridSize) % gridSize
       };
 
-      // Смерть только от хвоста
       if (snake.some(s => s.x === head.x && s.y === head.y)) {
         gameOver();
         return;
       }
 
-      // Проверяем истечение времени золотого яблока
       if (gold && Date.now() >= gold.expiresAt) {
         gold = null;
       }
 
       snake.unshift(head);
 
-      // Съели золотое яблоко
       if (gold && head.x === gold.x && head.y === gold.y) {
         score += 5;
         scoreEl.textContent = score;
@@ -355,7 +371,6 @@
         haptic('heavy');
         playGold();
       } else if (head.x === food.x && head.y === food.y) {
-        // Съели обычное яблоко
         score++;
         eatenCount++;
         scoreEl.textContent = score;
@@ -364,12 +379,10 @@
         playEat();
         spawnFood();
 
-        // Каждые 5 обычных яблок появляется золотое
         if (eatenCount % 5 === 0 && !gold) {
           spawnGold();
         }
 
-        // Плавное ускорение
         if (speed > 70) {
           speed -= 2;
           clearInterval(timer);
@@ -460,5 +473,3 @@
   </script>
 </body>
 </html>
-
-
