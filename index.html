@@ -41,14 +41,32 @@
       align-items: center;
       margin-bottom: 14px;
     }
+    .title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
     h1 { font-size: 24px; }
+    .sound-btn {
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: var(--text);
+      border-radius: 10px;
+      width: 36px;
+      height: 36px;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
     .stats {
       display: flex;
-      gap: 16px;
-      font-size: 15px;
+      gap: 14px;
+      font-size: 14px;
       color: var(--hint);
     }
-    .stats strong { color: var(--text); font-size: 18px; }
+    .stats strong { color: var(--text); font-size: 17px; }
     .canvas-wrap {
       position: relative;
       width: 100%;
@@ -67,7 +85,7 @@
     .overlay {
       position: absolute;
       inset: 0;
-      background: rgba(18, 18, 31, 0.85);
+      background: rgba(18, 18, 31, 0.86);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -78,7 +96,7 @@
     }
     .overlay.hidden { display: none; }
     .overlay h2 { font-size: 26px; }
-    .overlay p { font-size: 15px; color: var(--hint); }
+    .overlay p { font-size: 15px; color: var(--hint); line-height: 1.4; }
     .start-btn {
       background: var(--btn);
       color: var(--btn-text);
@@ -99,7 +117,10 @@
 </head>
 <body>
   <div class="header">
-    <h1>🐍 Змейка</h1>
+    <div class="title-wrap">
+      <h1>🐍 Змейка</h1>
+      <button class="sound-btn" id="soundBtn" onclick="toggleSound()" title="Звук">🔊</button>
+    </div>
     <div class="stats">
       <span>Счёт: <strong id="score">0</strong></span>
       <span>Рекорд: <strong id="best">0</strong></span>
@@ -110,7 +131,7 @@
     <canvas id="game" width="320" height="320"></canvas>
     <div class="overlay" id="overlay">
       <h2 id="ovTitle">Готов?</h2>
-      <p id="ovSub">Проходи сквозь стены! Умираешь только от хвоста.</p>
+      <p id="ovSub">Лови золотые яблоки (+5 очков) за 6 секунд!<br>Стены проходимы, умираешь только от хвоста.</p>
       <button class="start-btn" onclick="startGame()">Играть</button>
     </div>
   </div>
@@ -125,6 +146,69 @@
       if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
     }
 
+    // --- Звуковой движок (Web Audio API, без внешних файлов) ---
+    let audioCtx = null;
+    let soundOn = localStorage.getItem('snake_sound') !== '0';
+    const soundBtn = document.getElementById('soundBtn');
+    soundBtn.textContent = soundOn ? '🔊' : '🔇';
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      localStorage.setItem('snake_sound', soundOn ? '1' : '0');
+      soundBtn.textContent = soundOn ? '🔊' : '🔇';
+      if (soundOn) {
+        initAudio();
+        playEat();
+      }
+    }
+
+    function playTone(freq, endFreq, duration, type = 'sine', gainVal = 0.16, delay = 0) {
+      if (!soundOn || !audioCtx) return;
+      const now = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (endFreq !== freq) {
+        osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+      }
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(gainVal, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    // Сочный звук "хуп!" при съедании обычного яблока
+    function playEat() {
+      playTone(320, 760, 0.11, 'sine', 0.18);
+    }
+
+    // Звонкий двойной звук для золотого яблока
+    function playGold() {
+      playTone(587, 880, 0.12, 'triangle', 0.2, 0);
+      playTone(880, 1318, 0.22, 'sine', 0.2, 0.08);
+    }
+
+    // Короткий звук проигрыша
+    function playGameOver() {
+      playTone(260, 110, 0.28, 'sawtooth', 0.14, 0);
+      playTone(180, 80, 0.32, 'triangle', 0.12, 0.1);
+    }
+
+    // --- Игровая логика ---
     const canvas = document.getElementById('game');
     const ctx = canvas.getContext('2d');
     const scoreEl = document.getElementById('score');
@@ -135,11 +219,14 @@
 
     const gridSize = 16;
     const tile = canvas.width / gridSize;
+    const GOLD_DURATION = 6000; // 6 секунд
 
     let snake = [];
     let dir = { x: 1, y: 0 };
     let nextDir = { x: 1, y: 0 };
     let food = { x: 10, y: 10 };
+    let gold = null; // { x, y, expiresAt }
+    let eatenCount = 0;
     let score = 0;
     let best = Number(localStorage.getItem('snake_best') || 0);
     let speed = 135;
@@ -152,26 +239,74 @@
       tg?.HapticFeedback?.impactOccurred?.(type);
     }
 
-    function spawnFood() {
+    function randomFreeCell() {
       let pos;
+      let tries = 0;
       do {
         pos = {
           x: Math.floor(Math.random() * gridSize),
           y: Math.floor(Math.random() * gridSize)
         };
-      } while (snake.some(s => s.x === pos.x && s.y === pos.y));
-      food = pos;
+        tries++;
+      } while (
+        tries < 200 && (
+          snake.some(s => s.x === pos.x && s.y === pos.y) ||
+          (food && food.x === pos.x && food.y === pos.y) ||
+          (gold && gold.x === pos.x && gold.y === pos.y)
+        )
+      );
+      return pos;
+    }
+
+    function spawnFood() {
+      food = randomFreeCell();
+    }
+
+    function spawnGold() {
+      const pos = randomFreeCell();
+      gold = { x: pos.x, y: pos.y, expiresAt: Date.now() + GOLD_DURATION };
     }
 
     function draw() {
       ctx.fillStyle = '#1e1e33';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Еда (яблоко)
+      // Обычное яблоко
       ctx.fillStyle = '#ff4d4d';
       ctx.beginPath();
       ctx.arc(food.x * tile + tile / 2, food.y * tile + tile / 2, tile / 2 - 2, 0, Math.PI * 2);
       ctx.fill();
+
+      // Золотое яблоко + круговой таймер
+      if (gold) {
+        const left = gold.expiresAt - Date.now();
+        if (left > 0) {
+          const cx = gold.x * tile + tile / 2;
+          const cy = gold.y * tile + tile / 2;
+          const pct = Math.max(0, left / GOLD_DURATION);
+
+          // Мягкое свечение
+          ctx.fillStyle = 'rgba(250, 204, 21, 0.25)';
+          ctx.beginPath();
+          ctx.arc(cx, cy, tile / 2 + 2, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Само золотое яблоко
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath();
+          ctx.arc(cx, cy, tile / 2 - 2, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Кольцо-таймер
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(cx, cy, tile / 2 + 0.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+          ctx.stroke();
+        } else {
+          gold = null;
+        }
+      }
 
       // Змейка
       snake.forEach((seg, i) => {
@@ -183,32 +318,57 @@
       });
     }
 
+    function updateBest() {
+      if (score > best) {
+        best = score;
+        bestEl.textContent = best;
+        localStorage.setItem('snake_best', best);
+      }
+    }
+
     function step() {
       dir = nextDir;
-      // Проход сквозь стены (как на Nokia)
       const head = {
         x: (snake[0].x + dir.x + gridSize) % gridSize,
         y: (snake[0].y + dir.y + gridSize) % gridSize
       };
 
-      // Смерть только если укусил свой хвост
+      // Смерть только от хвоста
       if (snake.some(s => s.x === head.x && s.y === head.y)) {
         gameOver();
         return;
       }
 
+      // Проверяем истечение времени золотого яблока
+      if (gold && Date.now() >= gold.expiresAt) {
+        gold = null;
+      }
+
       snake.unshift(head);
 
-      if (head.x === food.x && head.y === food.y) {
-        score++;
+      // Съели золотое яблоко
+      if (gold && head.x === gold.x && head.y === gold.y) {
+        score += 5;
         scoreEl.textContent = score;
+        updateBest();
+        gold = null;
+        haptic('heavy');
+        playGold();
+      } else if (head.x === food.x && head.y === food.y) {
+        // Съели обычное яблоко
+        score++;
+        eatenCount++;
+        scoreEl.textContent = score;
+        updateBest();
         haptic('medium');
-        if (score > best) {
-          best = score;
-          bestEl.textContent = best;
-          localStorage.setItem('snake_best', best);
-        }
+        playEat();
         spawnFood();
+
+        // Каждые 5 обычных яблок появляется золотое
+        if (eatenCount % 5 === 0 && !gold) {
+          spawnGold();
+        }
+
         // Плавное ускорение
         if (speed > 70) {
           speed -= 2;
@@ -223,10 +383,13 @@
     }
 
     function startGame() {
+      initAudio();
       clearInterval(timer);
       snake = [{ x: 6, y: 8 }, { x: 5, y: 8 }, { x: 4, y: 8 }];
       dir = { x: 1, y: 0 };
       nextDir = { x: 1, y: 0 };
+      gold = null;
+      eatenCount = 0;
       score = 0;
       speed = 135;
       scoreEl.textContent = '0';
@@ -242,6 +405,7 @@
       running = false;
       clearInterval(timer);
       tg?.HapticFeedback?.notificationOccurred?.('error');
+      playGameOver();
       ovTitle.textContent = 'Укусил хвост!';
       ovSub.textContent = `Твой счёт: ${score}  •  Рекорд: ${best}`;
       overlay.classList.remove('hidden');
@@ -255,10 +419,11 @@
       haptic('light');
     }
 
-    // Мгновенные свайпы по всему экрану (работает даже не отрывая палец)
+    // Мгновенные свайпы по всему экрану
     let sx = 0, sy = 0, active = false;
     window.addEventListener('touchstart', e => {
       if (!running) return;
+      initAudio();
       sx = e.touches[0].clientX;
       sy = e.touches[0].clientY;
       active = true;
@@ -277,7 +442,6 @@
         } else {
           setDir(0, dy > 0 ? 1 : -1);
         }
-        // Сбрасываем точку отсчёта, чтобы можно было поворачивать плавно, не отрывая палец
         sx = cx;
         sy = cy;
       }
@@ -285,7 +449,6 @@
 
     window.addEventListener('touchend', () => { active = false; }, { passive: true });
 
-    // Клавиатура (если откроешь с ПК)
     window.addEventListener('keydown', e => {
       if (e.key === 'ArrowUp') setDir(0, -1);
       if (e.key === 'ArrowDown') setDir(0, 1);
@@ -297,3 +460,5 @@
   </script>
 </body>
 </html>
+
+
