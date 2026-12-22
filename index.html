@@ -1,343 +1,441 @@
-<!-- ... existing code ... -->
-        /* Базовые стили и шрифты */
-        * {
-            box-sizing: border-box;
-            user-select: none;
-            -webkit-user-select: none;
-            -webkit-touch-callout: none;
-        }
-        body, html {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            background-color: #060814;
-            font-family: 'Inter', sans-serif;
-            color: #fff;
-            touch-action: none;
-            overscroll-behavior: none;
-        }
-        .font-display { font-family: 'Orbitron', sans-serif; }
-<!-- ... existing code ... -->
-        /* Анимация пульсации отсчёта */
-        @keyframes popIn {
-            0% { transform: scale(1.8); opacity: 0; }
-            30% { transform: scale(0.95); opacity: 1; }
-            100% { transform: scale(1); opacity: 1; }
-        }
-        .countdown-pop { animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-
-        /* Сенсорные кнопки для смартфона */
-        .touch-btn {
-            background: rgba(10, 18, 42, 0.58);
-            border: 2px solid rgba(0, 240, 255, 0.45);
-            box-shadow: 0 0 14px rgba(0, 240, 255, 0.25), inset 0 0 10px rgba(0, 240, 255, 0.12);
-            backdrop-filter: blur(6px);
-            -webkit-backdrop-filter: blur(6px);
-            color: #e0f7ff;
-            touch-action: none;
-            transition: transform 0.08s ease, background 0.08s ease, box-shadow 0.08s ease;
-        }
-        .touch-btn.pressed {
-            transform: scale(0.92);
-            background: rgba(0, 240, 255, 0.32);
-            box-shadow: 0 0 22px rgba(0, 240, 255, 0.75);
-        }
-        .touch-fire {
-            background: linear-gradient(135deg, rgba(255, 0, 128, 0.55), rgba(121, 40, 202, 0.55));
-            border-color: rgba(255, 102, 178, 0.85);
-            box-shadow: 0 0 20px rgba(255, 0, 128, 0.45), inset 0 0 12px rgba(255, 255, 255, 0.18);
-        }
-        .touch-fire.pressed {
-            background: linear-gradient(135deg, rgba(255, 0, 128, 0.88), rgba(121, 40, 202, 0.88));
-            box-shadow: 0 0 28px rgba(255, 0, 128, 0.9);
-        }
-    </style>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Погода и Снег — Талас / Бакай-Ата</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: rgba(30, 41, 59, 0.72);
+      --card-border: rgba(148, 163, 184, 0.16);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --snow: #bae6fd;
+      --warn: #fbbf24;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #172554 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .container { max-width: 900px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .title h1 { font-size: 1.4rem; font-weight: 700; }
+    .title p { font-size: 0.85rem; color: var(--muted); }
+    .search-box {
+      display: flex;
+      gap: 8px;
+      flex: 1;
+      max-width: 340px;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .search-box button {
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 14px;
+      backdrop-filter: blur(12px);
+    }
+    .snow-banner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(14, 165, 233, 0.08));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      font-size: 0.95rem;
+    }
+    .snow-banner .icon { font-size: 1.6rem; }
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    .temp-main { font-size: 3.2rem; font-weight: 800; line-height: 1; }
+    .cond { font-size: 1.1rem; color: var(--snow); margin-top: 6px; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(120px, 1fr));
+      gap: 10px;
+      font-size: 0.9rem;
+    }
+    .stat {
+      background: rgba(15, 23, 42, 0.45);
+      padding: 10px 12px;
+      border-radius: 12px;
+    }
+    .stat span { display: block; color: var(--muted); font-size: 0.78rem; }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab {
+      flex: 1;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: var(--card);
+      color: var(--muted);
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: transparent;
+    }
+    .hourly-scroll {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+    .hour-item {
+      min-width: 78px;
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 10px 8px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+    .hour-item.has-snow {
+      border-color: rgba(56, 189, 248, 0.65);
+      background: rgba(56, 189, 248, 0.14);
+    }
+    .hour-time { font-size: 0.82rem; color: var(--muted); }
+    .hour-icon { font-size: 1.4rem; margin: 6px 0; }
+    .hour-temp { font-weight: 700; font-size: 1rem; }
+    .hour-snow { font-size: 0.75rem; color: var(--snow); margin-top: 4px; }
+    .day-row {
+      display: grid;
+      grid-template-columns: 110px 44px 1fr 90px;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+    }
+    .day-row:hover { background: rgba(255,255,255,0.05); }
+    .day-row.active-day { background: rgba(56, 189, 248, 0.12); }
+    .day-name { font-weight: 600; font-size: 0.92rem; }
+    .day-sub { font-size: 0.76rem; color: var(--snow); }
+    .day-temps { text-align: right; font-weight: 600; font-size: 0.92rem; }
+    .day-min { color: var(--muted); font-weight: 400; margin-left: 6px; }
+    .month-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+      gap: 8px;
+    }
+    .month-cell {
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+    .month-cell.trend { opacity: 0.85; border-style: dashed; }
+    .hidden { display: none; }
+    footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 16px;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
 </head>
-<body class="relative w-full h-full">
+<body>
+  <div class="container">
+    <header>
+      <div class="title">
+        <h1 id="cityTitle">Бакай-Ата</h1>
+        <p id="updatedAt">Загрузка прогноза…</p>
+      </div>
+      <div class="search-box">
+        <input id="cityInput" type="text" placeholder="Поиск села или города..." />
+        <button id="searchBtn">Найти</button>
+      </div>
+    </header>
 
-    <!-- Основной Canvas -->
-    <canvas id="gameCanvas"></canvas>
-
-    <!-- Верхняя панель управления (переключатель ПК/Телефон, звук, меню) -->
-    <div class="fixed top-3 right-3 z-30 flex items-center gap-2">
-        <button id="deviceToggleBtn" class="px-3 py-2 rounded-xl glass-panel text-[11px] sm:text-xs font-display font-bold tracking-wide text-cyan-300 hover:text-white hover:border-cyan-400 transition cursor-pointer">
-            Режим: ПК
-        </button>
-        <button id="muteBtn" class="p-2.5 rounded-xl glass-panel text-cyan-300 hover:text-white hover:border-cyan-400 transition cursor-pointer" title="Звук">
-<!-- ... existing code ... -->
-        <button id="menuBtn" class="hidden px-3 py-2 rounded-xl glass-panel text-xs font-display font-bold tracking-wider text-cyan-300 hover:text-white hover:border-cyan-400 transition cursor-pointer">
-            МЕНЮ
-        </button>
+    <div id="snowBanner" class="snow-banner">
+      <div class="icon">❄️</div>
+      <div id="snowText">Проверяем ближайший снегопад…</div>
     </div>
 
-    <!-- Ненавязчивая подсказка о горизонтальном положении экрана на телефоне -->
-    <div id="portraitHint" class="hidden fixed top-14 left-1/2 -translate-x-1/2 z-30 px-3 py-1.5 rounded-full glass-panel text-[11px] text-amber-300 font-semibold pointer-events-none whitespace-nowrap">
-        Поверните телефон горизонтально для лучшего обзора
+    <div class="card hero">
+      <div>
+        <div class="temp-main" id="curTemp">--°</div>
+        <div class="cond" id="curCond">—</div>
+      </div>
+      <div class="stats">
+        <div class="stat"><span>Ощущается как</span><strong id="curFeel">--°</strong></div>
+        <div class="stat"><span>Ветер</span><strong id="curWind">-- м/с</strong></div>
+        <div class="stat"><span>Влажность</span><strong id="curHum">--%</strong></div>
+        <div class="stat"><span>Снег сейчас</span><strong id="curSnow">0 см</strong></div>
+      </div>
     </div>
 
-    <!-- Сенсорные кнопки для смартфона (появляются только в мобильном режиме во время гонки) -->
-    <div id="touchControls" class="hidden fixed inset-x-0 bottom-0 z-20 p-4 sm:p-6 flex items-end justify-between pointer-events-none">
-        <!-- Лево: руль -->
-        <div class="flex items-center gap-3 pointer-events-auto">
-            <button id="btnLeft" class="touch-btn w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center text-3xl font-bold">
-                ◀
-            </button>
-            <button id="btnRight" class="touch-btn w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center text-3xl font-bold">
-                ▶
-            </button>
-        </div>
-
-        <!-- Право: бонус + газ/тормоз -->
-        <div class="flex items-end gap-3 pointer-events-auto">
-            <button id="btnFire" class="touch-btn touch-fire w-18 h-18 sm:w-20 sm:h-20 px-3 py-2 rounded-full flex flex-col items-center justify-center">
-                <span id="touchFireIcon" class="text-2xl leading-none">🚀</span>
-                <span class="text-[10px] font-display font-bold tracking-wide mt-0.5">ОГОНЬ</span>
-            </button>
-            <div class="flex flex-col gap-2.5">
-                <button id="btnGas" class="touch-btn w-16 h-14 sm:w-20 sm:h-16 rounded-2xl flex flex-col items-center justify-center font-display font-bold text-xs">
-                    <span class="text-xl leading-none">▲</span>
-                    <span>ГАЗ</span>
-                </button>
-                <button id="btnBrake" class="touch-btn w-16 h-12 sm:w-20 sm:h-14 rounded-2xl flex flex-col items-center justify-center font-display font-bold text-[10px] border-pink-400/50">
-                    <span class="text-base leading-none">▼</span>
-                    <span>ТОРМОЗ</span>
-                </button>
-            </div>
-        </div>
+    <div class="tabs">
+      <button class="tab active" data-tab="today">Почасовой</button>
+      <button class="tab" data-tab="days16">16 дней</button>
+      <button class="tab" data-tab="month">Месяц (тренд)</button>
     </div>
 
-    <!-- Оверлей обратного отсчёта 3-2-1-ВПЕРЁД -->
-<!-- ... existing code ... -->
-            <!-- Выбор режима -->
-            <div class="flex flex-wrap justify-center gap-3 mb-6 w-full">
-                <button id="mode2p" class="mode-btn active flex-1 min-w-[160px] py-3 px-4 rounded-2xl border border-cyan-500/40 bg-slate-900/80 font-display text-sm font-bold tracking-wide transition cursor-pointer">
-                    2 ИГРОКА (Split-Screen)
-                </button>
-                <button id="modeBot" class="mode-btn flex-1 min-w-[160px] py-3 px-4 rounded-2xl border border-cyan-500/40 bg-slate-900/80 font-display text-sm font-bold tracking-wide transition cursor-pointer">
-                    1 ИГРОК ПРОТИВ БОТА
-                </button>
-            </div>
-<!-- ... existing code ... -->
-            <div class="flex gap-3 w-full">
-                <button id="restartBtn" class="neon-btn flex-1 py-3.5 rounded-2xl font-display font-bold text-base tracking-wider text-white cursor-pointer">
-                    ИГРАТЬ СНОВА
-                </button>
-                <button id="backToMenuBtn" class="px-5 py-3.5 rounded-2xl border border-slate-500/50 bg-slate-800/80 hover:bg-slate-700 font-display font-bold text-sm text-slate-200 cursor-pointer transition">
-                    В МЕНЮ
-                </button>
-            </div>
-<!-- ... existing code ... -->
-        let gameMode = '2p'; // '2p' | 'bot'
-        let isMobileMode = false;
-        let gameState = 'menu'; // 'menu' | 'countdown' | 'racing' | 'finished'
-        let raceTime = 0;
-        let lastTime = 0;
-        let countdownVal = 3;
-        let countdownTimer = 0;
+    <div id="tab-today" class="card">
+      <h3 id="hourlyTitle" style="margin-bottom:12px; font-size:1rem;">Сегодня по часам</h3>
+      <div id="hourlyList" class="hourly-scroll"></div>
+    </div>
 
-        const touchInput = { left: false, right: false, gas: false, brake: false };
+    <div id="tab-days16" class="card hidden">
+      <p style="font-size:0.82rem; color:var(--muted); margin-bottom:10px;">Нажмите на любой день, чтобы увидеть почасовой прогноз.</p>
+      <div id="dailyList"></div>
+    </div>
 
-        function detectIsMobile() {
-            const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-            const touchPts = (navigator.maxTouchPoints || 0) > 0;
-            return coarse || (touchPts && window.innerWidth <= 920);
+    <div id="tab-month" class="card hidden">
+      <p style="font-size:0.82rem; color:var(--muted); margin-bottom:10px;">
+        Первые 16 дней — точный прогноз. Дни 17–30 — ориентировочный тренд на основе климатической нормы.
+      </p>
+      <div id="monthGrid" class="month-grid"></div>
+    </div>
+
+    <footer>
+      Данные: <a href="https://open-meteo.com/" target="_blank">Open-Meteo API</a> • Автообновление
+    </footer>
+  </div>
+
+  <script>
+    const wmoMap = {
+      0: ["Ясно", "☀️"], 1: ["Преимущ. ясно", "🌤️"], 2: ["Переменная облачность", "⛅"],
+      3: ["Пасмурно", "☁️"], 45: ["Туман", "🌫️"], 48: ["Изморозь", "🌫️"],
+      51: ["Морось", "🌦️"], 53: ["Морось", "🌦️"], 55: ["Сильная морось", "🌧️"],
+      61: ["Небольшой дождь", "🌧️"], 63: ["Дождь", "🌧️"], 65: ["Сильный дождь", "🌧️"],
+      71: ["Небольшой снег", "🌨️"], 73: ["Снег", "❄️"], 75: ["Сильный снег", "❄️"],
+      77: ["Снежные зёрна", "🌨️"], 85: ["Снегопад", "❄️"], 86: ["Сильный снегопад", "❄️"]
+    };
+
+    let currentData = null;
+    let selectedDayIdx = 0;
+
+    function getWmo(code) {
+      return wmoMap[code] || ["Облачно", "☁️"];
+    }
+
+    function formatDay(iso) {
+      const d = new Date(iso + "T00:00:00");
+      return d.toLocaleDateString("ru-RU", { weekday: "short", day: "numeric", month: "short" });
+    }
+
+    async function loadWeather(lat = 42.4906, lon = 71.9247, name = "Бакай-Ата") {
+      document.getElementById("cityTitle").textContent = name;
+      document.getElementById("updatedAt").textContent = "Обновляем данные…";
+
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+        `&current=temperature_2m,relative_humidity_2m,apparent_temperature,snowfall,weather_code,wind_speed_10m` +
+        `&hourly=temperature_2m,apparent_temperature,snowfall,precipitation_probability,weather_code,wind_speed_10m` +
+        `&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_probability_max` +
+        `&timezone=auto&forecast_days=16`;
+
+      const res = await fetch(url);
+      const data = await res.json();
+      currentData = data;
+
+      const cur = data.current;
+      const [desc, icon] = getWmo(cur.weather_code);
+      document.getElementById("curTemp").textContent = `${Math.round(cur.temperature_2m)}°`;
+      document.getElementById("curCond").textContent = `${icon} ${desc}`;
+      document.getElementById("curFeel").textContent = `${Math.round(cur.apparent_temperature)}°`;
+      document.getElementById("curWind").textContent = `${(cur.wind_speed_10m / 3.6).toFixed(1)} м/с`;
+      document.getElementById("curHum").textContent = `${cur.relative_humidity_2m}%`;
+      document.getElementById("curSnow").textContent = `${cur.snowfall || 0} см`;
+      document.getElementById("updatedAt").textContent =
+        "Обновлено: " + new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+
+      checkSnowAlert(data);
+      renderHourly(0);
+      renderDaily();
+      renderMonth();
+    }
+
+    function checkSnowAlert(data) {
+      const now = new Date();
+      let found = null;
+      for (let i = 0; i < data.hourly.time.length; i++) {
+        const t = new Date(data.hourly.time[i]);
+        if (t < now) continue;
+        const sf = data.hourly.snowfall[i];
+        const code = data.hourly.weather_code[i];
+        if (sf > 0 || [71, 73, 75, 77, 85, 86].includes(code)) {
+          found = { time: t, sf };
+          break;
         }
+      }
+      const el = document.getElementById("snowText");
+      if (found) {
+        const dateStr = found.time.toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+        const timeStr = found.time.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+        el.innerHTML = `<strong>Ближайший снег:</strong> ${dateStr} около <strong>${timeStr}</strong> (ожидается ~${found.sf} см/ч).`;
+      } else {
+        el.innerHTML = "<strong>В ближайшие 16 дней</strong> сильного снега не ожидается.";
+      }
+    }
 
-        function updatePortraitHint() {
-            const hint = document.getElementById('portraitHint');
-            const isPortrait = window.innerHeight > window.innerWidth;
-            hint.classList.toggle('hidden', !(isMobileMode && isPortrait));
-        }
+    function renderHourly(dayIdx) {
+      selectedDayIdx = dayIdx;
+      const dateStr = currentData.daily.time[dayIdx];
+      document.getElementById("hourlyTitle").textContent =
+        dayIdx === 0 ? "Сегодня по часам" : `Почасовой прогноз: ${formatDay(dateStr)}`;
 
-        function applyDeviceMode(mobile) {
-            isMobileMode = mobile;
-            const btn = document.getElementById('deviceToggleBtn');
-            btn.textContent = mobile ? 'Режим: Телефон' : 'Режим: ПК';
+      const list = document.getElementById("hourlyList");
+      list.innerHTML = "";
+      for (let i = 0; i < currentData.hourly.time.length; i++) {
+        if (!currentData.hourly.time[i].startsWith(dateStr)) continue;
+        const hour = currentData.hourly.time[i].slice(11, 16);
+        const temp = Math.round(currentData.hourly.temperature_2m[i]);
+        const sf = currentData.hourly.snowfall[i];
+        const prob = currentData.hourly.precipitation_probability[i] || 0;
+        const [, icon] = getWmo(currentData.hourly.weather_code[i]);
 
-            if (mobile) {
-                gameMode = 'bot';
-                document.getElementById('modeBot').classList.add('active');
-                document.getElementById('mode2p').classList.remove('active');
-            }
+        const div = document.createElement("div");
+        div.className = "hour-item" + (sf > 0 ? " has-snow" : "");
+        div.innerHTML = `
+          <div class="hour-time">${hour}</div>
+          <div class="hour-icon">${icon}</div>
+          <div class="hour-temp">${temp}°</div>
+          <div class="hour-snow">${sf > 0 ? "❄️ " + sf + " см" : (prob > 0 ? prob + "%" : "—")}</div>
+        `;
+        list.appendChild(div);
+      }
+    }
 
-            const tc = document.getElementById('touchControls');
-            tc.classList.toggle('hidden', !(isMobileMode && (gameState === 'racing' || gameState === 'countdown')));
-            updatePortraitHint();
-        }
-<!-- ... existing code ... -->
-                // Клавиатура + Сенсорное управление
-                if (this.id === 1) {
-                    if (keys['KeyW'] || touchInput.gas) throttle += 1;
-                    if (keys['KeyS'] || touchInput.brake) throttle -= 0.75;
-                    if (keys['KeyA'] || touchInput.left) steer -= 1;
-                    if (keys['KeyD'] || touchInput.right) steer += 1;
-                } else {
-                    if (keys['ArrowUp']) throttle += 1;
-                    if (keys['ArrowDown']) throttle -= 0.75;
-                    if (keys['ArrowLeft']) steer -= 1;
-                    if (keys['ArrowRight']) steer += 1;
-                }
-<!-- ... existing code ... -->
-        function render() {
-            const w = canvas.width;
-            const h = canvas.height;
-            ctx.fillStyle = '#060814';
-            ctx.fillRect(0, 0, w, h);
+    function renderDaily() {
+      const container = document.getElementById("dailyList");
+      container.innerHTML = "";
+      currentData.daily.time.forEach((d, idx) => {
+        const [desc, icon] = getWmo(currentData.daily.weather_code[idx]);
+        const maxT = Math.round(currentData.daily.temperature_2m_max[idx]);
+        const minT = Math.round(currentData.daily.temperature_2m_min[idx]);
+        const snow = currentData.daily.snowfall_sum[idx] || 0;
 
-            if (isMobileMode || gameMode === 'bot') {
-                // Одиночный полноэкранный вид (особенно удобно на смартфоне)
-                const car = cars[0];
-                ctx.save();
-                ctx.beginPath();
-                ctx.rect(0, 0, w, h);
-                ctx.clip();
-
-                const shakeX = car.shake > 0 ? (Math.random() - 0.5) * car.shake : 0;
-                const shakeY = car.shake > 0 ? (Math.random() - 0.5) * car.shake : 0;
-
-                ctx.translate(w / 2 + shakeX, h / 2 + shakeY);
-                const zoom = Math.min(0.95, Math.max(0.55, Math.min(w, h) / 620));
-                ctx.scale(zoom, zoom);
-                ctx.translate(-car.camX, -car.camY);
-
-                drawWorld();
-                ctx.restore();
-
-                if (gameState !== 'menu') {
-                    drawPlayerHUD(car, 0, 0, w, h);
-                }
-
-                // Обновление иконки на мобильной кнопке ОГОНЬ
-                if (isMobileMode) {
-                    const iconEl = document.getElementById('touchFireIcon');
-                    const s = car.slots[0];
-                    iconEl.textContent = s ? POWERUP_TYPES[s].icon : '•';
-                }
-            } else {
-                // Разделённый экран (Split-Screen) для 2 игроков на ПК/ноутбуке
-                const halfW = w / 2;
-                const viewports = [
-                    { car: cars[0], x: 0,     y: 0, w: halfW, h: h },
-                    { car: cars[1], x: halfW, y: 0, w: halfW, h: h }
-                ];
-
-                for (const vp of viewports) {
-                    ctx.save();
-                    ctx.beginPath();
-                    ctx.rect(vp.x, vp.y, vp.w, vp.h);
-                    ctx.clip();
-
-                    const shakeX = vp.car.shake > 0 ? (Math.random() - 0.5) * vp.car.shake : 0;
-                    const shakeY = vp.car.shake > 0 ? (Math.random() - 0.5) * vp.car.shake : 0;
-
-                    ctx.translate(vp.x + vp.w / 2 + shakeX, vp.y + vp.h / 2 + shakeY);
-                    const zoom = Math.min(0.85, Math.max(0.55, Math.min(vp.w, vp.h) / 680));
-                    ctx.scale(zoom, zoom);
-                    ctx.translate(-vp.car.camX, -vp.car.camY);
-
-                    drawWorld();
-                    ctx.restore();
-
-                    if (gameState !== 'menu') {
-                        drawPlayerHUD(vp.car, vp.x, vp.y, vp.w, vp.h);
-                    }
-                }
-
-                // Неоновая линия разделения экранов
-                ctx.fillStyle = '#00f0ff';
-                ctx.shadowColor = '#00f0ff';
-                ctx.shadowBlur = 12;
-                ctx.fillRect(halfW - 2, 0, 4, h);
-                ctx.shadowBlur = 0;
-            }
-        }
-
-        /* =====================================================================
-           УПРАВЛЕНИЕ СОСТОЯНИЕМ ИГРЫ И ИНТЕРФЕЙСОМ
-        ===================================================================== */
-        function resizeCanvas() {
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
-            canvas.width = Math.floor(window.innerWidth * dpr);
-            canvas.height = Math.floor(window.innerHeight * dpr);
-            canvas.style.width = window.innerWidth + 'px';
-            canvas.style.height = window.innerHeight + 'px';
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            updatePortraitHint();
-        }
-        window.addEventListener('resize', resizeCanvas);
-        resizeCanvas();
-<!-- ... existing code ... -->
-            const overlay = document.getElementById('countdownOverlay');
-            const textEl = document.getElementById('countdownText');
-            overlay.classList.remove('hidden');
-            textEl.textContent = '3';
-            textEl.className = 'font-display font-black text-7xl sm:text-9xl neon-text-cyan tracking-widest countdown-pop';
-            sfx.countdown(false);
-
-            if (isMobileMode) {
-                document.getElementById('touchControls').classList.remove('hidden');
-            }
-        }
-<!-- ... existing code ... -->
-        const goMenu = () => {
-            gameState = 'menu';
-            document.getElementById('victoryScreen').classList.add('hidden');
-            document.getElementById('countdownOverlay').classList.add('hidden');
-            document.getElementById('menuBtn').classList.add('hidden');
-            document.getElementById('touchControls').classList.add('hidden');
-            document.getElementById('mainMenu').classList.remove('hidden');
+        const row = document.createElement("div");
+        row.className = "day-row" + (idx === selectedDayIdx ? " active-day" : "");
+        row.innerHTML = `
+          <div class="day-name">${idx === 0 ? "Сегодня" : formatDay(d)}</div>
+          <div style="font-size:1.3rem; text-align:center;">${icon}</div>
+          <div>
+            <div>${desc}</div>
+            <div class="day-sub">${snow > 0 ? `Снег: ${snow.toFixed(1)} см` : ""}</div>
+          </div>
+          <div class="day-temps">${maxT}° <span class="day-min">${minT}°</span></div>
+        `;
+        row.onclick = () => {
+          renderHourly(idx);
+          switchTab("today");
         };
-        document.getElementById('menuBtn').addEventListener('click', goMenu);
-        document.getElementById('backToMenuBtn').addEventListener('click', goMenu);
-        document.getElementById('deviceToggleBtn').addEventListener('click', () => {
-            applyDeviceMode(!isMobileMode);
-        });
-        document.getElementById('muteBtn').addEventListener('click', () => {
-            sfx.init();
-            const muted = sfx.toggleMute();
-            document.getElementById('soundOnIcon').classList.toggle('hidden', muted);
-            document.getElementById('soundOffIcon').classList.toggle('hidden', !muted);
-        });
+        container.appendChild(row);
+      });
+    }
 
-        // Привязка мультитач-кнопок смартфона
-        function bindHoldButton(id, key) {
-            const el = document.getElementById(id);
-            const on = (e) => { e.preventDefault(); touchInput[key] = true; el.classList.add('pressed'); };
-            const off = (e) => { e.preventDefault(); touchInput[key] = false; el.classList.remove('pressed'); };
-            el.addEventListener('touchstart', on, { passive: false });
-            el.addEventListener('touchend', off, { passive: false });
-            el.addEventListener('touchcancel', off, { passive: false });
-            el.addEventListener('mousedown', on);
-            el.addEventListener('mouseup', off);
-            el.addEventListener('mouseleave', off);
+    function renderMonth() {
+      const grid = document.getElementById("monthGrid");
+      grid.innerHTML = "";
+      const daily = currentData.daily;
+      for (let i = 0; i < 30; i++) {
+        const cell = document.createElement("div");
+        if (i < daily.time.length) {
+          const [, icon] = getWmo(daily.weather_code[i]);
+          cell.className = "month-cell";
+          cell.innerHTML = `
+            <div style="font-size:0.78rem; color:var(--muted);">${formatDay(daily.time[i])}</div>
+            <div style="font-size:1.3rem; margin:4px 0;">${icon}</div>
+            <div style="font-weight:700;">${Math.round(daily.temperature_2m_max[i])}° / ${Math.round(daily.temperature_2m_min[i])}°</div>
+            <div style="font-size:0.75rem; color:var(--snow);">${daily.snowfall_sum[i] > 0 ? "❄️ " + daily.snowfall_sum[i].toFixed(1) + " см" : "Без снега"}</div>
+          `;
+        } else {
+          const baseDate = new Date(daily.time[0] + "T00:00:00");
+          baseDate.setDate(baseDate.getDate() + i);
+          const avgMax = Math.round(daily.temperature_2m_max.slice(-5).reduce((a, b) => a + b, 0) / 5);
+          const avgMin = Math.round(daily.temperature_2m_min.slice(-5).reduce((a, b) => a + b, 0) / 5);
+          cell.className = "month-cell trend";
+          cell.innerHTML = `
+            <div style="font-size:0.78rem; color:var(--muted);">${baseDate.toLocaleDateString("ru-RU", { day: "numeric", month: "short" })}</div>
+            <div style="font-size:1.2rem; margin:4px 0;">⛅</div>
+            <div style="font-weight:600;">~${avgMax}° / ~${avgMin}°</div>
+            <div style="font-size:0.72rem; color:var(--muted);">тренд</div>
+          `;
         }
-        bindHoldButton('btnLeft', 'left');
-        bindHoldButton('btnRight', 'right');
-        bindHoldButton('btnGas', 'gas');
-        bindHoldButton('btnBrake', 'brake');
+        grid.appendChild(cell);
+      }
+    }
 
-        const fireBtn = document.getElementById('btnFire');
-        const onFire = (e) => {
-            e.preventDefault();
-            fireBtn.classList.add('pressed');
-            if (gameState === 'racing') cars[0].usePowerup();
-        };
-        const offFire = (e) => {
-            e.preventDefault();
-            fireBtn.classList.remove('pressed');
-        };
-        fireBtn.addEventListener('touchstart', onFire, { passive: false });
-        fireBtn.addEventListener('touchend', offFire, { passive: false });
-        fireBtn.addEventListener('mousedown', onFire);
-        fireBtn.addEventListener('mouseup', offFire);
-<!-- ... existing code ... -->
-        window.onload = function() {
-            resizeCanvas();
-            applyDeviceMode(detectIsMobile());
-            requestAnimationFrame(gameLoop);
-        };
-    </script>
+    function switchTab(name) {
+      document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+      ["today", "days16", "month"].forEach(t => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== name);
+      });
+    }
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.onclick = () => switchTab(btn.dataset.tab);
+    });
+
+    async function searchCity() {
+      const q = document.getElementById("cityInput").value.trim();
+      if (!q) return;
+      const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=ru`;
+      const res = await fetch(geoUrl);
+      const data = await res.json();
+      if (data.results && data.results.length > 0) {
+        const place = data.results[0];
+        loadWeather(place.latitude, place.longitude, place.name);
+      } else {
+        alert("Населённый пункт не найден. Попробуйте другое название (например, Талас или Бишкек).");
+      }
+    }
+
+    document.getElementById("searchBtn").onclick = searchCity;
+    document.getElementById("cityInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") searchCity();
+    });
+
+    loadWeather();
+  </script>
 </body>
 </html>
