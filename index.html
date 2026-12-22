@@ -2,118 +2,182 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Погода и Снег — Талас / Бакай-Ата</title>
   <style>
     :root {
       --bg: #0b1120;
-      --card: rgba(30, 41, 59, 0.72);
+      --card: rgba(30, 41, 59, 0.78);
       --card-border: rgba(148, 163, 184, 0.16);
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
       --snow: #bae6fd;
-      --warn: #fbbf24;
+      --tg: #229ED9;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: radial-gradient(circle at top, #172554 0%, var(--bg) 55%);
       color: var(--text);
       min-height: 100vh;
-      padding: 16px;
+      padding: 12px;
     }
-    .container { max-width: 900px; margin: 0 auto; }
+    .container {
+      width: 100%;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .author-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--snow);
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 12px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+    }
+    .author-bar strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+    .tg-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--tg);
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.76rem;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .tg-link:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+    .tg-link svg {
+      width: 14px;
+      height: 14px;
+      fill: currentColor;
+      flex-shrink: 0;
+    }
     header {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 10px;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
-    .title h1 { font-size: 1.4rem; font-weight: 700; }
-    .title p { font-size: 0.85rem; color: var(--muted); }
+    .title h1 { font-size: 1.35rem; font-weight: 700; }
+    .title p { font-size: 0.82rem; color: var(--muted); }
     .search-box {
       display: flex;
       gap: 8px;
-      flex: 1;
-      max-width: 340px;
+      width: 100%;
+      max-width: 360px;
     }
     .search-box input {
-      width: 100%;
-      padding: 10px 14px;
+      flex: 1;
+      min-width: 0;
+      padding: 10px 12px;
       border-radius: 12px;
       border: 1px solid var(--card-border);
       background: var(--card);
       color: var(--text);
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       outline: none;
     }
     .search-box button {
-      padding: 10px 16px;
+      padding: 10px 14px;
       border-radius: 12px;
       border: none;
       background: var(--accent);
       color: #0f172a;
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
     }
     .card {
       background: var(--card);
       border: 1px solid var(--card-border);
       border-radius: 18px;
-      padding: 18px;
-      margin-bottom: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
       backdrop-filter: blur(12px);
+      width: 100%;
+      overflow: hidden;
     }
     .snow-banner {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(14, 165, 233, 0.08));
       border: 1px solid rgba(56, 189, 248, 0.35);
       border-radius: 16px;
-      padding: 14px 16px;
-      margin-bottom: 14px;
-      font-size: 0.95rem;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      font-size: 0.9rem;
+      line-height: 1.35;
     }
-    .snow-banner .icon { font-size: 1.6rem; }
+    .snow-banner .icon { font-size: 1.5rem; flex-shrink: 0; }
     .hero {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 16px;
+      gap: 14px;
     }
-    .temp-main { font-size: 3.2rem; font-weight: 800; line-height: 1; }
-    .cond { font-size: 1.1rem; color: var(--snow); margin-top: 6px; }
+    .temp-main { font-size: 3rem; font-weight: 800; line-height: 1; }
+    .cond { font-size: 1.05rem; color: var(--snow); margin-top: 6px; }
     .stats {
       display: grid;
-      grid-template-columns: repeat(2, minmax(120px, 1fr));
-      gap: 10px;
-      font-size: 0.9rem;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      width: 100%;
+      max-width: 340px;
+      font-size: 0.88rem;
     }
     .stat {
       background: rgba(15, 23, 42, 0.45);
-      padding: 10px 12px;
+      padding: 10px;
       border-radius: 12px;
     }
-    .stat span { display: block; color: var(--muted); font-size: 0.78rem; }
+    .stat span { display: block; color: var(--muted); font-size: 0.75rem; margin-bottom: 2px; }
     .tabs {
       display: flex;
-      gap: 8px;
-      margin-bottom: 14px;
+      gap: 6px;
+      margin-bottom: 12px;
+      width: 100%;
     }
     .tab {
       flex: 1;
-      padding: 10px;
+      min-width: 0;
+      padding: 10px 6px;
       border-radius: 12px;
       border: 1px solid var(--card-border);
       background: var(--card);
       color: var(--muted);
       font-weight: 600;
+      font-size: 0.84rem;
       cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .tab.active {
       background: var(--accent);
@@ -122,16 +186,17 @@
     }
     .hourly-scroll {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       overflow-x: auto;
-      padding-bottom: 8px;
+      padding-bottom: 6px;
+      -webkit-overflow-scrolling: touch;
     }
     .hour-item {
-      min-width: 78px;
+      min-width: 72px;
       background: rgba(15, 23, 42, 0.5);
       border: 1px solid var(--card-border);
       border-radius: 14px;
-      padding: 10px 8px;
+      padding: 10px 6px;
       text-align: center;
       flex-shrink: 0;
     }
@@ -139,51 +204,105 @@
       border-color: rgba(56, 189, 248, 0.65);
       background: rgba(56, 189, 248, 0.14);
     }
-    .hour-time { font-size: 0.82rem; color: var(--muted); }
-    .hour-icon { font-size: 1.4rem; margin: 6px 0; }
-    .hour-temp { font-weight: 700; font-size: 1rem; }
-    .hour-snow { font-size: 0.75rem; color: var(--snow); margin-top: 4px; }
+    .hour-time { font-size: 0.8rem; color: var(--muted); }
+    .hour-icon { font-size: 1.35rem; margin: 5px 0; }
+    .hour-temp { font-weight: 700; font-size: 0.95rem; }
+    .hour-snow { font-size: 0.72rem; color: var(--snow); margin-top: 4px; }
+
     .day-row {
       display: grid;
-      grid-template-columns: 110px 44px 1fr 90px;
+      grid-template-columns: minmax(76px, 0.95fr) 34px minmax(0, 1.25fr) auto;
       align-items: center;
-      gap: 10px;
-      padding: 12px;
+      gap: 8px;
+      padding: 11px 8px;
       border-radius: 12px;
       cursor: pointer;
       border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+      width: 100%;
     }
-    .day-row:hover { background: rgba(255,255,255,0.05); }
-    .day-row.active-day { background: rgba(56, 189, 248, 0.12); }
-    .day-name { font-weight: 600; font-size: 0.92rem; }
-    .day-sub { font-size: 0.76rem; color: var(--snow); }
-    .day-temps { text-align: right; font-weight: 600; font-size: 0.92rem; }
-    .day-min { color: var(--muted); font-weight: 400; margin-left: 6px; }
+    .day-row:last-child { border-bottom: none; }
+    .day-row:hover { background: rgba(255, 255, 255, 0.05); }
+    .day-row.active-day { background: rgba(56, 189, 248, 0.14); }
+    .day-name {
+      font-weight: 600;
+      font-size: 0.86rem;
+      line-height: 1.2;
+    }
+    .day-icon {
+      font-size: 1.25rem;
+      text-align: center;
+    }
+    .day-desc-wrap {
+      min-width: 0;
+    }
+    .day-desc {
+      font-size: 0.84rem;
+      line-height: 1.2;
+      overflow-wrap: break-word;
+    }
+    .day-sub {
+      font-size: 0.72rem;
+      color: var(--snow);
+      margin-top: 2px;
+    }
+    .day-temps {
+      text-align: right;
+      font-weight: 700;
+      font-size: 0.88rem;
+      white-space: nowrap;
+      padding-left: 2px;
+    }
+    .day-min {
+      color: var(--muted);
+      font-weight: 500;
+      margin-left: 5px;
+    }
+
     .month-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px;
+    }
+    @media (min-width: 600px) {
+      .month-grid {
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      }
     }
     .month-cell {
       background: rgba(15, 23, 42, 0.5);
       border: 1px solid var(--card-border);
       border-radius: 12px;
-      padding: 10px;
+      padding: 8px 6px;
       text-align: center;
     }
     .month-cell.trend { opacity: 0.85; border-style: dashed; }
     .hidden { display: none; }
     footer {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
       text-align: center;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--muted);
-      margin-top: 16px;
+      margin-top: 12px;
+      padding-bottom: 14px;
     }
-    footer a { color: var(--accent); text-decoration: none; }
+    footer a.source-link { color: var(--accent); text-decoration: none; }
   </style>
 </head>
 <body>
   <div class="container">
+    <div class="author-bar">
+      <span>Этот сайт сделан мной — <strong>© 2026 Дастан Шадыбеков</strong></span>
+      <a class="tg-link" href="https://t.me/dshadybekov" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/>
+        </svg>
+        @dshadybekov
+      </a>
+    </div>
+
     <header>
       <div class="title">
         <h1 id="cityTitle">Бакай-Ата</h1>
@@ -216,28 +335,34 @@
     <div class="tabs">
       <button class="tab active" data-tab="today">Почасовой</button>
       <button class="tab" data-tab="days16">16 дней</button>
-      <button class="tab" data-tab="month">Месяц (тренд)</button>
+      <button class="tab" data-tab="month">Месяц</button>
     </div>
 
     <div id="tab-today" class="card">
-      <h3 id="hourlyTitle" style="margin-bottom:12px; font-size:1rem;">Сегодня по часам</h3>
+      <h3 id="hourlyTitle" style="margin-bottom:10px; font-size:0.95rem;">Сегодня по часам</h3>
       <div id="hourlyList" class="hourly-scroll"></div>
     </div>
 
     <div id="tab-days16" class="card hidden">
-      <p style="font-size:0.82rem; color:var(--muted); margin-bottom:10px;">Нажмите на любой день, чтобы увидеть почасовой прогноз.</p>
+      <p style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;">Нажмите на любой день, чтобы увидеть почасовой прогноз.</p>
       <div id="dailyList"></div>
     </div>
 
     <div id="tab-month" class="card hidden">
-      <p style="font-size:0.82rem; color:var(--muted); margin-bottom:10px;">
-        Первые 16 дней — точный прогноз. Дни 17–30 — ориентировочный тренд на основе климатической нормы.
+      <p style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;">
+        Первые 16 дней — точный прогноз. Дни 17–30 — ориентировочный тренд.
       </p>
       <div id="monthGrid" class="month-grid"></div>
     </div>
 
     <footer>
-      Данные: <a href="https://open-meteo.com/" target="_blank">Open-Meteo API</a> • Автообновление
+      <a class="tg-link" href="https://t.me/dshadybekov" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/>
+        </svg>
+        Написать в Telegram (@dshadybekov)
+      </a>
+      <div>© 2026 Дастан Шадыбеков • Данные: <a class="source-link" href="https://open-meteo.com/" target="_blank">Open-Meteo API</a></div>
     </footer>
   </div>
 
@@ -358,12 +483,12 @@
         row.className = "day-row" + (idx === selectedDayIdx ? " active-day" : "");
         row.innerHTML = `
           <div class="day-name">${idx === 0 ? "Сегодня" : formatDay(d)}</div>
-          <div style="font-size:1.3rem; text-align:center;">${icon}</div>
-          <div>
-            <div>${desc}</div>
-            <div class="day-sub">${snow > 0 ? `Снег: ${snow.toFixed(1)} см` : ""}</div>
+          <div class="day-icon">${icon}</div>
+          <div class="day-desc-wrap">
+            <div class="day-desc">${desc}</div>
+            ${snow > 0 ? `<div class="day-sub">Снег: ${snow.toFixed(1)} см</div>` : ""}
           </div>
-          <div class="day-temps">${maxT}° <span class="day-min">${minT}°</span></div>
+          <div class="day-temps">${maxT}°<span class="day-min">${minT}°</span></div>
         `;
         row.onclick = () => {
           renderHourly(idx);
@@ -383,10 +508,10 @@
           const [, icon] = getWmo(daily.weather_code[i]);
           cell.className = "month-cell";
           cell.innerHTML = `
-            <div style="font-size:0.78rem; color:var(--muted);">${formatDay(daily.time[i])}</div>
-            <div style="font-size:1.3rem; margin:4px 0;">${icon}</div>
-            <div style="font-weight:700;">${Math.round(daily.temperature_2m_max[i])}° / ${Math.round(daily.temperature_2m_min[i])}°</div>
-            <div style="font-size:0.75rem; color:var(--snow);">${daily.snowfall_sum[i] > 0 ? "❄️ " + daily.snowfall_sum[i].toFixed(1) + " см" : "Без снега"}</div>
+            <div style="font-size:0.74rem; color:var(--muted);">${formatDay(daily.time[i])}</div>
+            <div style="font-size:1.25rem; margin:4px 0;">${icon}</div>
+            <div style="font-weight:700; font-size:0.84rem;">${Math.round(daily.temperature_2m_max[i])}° / ${Math.round(daily.temperature_2m_min[i])}°</div>
+            <div style="font-size:0.7rem; color:var(--snow);">${daily.snowfall_sum[i] > 0 ? "❄️ " + daily.snowfall_sum[i].toFixed(1) + " см" : "Без снега"}</div>
           `;
         } else {
           const baseDate = new Date(daily.time[0] + "T00:00:00");
@@ -395,10 +520,10 @@
           const avgMin = Math.round(daily.temperature_2m_min.slice(-5).reduce((a, b) => a + b, 0) / 5);
           cell.className = "month-cell trend";
           cell.innerHTML = `
-            <div style="font-size:0.78rem; color:var(--muted);">${baseDate.toLocaleDateString("ru-RU", { day: "numeric", month: "short" })}</div>
-            <div style="font-size:1.2rem; margin:4px 0;">⛅</div>
-            <div style="font-weight:600;">~${avgMax}° / ~${avgMin}°</div>
-            <div style="font-size:0.72rem; color:var(--muted);">тренд</div>
+            <div style="font-size:0.74rem; color:var(--muted);">${baseDate.toLocaleDateString("ru-RU", { day: "numeric", month: "short" })}</div>
+            <div style="font-size:1.15rem; margin:4px 0;">⛅</div>
+            <div style="font-weight:600; font-size:0.82rem;">~${avgMax}° / ~${avgMin}°</div>
+            <div style="font-size:0.68rem; color:var(--muted);">тренд</div>
           `;
         }
         grid.appendChild(cell);
