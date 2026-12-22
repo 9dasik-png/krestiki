@@ -1,475 +1,343 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Змейка</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <style>
-    :root {
-      --bg: var(--tg-theme-bg-color, #12121f);
-      --text: var(--tg-theme-text-color, #ffffff);
-      --hint: var(--tg-theme-hint-color, #9aa0a6);
-      --btn: var(--tg-theme-button-color, #3390ec);
-      --btn-text: var(--tg-theme-button-text-color, #ffffff);
-      --card: var(--tg-theme-secondary-bg-color, #1e1e33);
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      overscroll-behavior: none;
-    }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      user-select: none;
-      touch-action: none;
-    }
-    .header {
-      width: 100%;
-      max-width: 360px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-    }
-    .title-wrap {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    h1 { font-size: 24px; }
-    .sound-btn {
-      background: var(--card);
-      border: 1px solid rgba(255,255,255,0.1);
-      color: var(--text);
-      border-radius: 10px;
-      width: 36px;
-      height: 36px;
-      font-size: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-    }
-    .stats {
-      display: flex;
-      gap: 14px;
-      font-size: 14px;
-      color: var(--hint);
-    }
-    .stats strong { color: var(--text); font-size: 17px; }
-    .canvas-wrap {
-      position: relative;
-      width: 100%;
-      max-width: 360px;
-      aspect-ratio: 1 / 1;
-      background: var(--card);
-      border-radius: 18px;
-      overflow: hidden;
-      border: 2px solid rgba(255,255,255,0.08);
-    }
-    canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-    .overlay {
-      position: absolute;
-      inset: 0;
-      background: rgba(18, 18, 31, 0.86);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      text-align: center;
-      padding: 20px;
-    }
-    .overlay.hidden { display: none; }
-    .overlay h2 { font-size: 26px; }
-    .overlay p { font-size: 15px; color: var(--hint); line-height: 1.4; }
-    .start-btn {
-      background: var(--btn);
-      color: var(--btn-text);
-      border: none;
-      padding: 14px 36px;
-      border-radius: 14px;
-      font-size: 17px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .tip {
-      margin-top: 16px;
-      font-size: 14px;
-      color: var(--hint);
-      text-align: center;
-    }
-    .copyright {
-      margin-top: 12px;
-      font-size: 12px;
-      color: var(--hint);
-      text-align: center;
-      opacity: 0.85;
-    }
-    .copyright a {
-      color: var(--btn);
-      text-decoration: none;
-      font-weight: 600;
-    }
-  </style>
+<!-- ... existing code ... -->
+        /* Базовые стили и шрифты */
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #060814;
+            font-family: 'Inter', sans-serif;
+            color: #fff;
+            touch-action: none;
+            overscroll-behavior: none;
+        }
+        .font-display { font-family: 'Orbitron', sans-serif; }
+<!-- ... existing code ... -->
+        /* Анимация пульсации отсчёта */
+        @keyframes popIn {
+            0% { transform: scale(1.8); opacity: 0; }
+            30% { transform: scale(0.95); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .countdown-pop { animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+        /* Сенсорные кнопки для смартфона */
+        .touch-btn {
+            background: rgba(10, 18, 42, 0.58);
+            border: 2px solid rgba(0, 240, 255, 0.45);
+            box-shadow: 0 0 14px rgba(0, 240, 255, 0.25), inset 0 0 10px rgba(0, 240, 255, 0.12);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            color: #e0f7ff;
+            touch-action: none;
+            transition: transform 0.08s ease, background 0.08s ease, box-shadow 0.08s ease;
+        }
+        .touch-btn.pressed {
+            transform: scale(0.92);
+            background: rgba(0, 240, 255, 0.32);
+            box-shadow: 0 0 22px rgba(0, 240, 255, 0.75);
+        }
+        .touch-fire {
+            background: linear-gradient(135deg, rgba(255, 0, 128, 0.55), rgba(121, 40, 202, 0.55));
+            border-color: rgba(255, 102, 178, 0.85);
+            box-shadow: 0 0 20px rgba(255, 0, 128, 0.45), inset 0 0 12px rgba(255, 255, 255, 0.18);
+        }
+        .touch-fire.pressed {
+            background: linear-gradient(135deg, rgba(255, 0, 128, 0.88), rgba(121, 40, 202, 0.88));
+            box-shadow: 0 0 28px rgba(255, 0, 128, 0.9);
+        }
+    </style>
 </head>
-<body>
-  <div class="header">
-    <div class="title-wrap">
-      <h1>🐍 Змейка</h1>
-      <button class="sound-btn" id="soundBtn" onclick="toggleSound()" title="Звук">🔊</button>
+<body class="relative w-full h-full">
+
+    <!-- Основной Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Верхняя панель управления (переключатель ПК/Телефон, звук, меню) -->
+    <div class="fixed top-3 right-3 z-30 flex items-center gap-2">
+        <button id="deviceToggleBtn" class="px-3 py-2 rounded-xl glass-panel text-[11px] sm:text-xs font-display font-bold tracking-wide text-cyan-300 hover:text-white hover:border-cyan-400 transition cursor-pointer">
+            Режим: ПК
+        </button>
+        <button id="muteBtn" class="p-2.5 rounded-xl glass-panel text-cyan-300 hover:text-white hover:border-cyan-400 transition cursor-pointer" title="Звук">
+<!-- ... existing code ... -->
+        <button id="menuBtn" class="hidden px-3 py-2 rounded-xl glass-panel text-xs font-display font-bold tracking-wider text-cyan-300 hover:text-white hover:border-cyan-400 transition cursor-pointer">
+            МЕНЮ
+        </button>
     </div>
-    <div class="stats">
-      <span>Счёт: <strong id="score">0</strong></span>
-      <span>Рекорд: <strong id="best">0</strong></span>
+
+    <!-- Ненавязчивая подсказка о горизонтальном положении экрана на телефоне -->
+    <div id="portraitHint" class="hidden fixed top-14 left-1/2 -translate-x-1/2 z-30 px-3 py-1.5 rounded-full glass-panel text-[11px] text-amber-300 font-semibold pointer-events-none whitespace-nowrap">
+        Поверните телефон горизонтально для лучшего обзора
     </div>
-  </div>
 
-  <div class="canvas-wrap">
-    <canvas id="game" width="320" height="320"></canvas>
-    <div class="overlay" id="overlay">
-      <h2 id="ovTitle">Готов?</h2>
-      <p id="ovSub">Лови золотые яблоки (+5 очков) за 6 секунд!<br>Стены проходимы, умираешь только от хвоста.</p>
-      <button class="start-btn" onclick="startGame()">Играть</button>
+    <!-- Сенсорные кнопки для смартфона (появляются только в мобильном режиме во время гонки) -->
+    <div id="touchControls" class="hidden fixed inset-x-0 bottom-0 z-20 p-4 sm:p-6 flex items-end justify-between pointer-events-none">
+        <!-- Лево: руль -->
+        <div class="flex items-center gap-3 pointer-events-auto">
+            <button id="btnLeft" class="touch-btn w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center text-3xl font-bold">
+                ◀
+            </button>
+            <button id="btnRight" class="touch-btn w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex items-center justify-center text-3xl font-bold">
+                ▶
+            </button>
+        </div>
+
+        <!-- Право: бонус + газ/тормоз -->
+        <div class="flex items-end gap-3 pointer-events-auto">
+            <button id="btnFire" class="touch-btn touch-fire w-18 h-18 sm:w-20 sm:h-20 px-3 py-2 rounded-full flex flex-col items-center justify-center">
+                <span id="touchFireIcon" class="text-2xl leading-none">🚀</span>
+                <span class="text-[10px] font-display font-bold tracking-wide mt-0.5">ОГОНЬ</span>
+            </button>
+            <div class="flex flex-col gap-2.5">
+                <button id="btnGas" class="touch-btn w-16 h-14 sm:w-20 sm:h-16 rounded-2xl flex flex-col items-center justify-center font-display font-bold text-xs">
+                    <span class="text-xl leading-none">▲</span>
+                    <span>ГАЗ</span>
+                </button>
+                <button id="btnBrake" class="touch-btn w-16 h-12 sm:w-20 sm:h-14 rounded-2xl flex flex-col items-center justify-center font-display font-bold text-[10px] border-pink-400/50">
+                    <span class="text-base leading-none">▼</span>
+                    <span>ТОРМОЗ</span>
+                </button>
+            </div>
+        </div>
     </div>
-  </div>
 
-  <div class="tip">Води пальцем в любую сторону по всему экрану</div>
+    <!-- Оверлей обратного отсчёта 3-2-1-ВПЕРЁД -->
+<!-- ... existing code ... -->
+            <!-- Выбор режима -->
+            <div class="flex flex-wrap justify-center gap-3 mb-6 w-full">
+                <button id="mode2p" class="mode-btn active flex-1 min-w-[160px] py-3 px-4 rounded-2xl border border-cyan-500/40 bg-slate-900/80 font-display text-sm font-bold tracking-wide transition cursor-pointer">
+                    2 ИГРОКА (Split-Screen)
+                </button>
+                <button id="modeBot" class="mode-btn flex-1 min-w-[160px] py-3 px-4 rounded-2xl border border-cyan-500/40 bg-slate-900/80 font-display text-sm font-bold tracking-wide transition cursor-pointer">
+                    1 ИГРОК ПРОТИВ БОТА
+                </button>
+            </div>
+<!-- ... existing code ... -->
+            <div class="flex gap-3 w-full">
+                <button id="restartBtn" class="neon-btn flex-1 py-3.5 rounded-2xl font-display font-bold text-base tracking-wider text-white cursor-pointer">
+                    ИГРАТЬ СНОВА
+                </button>
+                <button id="backToMenuBtn" class="px-5 py-3.5 rounded-2xl border border-slate-500/50 bg-slate-800/80 hover:bg-slate-700 font-display font-bold text-sm text-slate-200 cursor-pointer transition">
+                    В МЕНЮ
+                </button>
+            </div>
+<!-- ... existing code ... -->
+        let gameMode = '2p'; // '2p' | 'bot'
+        let isMobileMode = false;
+        let gameState = 'menu'; // 'menu' | 'countdown' | 'racing' | 'finished'
+        let raceTime = 0;
+        let lastTime = 0;
+        let countdownVal = 3;
+        let countdownTimer = 0;
 
-  <div class="copyright">
-    Игра создана © Дастан Шадыбеков •
-    <a href="https://t.me/dshadybekov" id="authorLink">@dshadybekov</a>
-  </div>
+        const touchInput = { left: false, right: false, gas: false, brake: false };
 
-  <script>
-    const tg = window.Telegram?.WebApp;
-    if (tg) {
-      tg.ready();
-      tg.expand();
-      if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
-    }
+        function detectIsMobile() {
+            const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+            const touchPts = (navigator.maxTouchPoints || 0) > 0;
+            return coarse || (touchPts && window.innerWidth <= 920);
+        }
 
-    // Открытие ссылки на Telegram внутри Mini App
-    document.getElementById('authorLink').addEventListener('click', (e) => {
-      if (tg?.openTelegramLink) {
-        e.preventDefault();
-        tg.openTelegramLink('https://t.me/dshadybekov');
-      }
-    });
+        function updatePortraitHint() {
+            const hint = document.getElementById('portraitHint');
+            const isPortrait = window.innerHeight > window.innerWidth;
+            hint.classList.toggle('hidden', !(isMobileMode && isPortrait));
+        }
 
-    // --- Звуковой движок (Web Audio API, без внешних файлов) ---
-    let audioCtx = null;
-    let soundOn = localStorage.getItem('snake_sound') !== '0';
-    const soundBtn = document.getElementById('soundBtn');
-    soundBtn.textContent = soundOn ? '🔊' : '🔇';
+        function applyDeviceMode(mobile) {
+            isMobileMode = mobile;
+            const btn = document.getElementById('deviceToggleBtn');
+            btn.textContent = mobile ? 'Режим: Телефон' : 'Режим: ПК';
 
-    function initAudio() {
-      if (!audioCtx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) audioCtx = new AC();
-      }
-      if (audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume();
-      }
-    }
+            if (mobile) {
+                gameMode = 'bot';
+                document.getElementById('modeBot').classList.add('active');
+                document.getElementById('mode2p').classList.remove('active');
+            }
 
-    function toggleSound() {
-      soundOn = !soundOn;
-      localStorage.setItem('snake_sound', soundOn ? '1' : '0');
-      soundBtn.textContent = soundOn ? '🔊' : '🔇';
-      if (soundOn) {
-        initAudio();
-        playEat();
-      }
-    }
+            const tc = document.getElementById('touchControls');
+            tc.classList.toggle('hidden', !(isMobileMode && (gameState === 'racing' || gameState === 'countdown')));
+            updatePortraitHint();
+        }
+<!-- ... existing code ... -->
+                // Клавиатура + Сенсорное управление
+                if (this.id === 1) {
+                    if (keys['KeyW'] || touchInput.gas) throttle += 1;
+                    if (keys['KeyS'] || touchInput.brake) throttle -= 0.75;
+                    if (keys['KeyA'] || touchInput.left) steer -= 1;
+                    if (keys['KeyD'] || touchInput.right) steer += 1;
+                } else {
+                    if (keys['ArrowUp']) throttle += 1;
+                    if (keys['ArrowDown']) throttle -= 0.75;
+                    if (keys['ArrowLeft']) steer -= 1;
+                    if (keys['ArrowRight']) steer += 1;
+                }
+<!-- ... existing code ... -->
+        function render() {
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.fillStyle = '#060814';
+            ctx.fillRect(0, 0, w, h);
 
-    function playTone(freq, endFreq, duration, type = 'sine', gainVal = 0.16, delay = 0) {
-      if (!soundOn || !audioCtx) return;
-      const now = audioCtx.currentTime + delay;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, now);
-      if (endFreq !== freq) {
-        osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
-      }
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.linearRampToValueAtTime(gainVal, now + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start(now);
-      osc.stop(now + duration + 0.02);
-    }
+            if (isMobileMode || gameMode === 'bot') {
+                // Одиночный полноэкранный вид (особенно удобно на смартфоне)
+                const car = cars[0];
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(0, 0, w, h);
+                ctx.clip();
 
-    function playEat() {
-      playTone(320, 760, 0.11, 'sine', 0.18);
-    }
+                const shakeX = car.shake > 0 ? (Math.random() - 0.5) * car.shake : 0;
+                const shakeY = car.shake > 0 ? (Math.random() - 0.5) * car.shake : 0;
 
-    function playGold() {
-      playTone(587, 880, 0.12, 'triangle', 0.2, 0);
-      playTone(880, 1318, 0.22, 'sine', 0.2, 0.08);
-    }
+                ctx.translate(w / 2 + shakeX, h / 2 + shakeY);
+                const zoom = Math.min(0.95, Math.max(0.55, Math.min(w, h) / 620));
+                ctx.scale(zoom, zoom);
+                ctx.translate(-car.camX, -car.camY);
 
-    function playGameOver() {
-      playTone(260, 110, 0.28, 'sawtooth', 0.14, 0);
-      playTone(180, 80, 0.32, 'triangle', 0.12, 0.1);
-    }
+                drawWorld();
+                ctx.restore();
 
-    // --- Игровая логика ---
-    const canvas = document.getElementById('game');
-    const ctx = canvas.getContext('2d');
-    const scoreEl = document.getElementById('score');
-    const bestEl = document.getElementById('best');
-    const overlay = document.getElementById('overlay');
-    const ovTitle = document.getElementById('ovTitle');
-    const ovSub = document.getElementById('ovSub');
+                if (gameState !== 'menu') {
+                    drawPlayerHUD(car, 0, 0, w, h);
+                }
 
-    const gridSize = 16;
-    const tile = canvas.width / gridSize;
-    const GOLD_DURATION = 6000;
+                // Обновление иконки на мобильной кнопке ОГОНЬ
+                if (isMobileMode) {
+                    const iconEl = document.getElementById('touchFireIcon');
+                    const s = car.slots[0];
+                    iconEl.textContent = s ? POWERUP_TYPES[s].icon : '•';
+                }
+            } else {
+                // Разделённый экран (Split-Screen) для 2 игроков на ПК/ноутбуке
+                const halfW = w / 2;
+                const viewports = [
+                    { car: cars[0], x: 0,     y: 0, w: halfW, h: h },
+                    { car: cars[1], x: halfW, y: 0, w: halfW, h: h }
+                ];
 
-    let snake = [];
-    let dir = { x: 1, y: 0 };
-    let nextDir = { x: 1, y: 0 };
-    let food = { x: 10, y: 10 };
-    let gold = null;
-    let eatenCount = 0;
-    let score = 0;
-    let best = Number(localStorage.getItem('snake_best') || 0);
-    let speed = 135;
-    let timer = null;
-    let running = false;
+                for (const vp of viewports) {
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.rect(vp.x, vp.y, vp.w, vp.h);
+                    ctx.clip();
 
-    bestEl.textContent = best;
+                    const shakeX = vp.car.shake > 0 ? (Math.random() - 0.5) * vp.car.shake : 0;
+                    const shakeY = vp.car.shake > 0 ? (Math.random() - 0.5) * vp.car.shake : 0;
 
-    function haptic(type = 'light') {
-      tg?.HapticFeedback?.impactOccurred?.(type);
-    }
+                    ctx.translate(vp.x + vp.w / 2 + shakeX, vp.y + vp.h / 2 + shakeY);
+                    const zoom = Math.min(0.85, Math.max(0.55, Math.min(vp.w, vp.h) / 680));
+                    ctx.scale(zoom, zoom);
+                    ctx.translate(-vp.car.camX, -vp.car.camY);
 
-    function randomFreeCell() {
-      let pos;
-      let tries = 0;
-      do {
-        pos = {
-          x: Math.floor(Math.random() * gridSize),
-          y: Math.floor(Math.random() * gridSize)
+                    drawWorld();
+                    ctx.restore();
+
+                    if (gameState !== 'menu') {
+                        drawPlayerHUD(vp.car, vp.x, vp.y, vp.w, vp.h);
+                    }
+                }
+
+                // Неоновая линия разделения экранов
+                ctx.fillStyle = '#00f0ff';
+                ctx.shadowColor = '#00f0ff';
+                ctx.shadowBlur = 12;
+                ctx.fillRect(halfW - 2, 0, 4, h);
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        /* =====================================================================
+           УПРАВЛЕНИЕ СОСТОЯНИЕМ ИГРЫ И ИНТЕРФЕЙСОМ
+        ===================================================================== */
+        function resizeCanvas() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.floor(window.innerWidth * dpr);
+            canvas.height = Math.floor(window.innerHeight * dpr);
+            canvas.style.width = window.innerWidth + 'px';
+            canvas.style.height = window.innerHeight + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            updatePortraitHint();
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+<!-- ... existing code ... -->
+            const overlay = document.getElementById('countdownOverlay');
+            const textEl = document.getElementById('countdownText');
+            overlay.classList.remove('hidden');
+            textEl.textContent = '3';
+            textEl.className = 'font-display font-black text-7xl sm:text-9xl neon-text-cyan tracking-widest countdown-pop';
+            sfx.countdown(false);
+
+            if (isMobileMode) {
+                document.getElementById('touchControls').classList.remove('hidden');
+            }
+        }
+<!-- ... existing code ... -->
+        const goMenu = () => {
+            gameState = 'menu';
+            document.getElementById('victoryScreen').classList.add('hidden');
+            document.getElementById('countdownOverlay').classList.add('hidden');
+            document.getElementById('menuBtn').classList.add('hidden');
+            document.getElementById('touchControls').classList.add('hidden');
+            document.getElementById('mainMenu').classList.remove('hidden');
         };
-        tries++;
-      } while (
-        tries < 200 && (
-          snake.some(s => s.x === pos.x && s.y === pos.y) ||
-          (food && food.x === pos.x && food.y === pos.y) ||
-          (gold && gold.x === pos.x && gold.y === pos.y)
-        )
-      );
-      return pos;
-    }
+        document.getElementById('menuBtn').addEventListener('click', goMenu);
+        document.getElementById('backToMenuBtn').addEventListener('click', goMenu);
+        document.getElementById('deviceToggleBtn').addEventListener('click', () => {
+            applyDeviceMode(!isMobileMode);
+        });
+        document.getElementById('muteBtn').addEventListener('click', () => {
+            sfx.init();
+            const muted = sfx.toggleMute();
+            document.getElementById('soundOnIcon').classList.toggle('hidden', muted);
+            document.getElementById('soundOffIcon').classList.toggle('hidden', !muted);
+        });
 
-    function spawnFood() {
-      food = randomFreeCell();
-    }
-
-    function spawnGold() {
-      const pos = randomFreeCell();
-      gold = { x: pos.x, y: pos.y, expiresAt: Date.now() + GOLD_DURATION };
-    }
-
-    function draw() {
-      ctx.fillStyle = '#1e1e33';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // Обычное яблоко
-      ctx.fillStyle = '#ff4d4d';
-      ctx.beginPath();
-      ctx.arc(food.x * tile + tile / 2, food.y * tile + tile / 2, tile / 2 - 2, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Золотое яблоко + круговой таймер
-      if (gold) {
-        const left = gold.expiresAt - Date.now();
-        if (left > 0) {
-          const cx = gold.x * tile + tile / 2;
-          const cy = gold.y * tile + tile / 2;
-          const pct = Math.max(0, left / GOLD_DURATION);
-
-          ctx.fillStyle = 'rgba(250, 204, 21, 0.25)';
-          ctx.beginPath();
-          ctx.arc(cx, cy, tile / 2 + 2, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = '#facc15';
-          ctx.beginPath();
-          ctx.arc(cx, cy, tile / 2 - 2, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.strokeStyle = '#fde047';
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.arc(cx, cy, tile / 2 + 0.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
-          ctx.stroke();
-        } else {
-          gold = null;
+        // Привязка мультитач-кнопок смартфона
+        function bindHoldButton(id, key) {
+            const el = document.getElementById(id);
+            const on = (e) => { e.preventDefault(); touchInput[key] = true; el.classList.add('pressed'); };
+            const off = (e) => { e.preventDefault(); touchInput[key] = false; el.classList.remove('pressed'); };
+            el.addEventListener('touchstart', on, { passive: false });
+            el.addEventListener('touchend', off, { passive: false });
+            el.addEventListener('touchcancel', off, { passive: false });
+            el.addEventListener('mousedown', on);
+            el.addEventListener('mouseup', off);
+            el.addEventListener('mouseleave', off);
         }
-      }
+        bindHoldButton('btnLeft', 'left');
+        bindHoldButton('btnRight', 'right');
+        bindHoldButton('btnGas', 'gas');
+        bindHoldButton('btnBrake', 'brake');
 
-      // Змейка
-      snake.forEach((seg, i) => {
-        ctx.fillStyle = i === 0 ? '#4ade80' : '#22c55e';
-        const pad = i === 0 ? 1 : 2;
-        ctx.beginPath();
-        ctx.roundRect(seg.x * tile + pad, seg.y * tile + pad, tile - pad * 2, tile - pad * 2, 5);
-        ctx.fill();
-      });
-    }
-
-    function updateBest() {
-      if (score > best) {
-        best = score;
-        bestEl.textContent = best;
-        localStorage.setItem('snake_best', best);
-      }
-    }
-
-    function step() {
-      dir = nextDir;
-      const head = {
-        x: (snake[0].x + dir.x + gridSize) % gridSize,
-        y: (snake[0].y + dir.y + gridSize) % gridSize
-      };
-
-      if (snake.some(s => s.x === head.x && s.y === head.y)) {
-        gameOver();
-        return;
-      }
-
-      if (gold && Date.now() >= gold.expiresAt) {
-        gold = null;
-      }
-
-      snake.unshift(head);
-
-      if (gold && head.x === gold.x && head.y === gold.y) {
-        score += 5;
-        scoreEl.textContent = score;
-        updateBest();
-        gold = null;
-        haptic('heavy');
-        playGold();
-      } else if (head.x === food.x && head.y === food.y) {
-        score++;
-        eatenCount++;
-        scoreEl.textContent = score;
-        updateBest();
-        haptic('medium');
-        playEat();
-        spawnFood();
-
-        if (eatenCount % 5 === 0 && !gold) {
-          spawnGold();
-        }
-
-        if (speed > 70) {
-          speed -= 2;
-          clearInterval(timer);
-          timer = setInterval(step, speed);
-        }
-      } else {
-        snake.pop();
-      }
-
-      draw();
-    }
-
-    function startGame() {
-      initAudio();
-      clearInterval(timer);
-      snake = [{ x: 6, y: 8 }, { x: 5, y: 8 }, { x: 4, y: 8 }];
-      dir = { x: 1, y: 0 };
-      nextDir = { x: 1, y: 0 };
-      gold = null;
-      eatenCount = 0;
-      score = 0;
-      speed = 135;
-      scoreEl.textContent = '0';
-      spawnFood();
-      draw();
-      overlay.classList.add('hidden');
-      running = true;
-      haptic('light');
-      timer = setInterval(step, speed);
-    }
-
-    function gameOver() {
-      running = false;
-      clearInterval(timer);
-      tg?.HapticFeedback?.notificationOccurred?.('error');
-      playGameOver();
-      ovTitle.textContent = 'Укусил хвост!';
-      ovSub.textContent = `Твой счёт: ${score}  •  Рекорд: ${best}`;
-      overlay.classList.remove('hidden');
-    }
-
-    function setDir(x, y) {
-      if (!running) return;
-      if (x === -dir.x && y === -dir.y) return;
-      if (nextDir.x === x && nextDir.y === y) return;
-      nextDir = { x, y };
-      haptic('light');
-    }
-
-    // Мгновенные свайпы по всему экрану
-    let sx = 0, sy = 0, active = false;
-    window.addEventListener('touchstart', e => {
-      if (!running) return;
-      initAudio();
-      sx = e.touches[0].clientX;
-      sy = e.touches[0].clientY;
-      active = true;
-    }, { passive: true });
-
-    window.addEventListener('touchmove', e => {
-      if (!active || !running) return;
-      const cx = e.touches[0].clientX;
-      const cy = e.touches[0].clientY;
-      const dx = cx - sx;
-      const dy = cy - sy;
-
-      if (Math.max(Math.abs(dx), Math.abs(dy)) > 18) {
-        if (Math.abs(dx) > Math.abs(dy)) {
-          setDir(dx > 0 ? 1 : -1, 0);
-        } else {
-          setDir(0, dy > 0 ? 1 : -1);
-        }
-        sx = cx;
-        sy = cy;
-      }
-    }, { passive: true });
-
-    window.addEventListener('touchend', () => { active = false; }, { passive: true });
-
-    window.addEventListener('keydown', e => {
-      if (e.key === 'ArrowUp') setDir(0, -1);
-      if (e.key === 'ArrowDown') setDir(0, 1);
-      if (e.key === 'ArrowLeft') setDir(-1, 0);
-      if (e.key === 'ArrowRight') setDir(1, 0);
-    });
-
-    draw();
-  </script>
+        const fireBtn = document.getElementById('btnFire');
+        const onFire = (e) => {
+            e.preventDefault();
+            fireBtn.classList.add('pressed');
+            if (gameState === 'racing') cars[0].usePowerup();
+        };
+        const offFire = (e) => {
+            e.preventDefault();
+            fireBtn.classList.remove('pressed');
+        };
+        fireBtn.addEventListener('touchstart', onFire, { passive: false });
+        fireBtn.addEventListener('touchend', offFire, { passive: false });
+        fireBtn.addEventListener('mousedown', onFire);
+        fireBtn.addEventListener('mouseup', offFire);
+<!-- ... existing code ... -->
+        window.onload = function() {
+            resizeCanvas();
+            applyDeviceMode(detectIsMobile());
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
 </body>
 </html>
