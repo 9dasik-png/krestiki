@@ -1,566 +1,698 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Погода и Снег — Талас / Бакай-Ата</title>
-  <style>
-    :root {
-      --bg: #0b1120;
-      --card: rgba(30, 41, 59, 0.78);
-      --card-border: rgba(148, 163, 184, 0.16);
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --snow: #bae6fd;
-      --tg: #229ED9;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      width: 100%;
-      max-width: 100%;
-      overflow-x: hidden;
-    }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top, #172554 0%, var(--bg) 55%);
-      color: var(--text);
-      min-height: 100vh;
-      padding: 12px;
-    }
-    .container {
-      width: 100%;
-      max-width: 900px;
-      margin: 0 auto;
-    }
-    .author-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      text-align: center;
-      font-size: 0.78rem;
-      color: var(--snow);
-      background: rgba(56, 189, 248, 0.1);
-      border: 1px solid rgba(56, 189, 248, 0.25);
-      border-radius: 12px;
-      padding: 8px 12px;
-      margin-bottom: 12px;
-    }
-    .author-bar strong {
-      color: var(--text);
-      font-weight: 600;
-    }
-    .tg-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: var(--tg);
-      color: #ffffff;
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 0.76rem;
-      transition: transform 0.15s ease, opacity 0.15s ease;
-    }
-    .tg-link:hover {
-      opacity: 0.92;
-      transform: translateY(-1px);
-    }
-    .tg-link svg {
-      width: 14px;
-      height: 14px;
-      fill: currentColor;
-      flex-shrink: 0;
-    }
-    header {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-    }
-    .title h1 { font-size: 1.35rem; font-weight: 700; }
-    .title p { font-size: 0.82rem; color: var(--muted); }
-    .search-box {
-      display: flex;
-      gap: 8px;
-      width: 100%;
-      max-width: 360px;
-    }
-    .search-box input {
-      flex: 1;
-      min-width: 0;
-      padding: 10px 12px;
-      border-radius: 12px;
-      border: 1px solid var(--card-border);
-      background: var(--card);
-      color: var(--text);
-      font-size: 0.92rem;
-      outline: none;
-    }
-    .search-box button {
-      padding: 10px 14px;
-      border-radius: 12px;
-      border: none;
-      background: var(--accent);
-      color: #0f172a;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--card-border);
-      border-radius: 18px;
-      padding: 14px;
-      margin-bottom: 12px;
-      backdrop-filter: blur(12px);
-      width: 100%;
-      overflow: hidden;
-    }
-    .snow-banner {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(14, 165, 233, 0.08));
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      border-radius: 16px;
-      padding: 12px 14px;
-      margin-bottom: 12px;
-      font-size: 0.9rem;
-      line-height: 1.35;
-    }
-    .snow-banner .icon { font-size: 1.5rem; flex-shrink: 0; }
-    .hero {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 14px;
-    }
-    .temp-main { font-size: 3rem; font-weight: 800; line-height: 1; }
-    .cond { font-size: 1.05rem; color: var(--snow); margin-top: 6px; }
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-      width: 100%;
-      max-width: 340px;
-      font-size: 0.88rem;
-    }
-    .stat {
-      background: rgba(15, 23, 42, 0.45);
-      padding: 10px;
-      border-radius: 12px;
-    }
-    .stat span { display: block; color: var(--muted); font-size: 0.75rem; margin-bottom: 2px; }
-    .tabs {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 12px;
-      width: 100%;
-    }
-    .tab {
-      flex: 1;
-      min-width: 0;
-      padding: 10px 6px;
-      border-radius: 12px;
-      border: 1px solid var(--card-border);
-      background: var(--card);
-      color: var(--muted);
-      font-weight: 600;
-      font-size: 0.84rem;
-      cursor: pointer;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .tab.active {
-      background: var(--accent);
-      color: #0f172a;
-      border-color: transparent;
-    }
-    .hourly-scroll {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 6px;
-      -webkit-overflow-scrolling: touch;
-    }
-    .hour-item {
-      min-width: 72px;
-      background: rgba(15, 23, 42, 0.5);
-      border: 1px solid var(--card-border);
-      border-radius: 14px;
-      padding: 10px 6px;
-      text-align: center;
-      flex-shrink: 0;
-    }
-    .hour-item.has-snow {
-      border-color: rgba(56, 189, 248, 0.65);
-      background: rgba(56, 189, 248, 0.14);
-    }
-    .hour-time { font-size: 0.8rem; color: var(--muted); }
-    .hour-icon { font-size: 1.35rem; margin: 5px 0; }
-    .hour-temp { font-weight: 700; font-size: 0.95rem; }
-    .hour-snow { font-size: 0.72rem; color: var(--snow); margin-top: 4px; }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Русские Шашки — Дастан Шадыбеков</title>
+    <style>
+        :root {
+            --bg-gradient: radial-gradient(circle at top, #2c3e50, #121820);
+            --board-border: #3d2414;
+            --cell-light: #e8cfa6;
+            --cell-dark: #7a4b2a;
+            --highlight-move: rgba(46, 204, 113, 0.75);
+            --highlight-selected: rgba(241, 196, 15, 0.65);
+            --highlight-capture: rgba(231, 76, 60, 0.75);
+            --accent: #f39c12;
+        }
 
-    .day-row {
-      display: grid;
-      grid-template-columns: minmax(76px, 0.95fr) 34px minmax(0, 1.25fr) auto;
-      align-items: center;
-      gap: 8px;
-      padding: 11px 8px;
-      border-radius: 12px;
-      cursor: pointer;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
-      width: 100%;
-    }
-    .day-row:last-child { border-bottom: none; }
-    .day-row:hover { background: rgba(255, 255, 255, 0.05); }
-    .day-row.active-day { background: rgba(56, 189, 248, 0.14); }
-    .day-name {
-      font-weight: 600;
-      font-size: 0.86rem;
-      line-height: 1.2;
-    }
-    .day-icon {
-      font-size: 1.25rem;
-      text-align: center;
-    }
-    .day-desc-wrap {
-      min-width: 0;
-    }
-    .day-desc {
-      font-size: 0.84rem;
-      line-height: 1.2;
-      overflow-wrap: break-word;
-    }
-    .day-sub {
-      font-size: 0.72rem;
-      color: var(--snow);
-      margin-top: 2px;
-    }
-    .day-temps {
-      text-align: right;
-      font-weight: 700;
-      font-size: 0.88rem;
-      white-space: nowrap;
-      padding-left: 2px;
-    }
-    .day-min {
-      color: var(--muted);
-      font-weight: 500;
-      margin-left: 5px;
-    }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
 
-    .month-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-    }
-    @media (min-width: 600px) {
-      .month-grid {
-        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-      }
-    }
-    .month-cell {
-      background: rgba(15, 23, 42, 0.5);
-      border: 1px solid var(--card-border);
-      border-radius: 12px;
-      padding: 8px 6px;
-      text-align: center;
-    }
-    .month-cell.trend { opacity: 0.85; border-style: dashed; }
-    .hidden { display: none; }
-    footer {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      text-align: center;
-      font-size: 0.76rem;
-      color: var(--muted);
-      margin-top: 12px;
-      padding-bottom: 14px;
-    }
-    footer a.source-link { color: var(--accent); text-decoration: none; }
-  </style>
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg-gradient);
+            color: #ecf0f1;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px 10px;
+        }
+
+        header {
+            text-align: center;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            letter-spacing: 1px;
+            color: var(--accent);
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+            margin-bottom: 10px;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        select, button {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            color: #fff;
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            outline: none;
+        }
+
+        select option {
+            background: #1e272e;
+            color: #fff;
+        }
+
+        button:hover, select:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        button.primary {
+            background: var(--accent);
+            color: #121820;
+            font-weight: bold;
+            border-color: var(--accent);
+        }
+
+        button.primary:hover {
+            background: #e67e22;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 460px;
+            background: rgba(0, 0, 0, 0.35);
+            padding: 10px 16px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            font-size: 0.95rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .turn-indicator {
+            font-weight: bold;
+            color: #f1c40f;
+        }
+
+        .score {
+            display: flex;
+            gap: 12px;
+            font-size: 0.9rem;
+        }
+
+        .board-container {
+            padding: 10px;
+            background: var(--board-border);
+            border-radius: 14px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.7), inset 0 0 8px rgba(0, 0, 0, 0.8);
+            width: 100%;
+            max-width: 460px;
+            aspect-ratio: 1 / 1;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            width: 100%;
+            height: 100%;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 2px solid #2a180d;
+        }
+
+        .cell {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .cell.light {
+            background-color: var(--cell-light);
+        }
+
+        .cell.dark {
+            background-color: var(--cell-dark);
+        }
+
+        .cell.selected {
+            background-color: var(--highlight-selected) !important;
+        }
+
+        .cell.valid-move::after {
+            content: '';
+            width: 30%;
+            height: 30%;
+            background: var(--highlight-move);
+            border-radius: 50%;
+            box-shadow: 0 0 8px rgba(46, 204, 113, 0.9);
+            position: absolute;
+        }
+
+        .cell.valid-capture::after {
+            content: '';
+            width: 82%;
+            height: 82%;
+            border: 4px solid var(--highlight-capture);
+            border-radius: 50%;
+            position: absolute;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.03); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.8; }
+        }
+
+        .piece {
+            width: 80%;
+            height: 80%;
+            border-radius: 50%;
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.15s ease;
+        }
+
+        .piece:active {
+            transform: scale(0.92);
+        }
+
+        .piece.white {
+            background: radial-gradient(circle at 30% 30%, #ffffff, #dcdde1 65%, #7f8fa6);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.5), inset 0 -3px 6px rgba(0, 0, 0, 0.25);
+            border: 2px solid #bdc3c7;
+        }
+
+        .piece.black {
+            background: radial-gradient(circle at 30% 30%, #4b4b4b, #1e272e 70%, #000000);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.7), inset 0 -3px 6px rgba(255, 255, 255, 0.1);
+            border: 2px solid #2f3640;
+        }
+
+        .piece.king::before {
+            content: '♛';
+            font-size: 1.5rem;
+            color: #f1c40f;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+            line-height: 1;
+        }
+
+        @media (max-width: 400px) {
+            .piece.king::before {
+                font-size: 1.15rem;
+            }
+            h1 {
+                font-size: 1.5rem;
+            }
+        }
+
+        footer {
+            margin-top: 15px;
+            text-align: center;
+            font-size: 0.88rem;
+            color: #bdc3c7;
+            line-height: 1.5;
+        }
+
+        footer a {
+            color: #3498db;
+            text-decoration: none;
+            font-weight: bold;
+            transition: color 0.2s;
+        }
+
+        footer a:hover {
+            color: #5dade2;
+            text-decoration: underline;
+        }
+    </style>
 </head>
 <body>
-  <div class="container">
-    <div class="author-bar">
-      <span>Этот сайт сделан мной — <strong>© 2026 Дастан Шадыбеков</strong></span>
-      <a class="tg-link" href="https://t.me/dshadybekov" target="_blank" rel="noopener noreferrer">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/>
-        </svg>
-        @dshadybekov
-      </a>
-    </div>
 
     <header>
-      <div class="title">
-        <h1 id="cityTitle">Бакай-Ата</h1>
-        <p id="updatedAt">Загрузка прогноза…</p>
-      </div>
-      <div class="search-box">
-        <input id="cityInput" type="text" placeholder="Поиск села или города..." />
-        <button id="searchBtn">Найти</button>
-      </div>
+        <h1>Русские Шашки</h1>
+        <div class="controls">
+            <select id="difficulty" title="Сложность бота">
+                <option value="easy">Бот: Лёгкий</option>
+                <option value="medium" selected>Бот: Средний</option>
+                <option value="hard">Бот: Сложный</option>
+            </select>
+            <button class="primary" id="newGameBtn">Новая игра</button>
+        </div>
     </header>
 
-    <div id="snowBanner" class="snow-banner">
-      <div class="icon">❄️</div>
-      <div id="snowText">Проверяем ближайший снегопад…</div>
+    <div class="status-bar">
+        <span class="turn-indicator" id="statusText">Ваш ход (Белые)</span>
+        <div class="score">
+            <span>⚪ <b id="whiteCount">12</b></span>
+            <span>⚫ <b id="blackCount">12</b></span>
+        </div>
     </div>
 
-    <div class="card hero">
-      <div>
-        <div class="temp-main" id="curTemp">--°</div>
-        <div class="cond" id="curCond">—</div>
-      </div>
-      <div class="stats">
-        <div class="stat"><span>Ощущается как</span><strong id="curFeel">--°</strong></div>
-        <div class="stat"><span>Ветер</span><strong id="curWind">-- м/с</strong></div>
-        <div class="stat"><span>Влажность</span><strong id="curHum">--%</strong></div>
-        <div class="stat"><span>Снег сейчас</span><strong id="curSnow">0 см</strong></div>
-      </div>
-    </div>
-
-    <div class="tabs">
-      <button class="tab active" data-tab="today">Почасовой</button>
-      <button class="tab" data-tab="days16">16 дней</button>
-      <button class="tab" data-tab="month">Месяц</button>
-    </div>
-
-    <div id="tab-today" class="card">
-      <h3 id="hourlyTitle" style="margin-bottom:10px; font-size:0.95rem;">Сегодня по часам</h3>
-      <div id="hourlyList" class="hourly-scroll"></div>
-    </div>
-
-    <div id="tab-days16" class="card hidden">
-      <p style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;">Нажмите на любой день, чтобы увидеть почасовой прогноз.</p>
-      <div id="dailyList"></div>
-    </div>
-
-    <div id="tab-month" class="card hidden">
-      <p style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;">
-        Первые 16 дней — точный прогноз. Дни 17–30 — ориентировочный тренд.
-      </p>
-      <div id="monthGrid" class="month-grid"></div>
+    <div class="board-container">
+        <div class="board" id="board"></div>
     </div>
 
     <footer>
-      <a class="tg-link" href="https://t.me/dshadybekov" target="_blank" rel="noopener noreferrer">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/>
-        </svg>
-        Написать в Telegram (@dshadybekov)
-      </a>
-      <div>© 2026 Дастан Шадыбеков • Данные: <a class="source-link" href="https://open-meteo.com/" target="_blank">Open-Meteo API</a></div>
+        © 2026 Сделано <b>Дастаном Шадыбековым</b><br>
+        Telegram: <a href="https://t.me/dshadybekov" target="_blank" rel="noopener noreferrer">@dshadybekov</a>
     </footer>
-  </div>
 
-  <script>
-    const wmoMap = {
-      0: ["Ясно", "☀️"], 1: ["Преимущ. ясно", "🌤️"], 2: ["Переменная облачность", "⛅"],
-      3: ["Пасмурно", "☁️"], 45: ["Туман", "🌫️"], 48: ["Изморозь", "🌫️"],
-      51: ["Морось", "🌦️"], 53: ["Морось", "🌦️"], 55: ["Сильная морось", "🌧️"],
-      61: ["Небольшой дождь", "🌧️"], 63: ["Дождь", "🌧️"], 65: ["Сильный дождь", "🌧️"],
-      71: ["Небольшой снег", "🌨️"], 73: ["Снег", "❄️"], 75: ["Сильный снег", "❄️"],
-      77: ["Снежные зёрна", "🌨️"], 85: ["Снегопад", "❄️"], 86: ["Сильный снегопад", "❄️"]
-    };
+    <script>
+        const BOARD_SIZE = 8;
+        const EMPTY = 0;
+        const WHITE = 1;
+        const BLACK = 2;
 
-    let currentData = null;
-    let selectedDayIdx = 0;
+        let board = [];
+        let currentPlayer = WHITE; // Игрок играет белыми, бот — чёрными
+        let selectedCell = null;
+        let validMoves = [];
+        let mustContinueFrom = null;
+        let gameOver = false;
+        let botThinking = false;
 
-    function getWmo(code) {
-      return wmoMap[code] || ["Облачно", "☁️"];
-    }
+        const boardEl = document.getElementById('board');
+        const statusText = document.getElementById('statusText');
+        const whiteCountEl = document.getElementById('whiteCount');
+        const blackCountEl = document.getElementById('blackCount');
+        const difficultyEl = document.getElementById('difficulty');
+        const newGameBtn = document.getElementById('newGameBtn');
 
-    function formatDay(iso) {
-      const d = new Date(iso + "T00:00:00");
-      return d.toLocaleDateString("ru-RU", { weekday: "short", day: "numeric", month: "short" });
-    }
-
-    async function loadWeather(lat = 42.4906, lon = 71.9247, name = "Бакай-Ата") {
-      document.getElementById("cityTitle").textContent = name;
-      document.getElementById("updatedAt").textContent = "Обновляем данные…";
-
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-        `&current=temperature_2m,relative_humidity_2m,apparent_temperature,snowfall,weather_code,wind_speed_10m` +
-        `&hourly=temperature_2m,apparent_temperature,snowfall,precipitation_probability,weather_code,wind_speed_10m` +
-        `&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_probability_max` +
-        `&timezone=auto&forecast_days=16`;
-
-      const res = await fetch(url);
-      const data = await res.json();
-      currentData = data;
-
-      const cur = data.current;
-      const [desc, icon] = getWmo(cur.weather_code);
-      document.getElementById("curTemp").textContent = `${Math.round(cur.temperature_2m)}°`;
-      document.getElementById("curCond").textContent = `${icon} ${desc}`;
-      document.getElementById("curFeel").textContent = `${Math.round(cur.apparent_temperature)}°`;
-      document.getElementById("curWind").textContent = `${(cur.wind_speed_10m / 3.6).toFixed(1)} м/с`;
-      document.getElementById("curHum").textContent = `${cur.relative_humidity_2m}%`;
-      document.getElementById("curSnow").textContent = `${cur.snowfall || 0} см`;
-      document.getElementById("updatedAt").textContent =
-        "Обновлено: " + new Date().toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
-
-      checkSnowAlert(data);
-      renderHourly(0);
-      renderDaily();
-      renderMonth();
-    }
-
-    function checkSnowAlert(data) {
-      const now = new Date();
-      let found = null;
-      for (let i = 0; i < data.hourly.time.length; i++) {
-        const t = new Date(data.hourly.time[i]);
-        if (t < now) continue;
-        const sf = data.hourly.snowfall[i];
-        const code = data.hourly.weather_code[i];
-        if (sf > 0 || [71, 73, 75, 77, 85, 86].includes(code)) {
-          found = { time: t, sf };
-          break;
+        // Простые звуки через Web Audio API
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playTone(freq, type = 'sine', duration = 0.08) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
         }
-      }
-      const el = document.getElementById("snowText");
-      if (found) {
-        const dateStr = found.time.toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
-        const timeStr = found.time.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
-        el.innerHTML = `<strong>Ближайший снег:</strong> ${dateStr} около <strong>${timeStr}</strong> (ожидается ~${found.sf} см/ч).`;
-      } else {
-        el.innerHTML = "<strong>В ближайшие 16 дней</strong> сильного снега не ожидается.";
-      }
-    }
 
-    function renderHourly(dayIdx) {
-      selectedDayIdx = dayIdx;
-      const dateStr = currentData.daily.time[dayIdx];
-      document.getElementById("hourlyTitle").textContent =
-        dayIdx === 0 ? "Сегодня по часам" : `Почасовой прогноз: ${formatDay(dateStr)}`;
-
-      const list = document.getElementById("hourlyList");
-      list.innerHTML = "";
-      for (let i = 0; i < currentData.hourly.time.length; i++) {
-        if (!currentData.hourly.time[i].startsWith(dateStr)) continue;
-        const hour = currentData.hourly.time[i].slice(11, 16);
-        const temp = Math.round(currentData.hourly.temperature_2m[i]);
-        const sf = currentData.hourly.snowfall[i];
-        const prob = currentData.hourly.precipitation_probability[i] || 0;
-        const [, icon] = getWmo(currentData.hourly.weather_code[i]);
-
-        const div = document.createElement("div");
-        div.className = "hour-item" + (sf > 0 ? " has-snow" : "");
-        div.innerHTML = `
-          <div class="hour-time">${hour}</div>
-          <div class="hour-icon">${icon}</div>
-          <div class="hour-temp">${temp}°</div>
-          <div class="hour-snow">${sf > 0 ? "❄️ " + sf + " см" : (prob > 0 ? prob + "%" : "—")}</div>
-        `;
-        list.appendChild(div);
-      }
-    }
-
-    function renderDaily() {
-      const container = document.getElementById("dailyList");
-      container.innerHTML = "";
-      currentData.daily.time.forEach((d, idx) => {
-        const [desc, icon] = getWmo(currentData.daily.weather_code[idx]);
-        const maxT = Math.round(currentData.daily.temperature_2m_max[idx]);
-        const minT = Math.round(currentData.daily.temperature_2m_min[idx]);
-        const snow = currentData.daily.snowfall_sum[idx] || 0;
-
-        const row = document.createElement("div");
-        row.className = "day-row" + (idx === selectedDayIdx ? " active-day" : "");
-        row.innerHTML = `
-          <div class="day-name">${idx === 0 ? "Сегодня" : formatDay(d)}</div>
-          <div class="day-icon">${icon}</div>
-          <div class="day-desc-wrap">
-            <div class="day-desc">${desc}</div>
-            ${snow > 0 ? `<div class="day-sub">Снег: ${snow.toFixed(1)} см</div>` : ""}
-          </div>
-          <div class="day-temps">${maxT}°<span class="day-min">${minT}°</span></div>
-        `;
-        row.onclick = () => {
-          renderHourly(idx);
-          switchTab("today");
-        };
-        container.appendChild(row);
-      });
-    }
-
-    function renderMonth() {
-      const grid = document.getElementById("monthGrid");
-      grid.innerHTML = "";
-      const daily = currentData.daily;
-      for (let i = 0; i < 30; i++) {
-        const cell = document.createElement("div");
-        if (i < daily.time.length) {
-          const [, icon] = getWmo(daily.weather_code[i]);
-          cell.className = "month-cell";
-          cell.innerHTML = `
-            <div style="font-size:0.74rem; color:var(--muted);">${formatDay(daily.time[i])}</div>
-            <div style="font-size:1.25rem; margin:4px 0;">${icon}</div>
-            <div style="font-weight:700; font-size:0.84rem;">${Math.round(daily.temperature_2m_max[i])}° / ${Math.round(daily.temperature_2m_min[i])}°</div>
-            <div style="font-size:0.7rem; color:var(--snow);">${daily.snowfall_sum[i] > 0 ? "❄️ " + daily.snowfall_sum[i].toFixed(1) + " см" : "Без снега"}</div>
-          `;
-        } else {
-          const baseDate = new Date(daily.time[0] + "T00:00:00");
-          baseDate.setDate(baseDate.getDate() + i);
-          const avgMax = Math.round(daily.temperature_2m_max.slice(-5).reduce((a, b) => a + b, 0) / 5);
-          const avgMin = Math.round(daily.temperature_2m_min.slice(-5).reduce((a, b) => a + b, 0) / 5);
-          cell.className = "month-cell trend";
-          cell.innerHTML = `
-            <div style="font-size:0.74rem; color:var(--muted);">${baseDate.toLocaleDateString("ru-RU", { day: "numeric", month: "short" })}</div>
-            <div style="font-size:1.15rem; margin:4px 0;">⛅</div>
-            <div style="font-weight:600; font-size:0.82rem;">~${avgMax}° / ~${avgMin}°</div>
-            <div style="font-size:0.68rem; color:var(--muted);">тренд</div>
-          `;
+        function initGame() {
+            board = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(null));
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    if ((r + c) % 2 === 1) {
+                        if (r < 3) board[r][c] = { color: BLACK, king: false };
+                        else if (r > 4) board[r][c] = { color: WHITE, king: false };
+                    }
+                }
+            }
+            currentPlayer = WHITE;
+            selectedCell = null;
+            validMoves = [];
+            mustContinueFrom = null;
+            gameOver = false;
+            botThinking = false;
+            updateStatus('Ваш ход (Белые)');
+            renderBoard();
         }
-        grid.appendChild(cell);
-      }
-    }
 
-    function switchTab(name) {
-      document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
-      ["today", "days16", "month"].forEach(t => {
-        document.getElementById("tab-" + t).classList.toggle("hidden", t !== name);
-      });
-    }
+        function updateStatus(text) {
+            statusText.textContent = text;
+        }
 
-    document.querySelectorAll(".tab").forEach(btn => {
-      btn.onclick = () => switchTab(btn.dataset.tab);
-    });
+        function renderBoard() {
+            boardEl.innerHTML = '';
+            let wCount = 0;
+            let bCount = 0;
 
-    async function searchCity() {
-      const q = document.getElementById("cityInput").value.trim();
-      if (!q) return;
-      const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=ru`;
-      const res = await fetch(geoUrl);
-      const data = await res.json();
-      if (data.results && data.results.length > 0) {
-        const place = data.results[0];
-        loadWeather(place.latitude, place.longitude, place.name);
-      } else {
-        alert("Населённый пункт не найден. Попробуйте другое название (например, Талас или Бишкек).");
-      }
-    }
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
+                    cell.dataset.r = r;
+                    cell.dataset.c = c;
 
-    document.getElementById("searchBtn").onclick = searchCity;
-    document.getElementById("cityInput").addEventListener("keydown", e => {
-      if (e.key === "Enter") searchCity();
-    });
+                    if (selectedCell && selectedCell.r === r && selectedCell.c === c) {
+                        cell.classList.add('selected');
+                    }
 
-    loadWeather();
-  </script>
+                    const moveHere = validMoves.find(m => m.toR === r && m.toC === c);
+                    if (moveHere) {
+                        cell.classList.add(moveHere.capture ? 'valid-capture' : 'valid-move');
+                    }
+
+                    const piece = board[r][c];
+                    if (piece) {
+                        if (piece.color === WHITE) wCount++;
+                        else bCount++;
+
+                        const pieceEl = document.createElement('div');
+                        pieceEl.className = `piece ${piece.color === WHITE ? 'white' : 'black'}${piece.king ? ' king' : ''}`;
+                        cell.appendChild(pieceEl);
+                    }
+
+                    cell.addEventListener('click', () => handleCellClick(r, c));
+                    boardEl.appendChild(cell);
+                }
+            }
+
+            whiteCountEl.textContent = wCount;
+            blackCountEl.textContent = bCount;
+        }
+
+        function isInside(r, c) {
+            return r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE;
+        }
+
+        function getPieceCaptures(b, r, c) {
+            const piece = b[r][c];
+            if (!piece) return [];
+            const captures = [];
+            const dirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+
+            if (!piece.king) {
+                for (const [dr, dc] of dirs) {
+                    const midR = r + dr;
+                    const midC = c + dc;
+                    const landR = r + 2 * dr;
+                    const landC = c + 2 * dc;
+                    if (isInside(landR, landC) && b[midR][midC] && b[midR][midC].color !== piece.color && !b[landR][landC]) {
+                        captures.push({ fromR: r, fromC: c, toR: landR, toC: landC, capture: { r: midR, c: midC } });
+                    }
+                }
+            } else {
+                // Дамка может бить через любое число пустых клеток
+                for (const [dr, dc] of dirs) {
+                    let cr = r + dr;
+                    let cc = c + dc;
+                    let enemy = null;
+                    while (isInside(cr, cc)) {
+                        if (!b[cr][cc]) {
+                            if (enemy) {
+                                captures.push({ fromR: r, fromC: c, toR: cr, toC: cc, capture: enemy });
+                            }
+                        } else if (b[cr][cc].color !== piece.color && !enemy) {
+                            enemy = { r: cr, c: cc };
+                        } else {
+                            break;
+                        }
+                        cr += dr;
+                        cc += dc;
+                    }
+                }
+            }
+            return captures;
+        }
+
+        function getPieceSimpleMoves(b, r, c) {
+            const piece = b[r][c];
+            if (!piece) return [];
+            const moves = [];
+            const dirs = piece.king
+                ? [[-1, -1], [-1, 1], [1, -1], [1, 1]]
+                : (piece.color === WHITE ? [[-1, -1], [-1, 1]] : [[1, -1], [1, 1]]);
+
+            if (!piece.king) {
+                for (const [dr, dc] of dirs) {
+                    const nr = r + dr;
+                    const nc = c + dc;
+                    if (isInside(nr, nc) && !b[nr][nc]) {
+                        moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, capture: null });
+                    }
+                }
+            } else {
+                for (const [dr, dc] of dirs) {
+                    let nr = r + dr;
+                    let nc = c + dc;
+                    while (isInside(nr, nc) && !b[nr][nc]) {
+                        moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, capture: null });
+                        nr += dr;
+                        nc += dc;
+                    }
+                }
+            }
+            return moves;
+        }
+
+        function getAllMoves(b, color, onlyFrom = null) {
+            let allCaptures = [];
+            let allSimple = [];
+
+            const startR = onlyFrom ? onlyFrom.r : 0;
+            const endR = onlyFrom ? onlyFrom.r + 1 : BOARD_SIZE;
+            const startC = onlyFrom ? onlyFrom.c : 0;
+            const endC = onlyFrom ? onlyFrom.c + 1 : BOARD_SIZE;
+
+            for (let r = startR; r < endR; r++) {
+                for (let c = startC; c < endC; c++) {
+                    if (b[r][c] && b[r][c].color === color) {
+                        allCaptures.push(...getPieceCaptures(b, r, c));
+                        allSimple.push(...getPieceSimpleMoves(b, r, c));
+                    }
+                }
+            }
+            // В русских шашках взятие обязательно
+            return allCaptures.length > 0 ? allCaptures : allSimple;
+        }
+
+        function cloneBoard(b) {
+            return b.map(row => row.map(cell => cell ? { ...cell } : null));
+        }
+
+        function applyMove(b, move) {
+            const piece = b[move.fromR][move.fromC];
+            b[move.toR][move.toC] = piece;
+            b[move.fromR][move.fromC] = null;
+
+            if (move.capture) {
+                b[move.capture.r][move.capture.c] = null;
+            }
+
+            // Превращение в дамку
+            if (piece.color === WHITE && move.toR === 0 && !piece.king) {
+                piece.king = true;
+            } else if (piece.color === BLACK && move.toR === BOARD_SIZE - 1 && !piece.king) {
+                piece.king = true;
+            }
+        }
+
+        function handleCellClick(r, c) {
+            if (gameOver || botThinking || currentPlayer !== WHITE) return;
+
+            const clickedMove = validMoves.find(m => m.toR === r && m.toC === c);
+            if (clickedMove) {
+                executePlayerMove(clickedMove);
+                return;
+            }
+
+            if (mustContinueFrom && (r !== mustContinueFrom.r || c !== mustContinueFrom.c)) {
+                return;
+            }
+
+            const piece = board[r][c];
+            if (piece && piece.color === WHITE) {
+                const available = getAllMoves(board, WHITE, mustContinueFrom);
+                const movesForPiece = available.filter(m => m.fromR === r && m.fromC === c);
+                selectedCell = { r, c };
+                validMoves = movesForPiece;
+                renderBoard();
+            } else {
+                selectedCell = null;
+                validMoves = [];
+                renderBoard();
+            }
+        }
+
+        function executePlayerMove(move) {
+            applyMove(board, move);
+            playTone(move.capture ? 320 : 520, move.capture ? 'triangle' : 'sine', 0.08);
+
+            if (move.capture) {
+                const nextCaptures = getPieceCaptures(board, move.toR, move.toC);
+                if (nextCaptures.length > 0) {
+                    mustContinueFrom = { r: move.toR, c: move.toC };
+                    selectedCell = { r: move.toR, c: move.toC };
+                    validMoves = nextCaptures;
+                    updateStatus('Бейте дальше!');
+                    renderBoard();
+                    return;
+                }
+            }
+
+            mustContinueFrom = null;
+            selectedCell = null;
+            validMoves = [];
+            currentPlayer = BLACK;
+
+            if (checkWin()) return;
+
+            botThinking = true;
+            updateStatus('Бот думает...');
+            renderBoard();
+
+            setTimeout(() => botTurn(), 450);
+        }
+
+        function checkWin() {
+            const wMoves = getAllMoves(board, WHITE);
+            const bMoves = getAllMoves(board, BLACK);
+            if (wMoves.length === 0) {
+                gameOver = true;
+                updateStatus('Победил бот (Чёрные)!');
+                playTone(180, 'sawtooth', 0.35);
+                renderBoard();
+                return true;
+            }
+            if (bMoves.length === 0) {
+                gameOver = true;
+                updateStatus('Поздравляем! Вы победили!');
+                playTone(720, 'triangle', 0.3);
+                renderBoard();
+                return true;
+            }
+            return false;
+        }
+
+        // Оценка позиции для ИИ
+        function evaluateBoard(b) {
+            let score = 0;
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const p = b[r][c];
+                    if (!p) continue;
+                    const value = p.king ? 5 : 1 + (p.color === BLACK ? r * 0.08 : (7 - r) * 0.08);
+                    score += (p.color === BLACK ? value : -value);
+                }
+            }
+            return score;
+        }
+
+        function minimax(b, depth, isMaximizing, alpha, beta, onlyFrom = null) {
+            const color = isMaximizing ? BLACK : WHITE;
+            const moves = getAllMoves(b, color, onlyFrom);
+
+            if (depth === 0 || moves.length === 0) {
+                if (moves.length === 0) return isMaximizing ? -1000 : 1000;
+                return evaluateBoard(b);
+            }
+
+            if (isMaximizing) {
+                let maxEval = -Infinity;
+                for (const m of moves) {
+                    const nb = cloneBoard(b);
+                    applyMove(nb, m);
+                    let evalScore;
+                    if (m.capture && getPieceCaptures(nb, m.toR, m.toC).length > 0) {
+                        evalScore = minimax(nb, depth, true, alpha, beta, { r: m.toR, c: m.toC });
+                    } else {
+                        evalScore = minimax(nb, depth - 1, false, alpha, beta);
+                    }
+                    maxEval = Math.max(maxEval, evalScore);
+                    alpha = Math.max(alpha, evalScore);
+                    if (beta <= alpha) break;
+                }
+                return maxEval;
+            } else {
+                let minEval = Infinity;
+                for (const m of moves) {
+                    const nb = cloneBoard(b);
+                    applyMove(nb, m);
+                    let evalScore;
+                    if (m.capture && getPieceCaptures(nb, m.toR, m.toC).length > 0) {
+                        evalScore = minimax(nb, depth, false, alpha, beta, { r: m.toR, c: m.toC });
+                    } else {
+                        evalScore = minimax(nb, depth - 1, true, alpha, beta);
+                    }
+                    minEval = Math.min(minEval, evalScore);
+                    beta = Math.min(beta, evalScore);
+                    if (beta <= alpha) break;
+                }
+                return minEval;
+            }
+        }
+
+        function pickBotMove(onlyFrom = null) {
+            const moves = getAllMoves(board, BLACK, onlyFrom);
+            if (moves.length === 0) return null;
+
+            const level = difficultyEl.value;
+            if (level === 'easy') {
+                return moves[Math.floor(Math.random() * moves.length)];
+            }
+
+            const depth = level === 'medium' ? 2 : 4;
+            let bestScore = -Infinity;
+            let bestMoves = [];
+
+            for (const m of moves) {
+                const nb = cloneBoard(board);
+                applyMove(nb, m);
+                let score;
+                if (m.capture && getPieceCaptures(nb, m.toR, m.toC).length > 0) {
+                    score = minimax(nb, depth, true, -Infinity, Infinity, { r: m.toR, c: m.toC });
+                } else {
+                    score = minimax(nb, depth - 1, false, -Infinity, Infinity);
+                }
+
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestMoves = [m];
+                } else if (score === bestScore) {
+                    bestMoves.push(m);
+                }
+            }
+
+            return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+        }
+
+        function botTurn(onlyFrom = null) {
+            const move = pickBotMove(onlyFrom);
+            if (!move) {
+                botThinking = false;
+                checkWin();
+                return;
+            }
+
+            applyMove(board, move);
+            playTone(move.capture ? 260 : 410, move.capture ? 'triangle' : 'sine', 0.08);
+            renderBoard();
+
+            if (move.capture && getPieceCaptures(board, move.toR, move.toC).length > 0) {
+                setTimeout(() => botTurn({ r: move.toR, c: move.toC }), 350);
+                return;
+            }
+
+            botThinking = false;
+            currentPlayer = WHITE;
+            if (!checkWin()) {
+                updateStatus('Ваш ход (Белые)');
+            }
+        }
+
+        newGameBtn.addEventListener('click', initGame);
+        difficultyEl.addEventListener('change', initGame);
+
+        initGame();
+    </script>
 </body>
 </html>
