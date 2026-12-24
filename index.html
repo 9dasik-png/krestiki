@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>3-в-1: Шашки, Уголки, Шахматы — Дастан Шадыбеков</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
   :root {
     --bg: #161d26;
     --panel: rgba(255,255,255,0.07);
     --border: rgba(255,255,255,0.14);
     --accent: #f39c12;
-    --accent-hover: #e67e22;
     --light: #ebd3ab;
     --dark: #8a5632;
     --sel: rgba(241,196,15,0.72);
@@ -30,23 +30,22 @@
     justify-content: space-between;
     padding: 8px;
   }
-  /* --- MENU --- */
-  .screen { width: 100%; max-width: 440px; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+  .screen { width: 100%; max-width: 440px; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
   .hidden { display: none !important; }
   .menu-card {
     width: 100%;
     background: var(--panel);
     border: 1px solid var(--border);
     border-radius: 16px;
-    padding: 14px;
+    padding: 12px 14px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
     box-shadow: 0 12px 28px rgba(0,0,0,0.45);
   }
-  .menu-title { text-align: center; font-size: 1.35rem; font-weight: 700; color: var(--accent); letter-spacing: 0.5px; }
-  .menu-sub { text-align: center; font-size: 0.8rem; color: #b8c2cc; margin-top: -8px; }
-  .group-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.8px; color: #9fb0c0; margin-bottom: 5px; }
+  .menu-title { text-align: center; font-size: 1.3rem; font-weight: 700; color: var(--accent); letter-spacing: 0.4px; }
+  .menu-sub { text-align: center; font-size: 0.78rem; color: #b8c2cc; margin-top: -6px; }
+  .group-label { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.7px; color: #9fb0c0; margin-bottom: 4px; }
   .btn-row { display: grid; gap: 6px; }
   .cols-3 { grid-template-columns: repeat(3, 1fr); }
   .cols-2 { grid-template-columns: repeat(2, 1fr); }
@@ -54,9 +53,9 @@
     background: rgba(255,255,255,0.08);
     border: 1px solid rgba(255,255,255,0.18);
     color: #ecf0f1;
-    padding: 9px 6px;
+    padding: 8px 6px;
     border-radius: 10px;
-    font-size: 0.86rem;
+    font-size: 0.84rem;
     font-weight: 600;
     cursor: pointer;
     transition: 0.15s;
@@ -66,32 +65,82 @@
     background: var(--accent);
     color: #161d26;
     border-color: var(--accent);
-    box-shadow: 0 0 12px rgba(243,156,18,0.4);
+    box-shadow: 0 0 10px rgba(243,156,18,0.35);
   }
   .start-btn {
     width: 100%;
-    padding: 12px;
+    padding: 11px;
     border: none;
     border-radius: 12px;
     background: linear-gradient(135deg, #f39c12, #e67e22);
     color: #161d26;
-    font-size: 1rem;
+    font-size: 0.96rem;
     font-weight: 800;
     cursor: pointer;
     box-shadow: 0 6px 16px rgba(243,156,18,0.35);
-    transition: transform 0.1s;
   }
-  .start-btn:active { transform: scale(0.97); }
+  .start-btn:active { transform: scale(0.98); }
 
-  /* --- GAME SCREEN --- */
-  #gameScreen { justify-content: space-between; gap: 6px; padding: 2px 0; }
-  .topbar {
-    width: 100%;
+  /* Online panel */
+  .online-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: rgba(0,0,0,0.22);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+  }
+  .join-row { display: flex; gap: 6px; }
+  .code-input {
+    flex: 1;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.25);
+    color: #fff;
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    outline: none;
+  }
+  .room-status {
+    text-align: center;
+    font-size: 0.82rem;
+    color: #f1c40f;
+    min-height: 18px;
+  }
+  .code-display {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 6px;
+    justify-content: center;
+    gap: 8px;
+    background: rgba(243,156,18,0.14);
+    border: 1px dashed var(--accent);
+    border-radius: 10px;
+    padding: 8px;
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: 3px;
+    color: #f1c40f;
   }
+  .copy-btn {
+    background: var(--accent);
+    color: #161d26;
+    border: none;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0;
+  }
+
+  /* Game screen */
+  #gameScreen { justify-content: space-between; gap: 6px; padding: 2px 0; }
+  .topbar { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   .small-btn {
     background: rgba(255,255,255,0.1);
     border: 1px solid var(--border);
@@ -103,7 +152,7 @@
     cursor: pointer;
   }
   .small-btn.primary { background: var(--accent); color: #161d26; border-color: var(--accent); }
-  .game-name { font-size: 1.05rem; font-weight: 700; color: var(--accent); }
+  .game-name { font-size: 1.02rem; font-weight: 700; color: var(--accent); }
   .status-bar {
     width: 100%;
     display: flex;
@@ -127,14 +176,9 @@
     display: flex;
   }
   .board {
-    width: 100%;
-    height: 100%;
-    display: grid;
-    grid-template-columns: repeat(8, 1fr);
-    grid-template-rows: repeat(8, 1fr);
-    border-radius: 6px;
-    overflow: hidden;
-    border: 2px solid #26150b;
+    width: 100%; height: 100%;
+    display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
+    border-radius: 6px; overflow: hidden; border: 2px solid #26150b;
   }
   .cell { position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; }
   .cell.light { background: var(--light); }
@@ -150,52 +194,35 @@
     content: ''; width: 84%; height: 84%; border-radius: 50%;
     border: 3.5px solid var(--cap); position: absolute; z-index: 3;
   }
-  /* Checker / Ugolki piece */
-  .disc {
-    width: 80%; height: 80%; border-radius: 50%; z-index: 2;
-    display: flex; align-items: center; justify-content: center;
-  }
-  .disc.white {
-    background: radial-gradient(circle at 30% 30%, #fff, #dcdde1 65%, #7f8fa6);
-    border: 2px solid #bdc3c7;
-    box-shadow: 0 3px 5px rgba(0,0,0,0.45);
-  }
-  .disc.black {
-    background: radial-gradient(circle at 30% 30%, #4b4b4b, #1e272e 70%, #000);
-    border: 2px solid #2f3640;
-    box-shadow: 0 3px 5px rgba(0,0,0,0.65);
-  }
+  .disc { width: 80%; height: 80%; border-radius: 50%; z-index: 2; display: flex; align-items: center; justify-content: center; }
+  .disc.white { background: radial-gradient(circle at 30% 30%, #fff, #dcdde1 65%, #7f8fa6); border: 2px solid #bdc3c7; box-shadow: 0 3px 5px rgba(0,0,0,0.45); }
+  .disc.black { background: radial-gradient(circle at 30% 30%, #4b4b4b, #1e272e 70%, #000); border: 2px solid #2f3640; box-shadow: 0 3px 5px rgba(0,0,0,0.65); }
   .disc.king::before { content: '♛'; font-size: 1.15rem; color: #f1c40f; text-shadow: 0 1px 2px #000; }
-  /* Chess piece */
-  .chess-piece {
-    font-size: clamp(22px, 6.2vw, 38px);
-    line-height: 1;
-    z-index: 2;
-  }
+  .chess-piece { font-size: clamp(22px, 6.2vw, 38px); line-height: 1; z-index: 2; }
   .chess-piece.white { color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.9), 0 0 1px #000; }
   .chess-piece.black { color: #111; text-shadow: 0 1px 2px rgba(255,255,255,0.45); }
-
-  footer {
-    text-align: center;
-    font-size: 0.74rem;
-    color: #b0bcc8;
-    line-height: 1.35;
-    padding-top: 2px;
-  }
+  footer { text-align: center; font-size: 0.74rem; color: #b0bcc8; line-height: 1.35; padding-top: 2px; }
   footer a { color: #5dade2; text-decoration: none; font-weight: 700; }
   footer a:hover { text-decoration: underline; }
 </style>
 </head>
 <body>
 
-<!-- МЕНЮ ВЫБОРА -->
 <div id="menuScreen" class="screen">
   <div class="menu-card">
     <div class="menu-title">Настольные Игры 3-в-1</div>
-    <div class="menu-sub">Выберите игру, цвет и уровень бота</div>
+    <div class="menu-sub">С ботом или онлайн с другом по коду</div>
 
     <div>
-      <div class="group-label">1. Игра</div>
+      <div class="group-label">1. Режим</div>
+      <div class="btn-row cols-2" id="modeSelect">
+        <button class="opt-btn active" data-val="bot">🤖 С ботом</button>
+        <button class="opt-btn" data-val="online">🌐 Онлайн с другом</button>
+      </div>
+    </div>
+
+    <div id="gameBlock">
+      <div class="group-label">2. Игра</div>
       <div class="btn-row cols-3" id="gameSelect">
         <button class="opt-btn active" data-val="checkers">Шашки</button>
         <button class="opt-btn" data-val="ugolki">Уголки</button>
@@ -203,16 +230,16 @@
       </div>
     </div>
 
-    <div>
-      <div class="group-label">2. Ваш цвет и ход</div>
+    <div id="colorBlock">
+      <div class="group-label">3. Ваш цвет (кто ходит 1-м)</div>
       <div class="btn-row cols-2" id="colorSelect">
         <button class="opt-btn active" data-val="w">⚪ Белые (1-й)</button>
         <button class="opt-btn" data-val="b">⚫ Чёрные (2-й)</button>
       </div>
     </div>
 
-    <div>
-      <div class="group-label">3. Сложность бота</div>
+    <div id="diffBlock">
+      <div class="group-label">4. Сложность бота</div>
       <div class="btn-row cols-3" id="diffSelect">
         <button class="opt-btn" data-val="easy">Лёгкий</button>
         <button class="opt-btn active" data-val="medium">Средний</button>
@@ -220,7 +247,23 @@
       </div>
     </div>
 
-    <button class="start-btn" id="startBtn">Играть</button>
+    <button class="start-btn" id="startBotBtn">Играть с ботом</button>
+
+    <div id="onlineBlock" class="online-box hidden">
+      <button class="start-btn" id="createRoomBtn">Создать комнату и получить код</button>
+      <div id="createdCodeWrap" class="hidden">
+        <div class="code-display">
+          <span id="roomCodeText">-----</span>
+          <button class="copy-btn" id="copyCodeBtn">Копировать</button>
+        </div>
+      </div>
+      <div class="group-label" style="margin-top:4px;margin-bottom:0;">Или войти в готовую комнату друга</div>
+      <div class="join-row">
+        <input class="code-input" id="joinCodeInput" maxlength="5" placeholder="КОД">
+        <button class="small-btn primary" id="joinRoomBtn">Войти</button>
+      </div>
+      <div class="room-status" id="roomStatus"></div>
+    </div>
   </div>
 
   <footer>
@@ -229,7 +272,6 @@
   </footer>
 </div>
 
-<!-- ИГРОВОЙ ЭКРАН -->
 <div id="gameScreen" class="screen hidden">
   <div class="topbar">
     <button class="small-btn" id="menuBtn">← Меню</button>
@@ -254,22 +296,18 @@
 
 <script>
 const SIZE = 8;
+const PEER_PREFIX = 'dastan-3in1-';
 const CHESS_GLYPHS = {
   w: { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙' },
   b: { K:'♚', Q:'♛', R:'♜', B:'♝', N:'♞', P:'♟' }
 };
 const CHESS_VAL = { P:10, N:32, B:33, R:50, Q:90, K:900 };
 
-let cfg = { game: 'checkers', playerColor: 'w', diff: 'medium' };
-let board = [];
-let turn = 'w';
-let selected = null;
-let validMoves = [];
-let mustChain = null;
-let lastMove = null;
-let gameOver = false;
-let botBusy = false;
+let cfg = { mode:'bot', game:'checkers', playerColor:'w', diff:'medium' };
+let board = [], turn = 'w', selected = null, validMoves = [], mustChain = null, lastMove = null;
+let gameOver = false, botBusy = false;
 let castling = { wK:true, wQ:true, bK:true, bQ:true };
+let peer = null, conn = null, isHost = false;
 
 const boardEl = document.getElementById('board');
 const statusEl = document.getElementById('statusText');
@@ -277,8 +315,11 @@ const scoreEl = document.getElementById('scoreBox');
 const titleEl = document.getElementById('gameTitle');
 const menuScreen = document.getElementById('menuScreen');
 const gameScreen = document.getElementById('gameScreen');
+const roomStatus = document.getElementById('roomStatus');
+const createdCodeWrap = document.getElementById('createdCodeWrap');
+const roomCodeText = document.getElementById('roomCodeText');
+const joinCodeInput = document.getElementById('joinCodeInput');
 
-// Звук
 const actx = (window.AudioContext || window.webkitAudioContext) ? new (window.AudioContext || window.webkitAudioContext)() : null;
 function beep(freq = 440, dur = 0.07, type = 'sine') {
   if (!actx) return;
@@ -291,31 +332,141 @@ function beep(freq = 440, dur = 0.07, type = 'sine') {
   o.start(); o.stop(actx.currentTime + dur);
 }
 
-// Меню
-function bindGroup(id, key) {
+function bindGroup(id, key, onChange) {
   const wrap = document.getElementById(id);
   wrap.querySelectorAll('.opt-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       wrap.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       cfg[key] = btn.dataset.val;
+      if (onChange) onChange(cfg[key]);
     });
   });
 }
+
+bindGroup('modeSelect', 'mode', (mode) => {
+  const isOnline = mode === 'online';
+  document.getElementById('diffBlock').classList.toggle('hidden', isOnline);
+  document.getElementById('startBotBtn').classList.toggle('hidden', isOnline);
+  document.getElementById('onlineBlock').classList.toggle('hidden', !isOnline);
+  roomStatus.textContent = '';
+});
 bindGroup('gameSelect', 'game');
 bindGroup('colorSelect', 'playerColor');
 bindGroup('diffSelect', 'diff');
 
-document.getElementById('startBtn').addEventListener('click', () => {
+function makeCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let s = '';
+  for (let i = 0; i < 5; i++) s += chars[Math.floor(Math.random() * chars.length)];
+  return s;
+}
+
+function destroyPeer() {
+  if (conn) { try { conn.close(); } catch(e){} conn = null; }
+  if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
+  createdCodeWrap.classList.add('hidden');
+}
+
+document.getElementById('copyCodeBtn').addEventListener('click', () => {
+  const code = roomCodeText.textContent;
+  navigator.clipboard?.writeText(code).then(() => {
+    roomStatus.textContent = 'Код скопирован! Отправьте его другу.';
+  }).catch(() => {
+    roomStatus.textContent = 'Скопируйте код вручную: ' + code;
+  });
+});
+
+document.getElementById('createRoomBtn').addEventListener('click', () => {
+  destroyPeer();
+  isHost = true;
+  const code = makeCode();
+  roomStatus.textContent = 'Создаём комнату...';
+  peer = new Peer(PEER_PREFIX + code);
+  peer.on('open', () => {
+    roomCodeText.textContent = code;
+    createdCodeWrap.classList.remove('hidden');
+    roomStatus.textContent = 'Ждём друга... Отправьте ему код ' + code;
+  });
+  peer.on('connection', (c) => {
+    if (conn) { c.close(); return; }
+    conn = c;
+    setupConn(true);
+  });
+  peer.on('error', (err) => {
+    roomStatus.textContent = 'Ошибка соединения: ' + err.type;
+  });
+});
+
+document.getElementById('joinRoomBtn').addEventListener('click', () => {
+  const code = joinCodeInput.value.trim().toUpperCase();
+  if (code.length < 4) { roomStatus.textContent = 'Введите код комнаты.'; return; }
+  destroyPeer();
+  isHost = false;
+  roomStatus.textContent = 'Подключаемся к ' + code + '...';
+  peer = new Peer();
+  peer.on('open', () => {
+    conn = peer.connect(PEER_PREFIX + code, { reliable: true });
+    setupConn(false);
+  });
+  peer.on('error', (err) => {
+    roomStatus.textContent = 'Не удалось войти: проверьте код (' + err.type + ')';
+  });
+});
+
+function setupConn(hostSide) {
+  conn.on('open', () => {
+    roomStatus.textContent = 'Друг подключился!';
+    if (hostSide) {
+      conn.send({ type: 'start', game: cfg.game, guestColor: opp(cfg.playerColor) });
+      launchGameScreen();
+    }
+  });
+  conn.on('data', (data) => {
+    if (data.type === 'start') {
+      cfg.mode = 'online';
+      cfg.game = data.game;
+      cfg.playerColor = data.guestColor;
+      launchGameScreen();
+    } else if (data.type === 'move') {
+      applyRemoteMove(data.move, data.chainMore);
+    } else if (data.type === 'restart') {
+      initGame();
+    }
+  });
+  conn.on('close', () => {
+    if (!gameScreen.classList.contains('hidden')) {
+      statusEl.textContent = 'Друг отключился';
+      gameOver = true;
+    } else {
+      roomStatus.textContent = 'Соединение закрыто.';
+    }
+  });
+}
+
+document.getElementById('startBotBtn').addEventListener('click', () => {
+  cfg.mode = 'bot';
+  destroyPeer();
+  launchGameScreen();
+});
+
+document.getElementById('menuBtn').addEventListener('click', () => {
+  destroyPeer();
+  gameScreen.classList.add('hidden');
+  menuScreen.classList.remove('hidden');
+  roomStatus.textContent = '';
+});
+
+document.getElementById('restartBtn').addEventListener('click', () => {
+  if (cfg.mode === 'online' && conn && conn.open) conn.send({ type: 'restart' });
+  initGame();
+});
+
+function launchGameScreen() {
   menuScreen.classList.add('hidden');
   gameScreen.classList.remove('hidden');
   initGame();
-});
-document.getElementById('menuBtn').addEventListener('click', () => {
-  gameScreen.classList.add('hidden');
-  menuScreen.classList.remove('hidden');
-});
-document.getElementById('restartBtn').addEventListener('click', initGame);
+}
 
 const inB = (r, c) => r >= 0 && r < SIZE && c >= 0 && c < SIZE;
 const opp = c => c === 'w' ? 'b' : 'w';
@@ -326,8 +477,10 @@ function initGame() {
   turn = 'w'; selected = null; validMoves = []; mustChain = null; lastMove = null; gameOver = false; botBusy = false;
   castling = { wK:true, wQ:true, bK:true, bQ:true };
 
+  const names = { checkers:'Русские Шашки', ugolki:'Уголки', chess:'Шахматы' };
+  titleEl.textContent = names[cfg.game] + (cfg.mode === 'online' ? ' (Онлайн)' : '');
+
   if (cfg.game === 'checkers') {
-    titleEl.textContent = 'Русские Шашки';
     for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
       if ((r + c) % 2 === 1) {
         if (r < 3) board[r][c] = { color:'b', king:false };
@@ -335,11 +488,9 @@ function initGame() {
       }
     }
   } else if (cfg.game === 'ugolki') {
-    titleEl.textContent = 'Уголки';
     for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) board[r][c] = { color:'b' };
     for (let r = 5; r < 8; r++) for (let c = 5; c < 8; c++) board[r][c] = { color:'w' };
   } else {
-    titleEl.textContent = 'Шахматы';
     const back = ['R','N','B','Q','K','B','N','R'];
     for (let c = 0; c < 8; c++) {
       board[0][c] = { color:'b', type: back[c] };
@@ -350,16 +501,17 @@ function initGame() {
   }
 
   render();
-  if (turn !== cfg.playerColor) {
+  if (turn === cfg.playerColor) {
+    statusEl.textContent = 'Ваш ход';
+  } else if (cfg.mode === 'bot') {
     botBusy = true;
     statusEl.textContent = 'Бот думает...';
     setTimeout(botPlay, 450);
   } else {
-    statusEl.textContent = 'Ваш ход';
+    statusEl.textContent = 'Ход друга...';
   }
 }
 
-// Отображение (если игрок за чёрных — переворачиваем доску)
 function render() {
   boardEl.innerHTML = '';
   const flip = cfg.playerColor === 'b';
@@ -369,9 +521,7 @@ function render() {
       const c = flip ? 7 - vc : vc;
       const cell = document.createElement('div');
       cell.className = 'cell ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
-      if (lastMove && ((lastMove.fr === r && lastMove.fc === c) || (lastMove.tr === r && lastMove.tc === c))) {
-        cell.classList.add('last-move');
-      }
+      if (lastMove && ((lastMove.fr === r && lastMove.fc === c) || (lastMove.tr === r && lastMove.tc === c))) cell.classList.add('last-move');
       if (selected && selected.r === r && selected.c === c) cell.classList.add('selected');
       const mv = validMoves.find(m => m.tr === r && m.tc === c);
       if (mv) cell.classList.add(mv.cap ? 'valid-capture' : 'valid-move');
@@ -397,8 +547,7 @@ function render() {
 function updateScore() {
   let w = 0, b = 0;
   for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-    const p = board[r][c];
-    if (!p) continue;
+    const p = board[r][c]; if (!p) continue;
     if (cfg.game === 'ugolki') {
       if (p.color === 'w' && r < 3 && c < 3) w++;
       if (p.color === 'b' && r > 4 && c > 4) b++;
@@ -411,7 +560,7 @@ function updateScore() {
     : `<span>⚪ ${w}</span><span>⚫ ${b}</span>`;
 }
 
-// --- ГЕНЕРАЦИЯ ХОДОВ: ШАШКИ ---
+// --- ШАШКИ ---
 function chkCaps(b, r, c) {
   const p = b[r][c]; if (!p) return [];
   const res = [], dirs = [[-1,-1],[-1,1],[1,-1],[1,1]];
@@ -456,17 +605,14 @@ function chkAllMoves(b, color, only=null) {
   return caps.length ? caps : simp;
 }
 
-// --- ГЕНЕРАЦИЯ ХОДОВ: УГОЛКИ ---
+// --- УГОЛКИ ---
 function ugolkiMovesFor(b, r, c) {
   const res = [], dirs = [[-1,0],[1,0],[0,-1],[0,1]];
-  // Обычный шаг
   for (const [dr,dc] of dirs) {
     const nr=r+dr, nc=c+dc;
     if (inB(nr,nc) && !b[nr][nc]) res.push({fr:r,fc:c,tr:nr,tc:nc,cap:null});
   }
-  // Прыжки (BFS)
-  const vis = new Set([`${r},${c}`]);
-  const q = [[r,c]];
+  const vis = new Set([`${r},${c}`]), q = [[r,c]];
   while (q.length) {
     const [cr,cc] = q.shift();
     for (const [dr,dc] of dirs) {
@@ -488,7 +634,7 @@ function ugolkiAllMoves(b, color) {
   return res;
 }
 
-// --- ГЕНЕРАЦИЯ ХОДОВ: ШАХМАТЫ ---
+// --- ШАХМАТЫ ---
 function chessPseudo(b, r, c, cas) {
   const p = b[r][c]; if (!p) return [];
   const res = [], col = p.color, en = opp(col);
@@ -518,10 +664,8 @@ function chessPseudo(b, r, c, cas) {
     if (cas && !isInCheck(b, col)) {
       const row = col==='w' ? 7 : 0;
       if (r===row && c===4) {
-        if (cas[col+'K'] && !b[row][5] && !b[row][6] && !isSqAttacked(b,row,5,en) && !isSqAttacked(b,row,6,en))
-          add(row,6,{castle:'K'});
-        if (cas[col+'Q'] && !b[row][3] && !b[row][2] && !b[row][1] && !isSqAttacked(b,row,3,en) && !isSqAttacked(b,row,2,en))
-          add(row,2,{castle:'Q'});
+        if (cas[col+'K'] && !b[row][5] && !b[row][6] && !isSqAttacked(b,row,5,en) && !isSqAttacked(b,row,6,en)) add(row,6,{castle:'K'});
+        if (cas[col+'Q'] && !b[row][3] && !b[row][2] && !b[row][1] && !isSqAttacked(b,row,3,en) && !isSqAttacked(b,row,2,en)) add(row,2,{castle:'Q'});
       }
     }
   } else {
@@ -542,20 +686,14 @@ function chessPseudo(b, r, c, cas) {
 function isSqAttacked(b, tr, tc, byColor) {
   for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
     const p = b[r][c];
-    if (p && p.color===byColor) {
-      const ms = chessPseudo(b, r, c, null);
-      if (ms.some(m => m.tr===tr && m.tc===tc)) return true;
-    }
+    if (p && p.color===byColor && chessPseudo(b,r,c,null).some(m => m.tr===tr && m.tc===tc)) return true;
   }
   return false;
 }
 function isInCheck(b, color) {
   let kr=-1, kc=-1;
-  for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
-    if (b[r][c] && b[r][c].color===color && b[r][c].type==='K') { kr=r; kc=c; }
-  }
-  if (kr===-1) return true;
-  return isSqAttacked(b, kr, kc, opp(color));
+  for (let r=0;r<8;r++) for (let c=0;c<8;c++) if (b[r][c]?.color===color && b[r][c]?.type==='K') { kr=r; kc=c; }
+  return kr===-1 ? true : isSqAttacked(b, kr, kc, opp(color));
 }
 function chessAllMoves(b, color, cas=castling) {
   const res = [];
@@ -570,7 +708,6 @@ function chessAllMoves(b, color, cas=castling) {
   }
   return res;
 }
-
 function getAllMoves(b, color, only=null) {
   if (cfg.game === 'checkers') return chkAllMoves(b, color, only);
   if (cfg.game === 'ugolki') return ugolkiAllMoves(b, color);
@@ -610,36 +747,59 @@ function onCellClick(r, c) {
     lastMove = mv;
     beep(mv.cap ? 320 : 520, 0.07, mv.cap ? 'triangle' : 'sine');
 
+    let chainMore = false;
     if (cfg.game === 'checkers' && mv.cap) {
       const next = chkCaps(board, mv.tr, mv.tc);
       if (next.length) {
+        chainMore = true;
         mustChain = { r: mv.tr, c: mv.tc };
         selected = mustChain;
         validMoves = next;
         statusEl.textContent = 'Бейте дальше!';
+        if (cfg.mode === 'online' && conn && conn.open) conn.send({ type:'move', move:mv, chainMore:true });
         render();
         return;
       }
     }
+
     mustChain = null; selected = null; validMoves = [];
     turn = opp(turn);
+    if (cfg.mode === 'online' && conn && conn.open) conn.send({ type:'move', move:mv, chainMore:false });
     if (checkEnd()) return;
-    botBusy = true;
-    statusEl.textContent = 'Бот думает...';
-    render();
-    setTimeout(botPlay, 400);
+
+    if (cfg.mode === 'bot') {
+      botBusy = true;
+      statusEl.textContent = 'Бот думает...';
+      render();
+      setTimeout(botPlay, 400);
+    } else {
+      statusEl.textContent = 'Ход друга...';
+      render();
+    }
     return;
   }
 
   if (mustChain && (r !== mustChain.r || c !== mustChain.c)) return;
   const p = board[r][c];
   if (p && p.color === cfg.playerColor) {
-    const all = getAllMoves(board, cfg.playerColor, mustChain);
-    validMoves = all.filter(m => m.fr === r && m.fc === c);
+    validMoves = getAllMoves(board, cfg.playerColor, mustChain).filter(m => m.fr === r && m.fc === c);
     selected = { r, c };
     render();
   } else {
     selected = null; validMoves = []; render();
+  }
+}
+
+function applyRemoteMove(mv, chainMore) {
+  applyMove(board, mv, castling);
+  lastMove = mv;
+  beep(mv.cap ? 260 : 410, 0.07, mv.cap ? 'triangle' : 'sine');
+  render();
+  if (chainMore) return;
+  turn = cfg.playerColor;
+  if (!checkEnd()) {
+    const chk = cfg.game==='chess' && isInCheck(board, turn);
+    statusEl.textContent = chk ? 'Вам ШАХ!' : 'Ваш ход';
   }
 }
 
@@ -651,7 +811,7 @@ function checkEnd() {
     if (wIn===9 || bIn===9) {
       gameOver = true;
       const winner = wIn===9 ? 'w' : 'b';
-      statusEl.textContent = winner===cfg.playerColor ? 'Вы победили! 🎉' : 'Победил бот!';
+      statusEl.textContent = winner===cfg.playerColor ? 'Вы победили! 🎉' : (cfg.mode==='online' ? 'Победил друг!' : 'Победил бот!');
       beep(winner===cfg.playerColor?700:180, 0.25, 'triangle');
       render(); return true;
     }
@@ -664,7 +824,7 @@ function checkEnd() {
       statusEl.textContent = 'Пат — Ничья!';
     } else {
       const winner = opp(turn);
-      statusEl.textContent = winner===cfg.playerColor ? 'Вы победили! 🎉' : 'Победил бот!';
+      statusEl.textContent = winner===cfg.playerColor ? 'Вы победили! 🎉' : (cfg.mode==='online' ? 'Победил друг!' : 'Победил бот!');
       beep(winner===cfg.playerColor?700:180, 0.25, 'triangle');
     }
     render(); return true;
@@ -672,63 +832,49 @@ function checkEnd() {
   return false;
 }
 
-// Оценка позиции для бота
+// --- БОТ ---
 function evaluate(b, botCol) {
   let s = 0;
   for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
     const p = b[r][c]; if (!p) continue;
     let v = 0;
-    if (cfg.game === 'checkers') {
-      v = p.king ? 5 : 1 + (p.color==='b' ? r*0.07 : (7-r)*0.07);
-    } else if (cfg.game === 'ugolki') {
-      const dist = p.color==='b' ? (7-r)+(7-c) : r+c;
-      v = 20 - dist;
-    } else {
-      v = CHESS_VAL[p.type];
-      if (p.type==='P') v += (p.color==='b' ? r : 7-r)*0.5;
-    }
+    if (cfg.game === 'checkers') v = p.king ? 5 : 1 + (p.color==='b' ? r*0.07 : (7-r)*0.07);
+    else if (cfg.game === 'ugolki') v = 20 - (p.color==='b' ? (7-r)+(7-c) : r+c);
+    else { v = CHESS_VAL[p.type]; if (p.type==='P') v += (p.color==='b' ? r : 7-r)*0.5; }
     s += (p.color===botCol ? v : -v);
   }
   return s;
 }
-
 function pickBotMove(botCol, only=null) {
   const moves = getAllMoves(board, botCol, only);
   if (!moves.length) return null;
   if (cfg.diff === 'easy') return moves[Math.floor(Math.random()*moves.length)];
-
   const depth = cfg.game === 'ugolki' ? 1 : (cfg.diff === 'medium' ? 2 : (cfg.game === 'checkers' ? 3 : 2));
   let best = -Infinity, list = [];
-
   for (const m of moves) {
     const nb = cloneB(board);
     applyMove(nb, m, null);
-    let score = depth > 1 ? -negamax(nb, depth-1, opp(botCol), botCol, -Infinity, Infinity) : evaluate(nb, botCol);
+    let score = depth > 1 ? -negamax(nb, depth-1, opp(botCol), -Infinity, Infinity) : evaluate(nb, botCol);
     if (cfg.diff === 'medium') score += (Math.random() - 0.5) * 0.4;
     if (score > best) { best = score; list = [m]; }
     else if (score === best) list.push(m);
   }
   return list[Math.floor(Math.random()*list.length)];
 }
-
-function negamax(b, d, col, rootCol, alpha, beta) {
+function negamax(b, d, col, alpha, beta) {
   const ms = cfg.game==='checkers' ? chkAllMoves(b, col) : (cfg.game==='ugolki' ? ugolkiAllMoves(b, col) : chessAllMoves(b, col, null));
-  if (d===0 || !ms.length) {
-    if (!ms.length) return -9999;
-    return evaluate(b, col);
-  }
+  if (d===0 || !ms.length) return !ms.length ? -9999 : evaluate(b, col);
   let best = -Infinity;
   for (const m of ms) {
     const nb = cloneB(b);
     applyMove(nb, m, null);
-    const val = -negamax(nb, d-1, opp(col), rootCol, -beta, -alpha);
+    const val = -negamax(nb, d-1, opp(col), -beta, -alpha);
     if (val > best) best = val;
     if (val > alpha) alpha = val;
     if (alpha >= beta) break;
   }
   return best;
 }
-
 function botPlay(only=null) {
   const botCol = opp(cfg.playerColor);
   const mv = pickBotMove(botCol, only);
@@ -737,7 +883,6 @@ function botPlay(only=null) {
   lastMove = mv;
   beep(mv.cap ? 260 : 410, 0.07, mv.cap ? 'triangle' : 'sine');
   render();
-
   if (cfg.game === 'checkers' && mv.cap) {
     const next = chkCaps(board, mv.tr, mv.tc);
     if (next.length) { setTimeout(() => botPlay({r:mv.tr,c:mv.tc}), 350); return; }
