@@ -1,698 +1,754 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Русские Шашки — Дастан Шадыбеков</title>
-    <style>
-        :root {
-            --bg-gradient: radial-gradient(circle at top, #2c3e50, #121820);
-            --board-border: #3d2414;
-            --cell-light: #e8cfa6;
-            --cell-dark: #7a4b2a;
-            --highlight-move: rgba(46, 204, 113, 0.75);
-            --highlight-selected: rgba(241, 196, 15, 0.65);
-            --highlight-capture: rgba(231, 76, 60, 0.75);
-            --accent: #f39c12;
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>3-в-1: Шашки, Уголки, Шахматы — Дастан Шадыбеков</title>
+<style>
+  :root {
+    --bg: #161d26;
+    --panel: rgba(255,255,255,0.07);
+    --border: rgba(255,255,255,0.14);
+    --accent: #f39c12;
+    --accent-hover: #e67e22;
+    --light: #ebd3ab;
+    --dark: #8a5632;
+    --sel: rgba(241,196,15,0.72);
+    --last: rgba(52,152,219,0.45);
+    --move: rgba(46,204,113,0.85);
+    --cap: rgba(231,76,60,0.88);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(circle at top, #273445, var(--bg));
+    color: #ecf0f1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px;
+  }
+  /* --- MENU --- */
+  .screen { width: 100%; max-width: 440px; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+  .hidden { display: none !important; }
+  .menu-card {
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 12px 28px rgba(0,0,0,0.45);
+  }
+  .menu-title { text-align: center; font-size: 1.35rem; font-weight: 700; color: var(--accent); letter-spacing: 0.5px; }
+  .menu-sub { text-align: center; font-size: 0.8rem; color: #b8c2cc; margin-top: -8px; }
+  .group-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.8px; color: #9fb0c0; margin-bottom: 5px; }
+  .btn-row { display: grid; gap: 6px; }
+  .cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .cols-2 { grid-template-columns: repeat(2, 1fr); }
+  .opt-btn {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.18);
+    color: #ecf0f1;
+    padding: 9px 6px;
+    border-radius: 10px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.15s;
+    text-align: center;
+  }
+  .opt-btn.active {
+    background: var(--accent);
+    color: #161d26;
+    border-color: var(--accent);
+    box-shadow: 0 0 12px rgba(243,156,18,0.4);
+  }
+  .start-btn {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #f39c12, #e67e22);
+    color: #161d26;
+    font-size: 1rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(243,156,18,0.35);
+    transition: transform 0.1s;
+  }
+  .start-btn:active { transform: scale(0.97); }
 
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            user-select: none;
-            -webkit-tap-highlight-color: transparent;
-        }
+  /* --- GAME SCREEN --- */
+  #gameScreen { justify-content: space-between; gap: 6px; padding: 2px 0; }
+  .topbar {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .small-btn {
+    background: rgba(255,255,255,0.1);
+    border: 1px solid var(--border);
+    color: #fff;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .small-btn.primary { background: var(--accent); color: #161d26; border-color: var(--accent); }
+  .game-name { font-size: 1.05rem; font-weight: 700; color: var(--accent); }
+  .status-bar {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(0,0,0,0.32);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 0.82rem;
+  }
+  .turn-text { font-weight: 700; color: #f1c40f; }
+  .score-box { display: flex; gap: 10px; font-weight: 600; }
+  .board-wrap {
+    width: min(94vw, 68vh, 420px);
+    aspect-ratio: 1 / 1;
+    padding: 6px;
+    background: #3d2414;
+    border-radius: 12px;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.65);
+    display: flex;
+  }
+  .board {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: repeat(8, 1fr);
+    border-radius: 6px;
+    overflow: hidden;
+    border: 2px solid #26150b;
+  }
+  .cell { position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .cell.light { background: var(--light); }
+  .cell.dark { background: var(--dark); }
+  .cell.last-move { box-shadow: inset 0 0 0 100px var(--last); }
+  .cell.selected { box-shadow: inset 0 0 0 100px var(--sel); }
+  .cell.valid-move::after {
+    content: ''; width: 30%; height: 30%; border-radius: 50%;
+    background: var(--move); position: absolute; z-index: 3;
+    box-shadow: 0 0 6px rgba(46,204,113,0.9);
+  }
+  .cell.valid-capture::after {
+    content: ''; width: 84%; height: 84%; border-radius: 50%;
+    border: 3.5px solid var(--cap); position: absolute; z-index: 3;
+  }
+  /* Checker / Ugolki piece */
+  .disc {
+    width: 80%; height: 80%; border-radius: 50%; z-index: 2;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .disc.white {
+    background: radial-gradient(circle at 30% 30%, #fff, #dcdde1 65%, #7f8fa6);
+    border: 2px solid #bdc3c7;
+    box-shadow: 0 3px 5px rgba(0,0,0,0.45);
+  }
+  .disc.black {
+    background: radial-gradient(circle at 30% 30%, #4b4b4b, #1e272e 70%, #000);
+    border: 2px solid #2f3640;
+    box-shadow: 0 3px 5px rgba(0,0,0,0.65);
+  }
+  .disc.king::before { content: '♛'; font-size: 1.15rem; color: #f1c40f; text-shadow: 0 1px 2px #000; }
+  /* Chess piece */
+  .chess-piece {
+    font-size: clamp(22px, 6.2vw, 38px);
+    line-height: 1;
+    z-index: 2;
+  }
+  .chess-piece.white { color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.9), 0 0 1px #000; }
+  .chess-piece.black { color: #111; text-shadow: 0 1px 2px rgba(255,255,255,0.45); }
 
-        body {
-            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            background: var(--bg-gradient);
-            color: #ecf0f1;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: space-between;
-            padding: 15px 10px;
-        }
-
-        header {
-            text-align: center;
-            width: 100%;
-            max-width: 500px;
-        }
-
-        h1 {
-            font-size: 1.8rem;
-            letter-spacing: 1px;
-            color: var(--accent);
-            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
-            margin-bottom: 10px;
-        }
-
-        .controls {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 8px;
-            margin-bottom: 12px;
-        }
-
-        select, button {
-            background: rgba(255, 255, 255, 0.1);
-            border: 1px solid rgba(255, 255, 255, 0.25);
-            color: #fff;
-            padding: 8px 14px;
-            border-radius: 10px;
-            font-size: 0.95rem;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            outline: none;
-        }
-
-        select option {
-            background: #1e272e;
-            color: #fff;
-        }
-
-        button:hover, select:hover {
-            background: rgba(255, 255, 255, 0.2);
-        }
-
-        button.primary {
-            background: var(--accent);
-            color: #121820;
-            font-weight: bold;
-            border-color: var(--accent);
-        }
-
-        button.primary:hover {
-            background: #e67e22;
-        }
-
-        .status-bar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            width: 100%;
-            max-width: 460px;
-            background: rgba(0, 0, 0, 0.35);
-            padding: 10px 16px;
-            border-radius: 12px;
-            margin-bottom: 12px;
-            font-size: 0.95rem;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .turn-indicator {
-            font-weight: bold;
-            color: #f1c40f;
-        }
-
-        .score {
-            display: flex;
-            gap: 12px;
-            font-size: 0.9rem;
-        }
-
-        .board-container {
-            padding: 10px;
-            background: var(--board-border);
-            border-radius: 14px;
-            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.7), inset 0 0 8px rgba(0, 0, 0, 0.8);
-            width: 100%;
-            max-width: 460px;
-            aspect-ratio: 1 / 1;
-        }
-
-        .board {
-            display: grid;
-            grid-template-columns: repeat(8, 1fr);
-            grid-template-rows: repeat(8, 1fr);
-            width: 100%;
-            height: 100%;
-            border-radius: 6px;
-            overflow: hidden;
-            border: 2px solid #2a180d;
-        }
-
-        .cell {
-            position: relative;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-        }
-
-        .cell.light {
-            background-color: var(--cell-light);
-        }
-
-        .cell.dark {
-            background-color: var(--cell-dark);
-        }
-
-        .cell.selected {
-            background-color: var(--highlight-selected) !important;
-        }
-
-        .cell.valid-move::after {
-            content: '';
-            width: 30%;
-            height: 30%;
-            background: var(--highlight-move);
-            border-radius: 50%;
-            box-shadow: 0 0 8px rgba(46, 204, 113, 0.9);
-            position: absolute;
-        }
-
-        .cell.valid-capture::after {
-            content: '';
-            width: 82%;
-            height: 82%;
-            border: 4px solid var(--highlight-capture);
-            border-radius: 50%;
-            position: absolute;
-            animation: pulse 1s infinite;
-        }
-
-        @keyframes pulse {
-            0% { transform: scale(0.95); opacity: 0.8; }
-            50% { transform: scale(1.03); opacity: 1; }
-            100% { transform: scale(0.95); opacity: 0.8; }
-        }
-
-        .piece {
-            width: 80%;
-            height: 80%;
-            border-radius: 50%;
-            position: relative;
-            z-index: 2;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: transform 0.15s ease;
-        }
-
-        .piece:active {
-            transform: scale(0.92);
-        }
-
-        .piece.white {
-            background: radial-gradient(circle at 30% 30%, #ffffff, #dcdde1 65%, #7f8fa6);
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.5), inset 0 -3px 6px rgba(0, 0, 0, 0.25);
-            border: 2px solid #bdc3c7;
-        }
-
-        .piece.black {
-            background: radial-gradient(circle at 30% 30%, #4b4b4b, #1e272e 70%, #000000);
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.7), inset 0 -3px 6px rgba(255, 255, 255, 0.1);
-            border: 2px solid #2f3640;
-        }
-
-        .piece.king::before {
-            content: '♛';
-            font-size: 1.5rem;
-            color: #f1c40f;
-            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
-            line-height: 1;
-        }
-
-        @media (max-width: 400px) {
-            .piece.king::before {
-                font-size: 1.15rem;
-            }
-            h1 {
-                font-size: 1.5rem;
-            }
-        }
-
-        footer {
-            margin-top: 15px;
-            text-align: center;
-            font-size: 0.88rem;
-            color: #bdc3c7;
-            line-height: 1.5;
-        }
-
-        footer a {
-            color: #3498db;
-            text-decoration: none;
-            font-weight: bold;
-            transition: color 0.2s;
-        }
-
-        footer a:hover {
-            color: #5dade2;
-            text-decoration: underline;
-        }
-    </style>
+  footer {
+    text-align: center;
+    font-size: 0.74rem;
+    color: #b0bcc8;
+    line-height: 1.35;
+    padding-top: 2px;
+  }
+  footer a { color: #5dade2; text-decoration: none; font-weight: 700; }
+  footer a:hover { text-decoration: underline; }
+</style>
 </head>
 <body>
 
-    <header>
-        <h1>Русские Шашки</h1>
-        <div class="controls">
-            <select id="difficulty" title="Сложность бота">
-                <option value="easy">Бот: Лёгкий</option>
-                <option value="medium" selected>Бот: Средний</option>
-                <option value="hard">Бот: Сложный</option>
-            </select>
-            <button class="primary" id="newGameBtn">Новая игра</button>
-        </div>
-    </header>
+<!-- МЕНЮ ВЫБОРА -->
+<div id="menuScreen" class="screen">
+  <div class="menu-card">
+    <div class="menu-title">Настольные Игры 3-в-1</div>
+    <div class="menu-sub">Выберите игру, цвет и уровень бота</div>
 
-    <div class="status-bar">
-        <span class="turn-indicator" id="statusText">Ваш ход (Белые)</span>
-        <div class="score">
-            <span>⚪ <b id="whiteCount">12</b></span>
-            <span>⚫ <b id="blackCount">12</b></span>
-        </div>
+    <div>
+      <div class="group-label">1. Игра</div>
+      <div class="btn-row cols-3" id="gameSelect">
+        <button class="opt-btn active" data-val="checkers">Шашки</button>
+        <button class="opt-btn" data-val="ugolki">Уголки</button>
+        <button class="opt-btn" data-val="chess">Шахматы</button>
+      </div>
     </div>
 
-    <div class="board-container">
-        <div class="board" id="board"></div>
+    <div>
+      <div class="group-label">2. Ваш цвет и ход</div>
+      <div class="btn-row cols-2" id="colorSelect">
+        <button class="opt-btn active" data-val="w">⚪ Белые (1-й)</button>
+        <button class="opt-btn" data-val="b">⚫ Чёрные (2-й)</button>
+      </div>
     </div>
 
-    <footer>
-        © 2026 Сделано <b>Дастаном Шадыбековым</b><br>
-        Telegram: <a href="https://t.me/dshadybekov" target="_blank" rel="noopener noreferrer">@dshadybekov</a>
-    </footer>
+    <div>
+      <div class="group-label">3. Сложность бота</div>
+      <div class="btn-row cols-3" id="diffSelect">
+        <button class="opt-btn" data-val="easy">Лёгкий</button>
+        <button class="opt-btn active" data-val="medium">Средний</button>
+        <button class="opt-btn" data-val="hard">Сложный</button>
+      </div>
+    </div>
 
-    <script>
-        const BOARD_SIZE = 8;
-        const EMPTY = 0;
-        const WHITE = 1;
-        const BLACK = 2;
+    <button class="start-btn" id="startBtn">Играть</button>
+  </div>
 
-        let board = [];
-        let currentPlayer = WHITE; // Игрок играет белыми, бот — чёрными
-        let selectedCell = null;
-        let validMoves = [];
-        let mustContinueFrom = null;
-        let gameOver = false;
-        let botThinking = false;
+  <footer>
+    © 2026 Сделано <b>Дастаном Шадыбековым</b><br>
+    Telegram: <a href="https://t.me/dshadybekov" target="_blank" rel="noopener noreferrer">@dshadybekov</a>
+  </footer>
+</div>
 
-        const boardEl = document.getElementById('board');
-        const statusText = document.getElementById('statusText');
-        const whiteCountEl = document.getElementById('whiteCount');
-        const blackCountEl = document.getElementById('blackCount');
-        const difficultyEl = document.getElementById('difficulty');
-        const newGameBtn = document.getElementById('newGameBtn');
+<!-- ИГРОВОЙ ЭКРАН -->
+<div id="gameScreen" class="screen hidden">
+  <div class="topbar">
+    <button class="small-btn" id="menuBtn">← Меню</button>
+    <div class="game-name" id="gameTitle">Шашки</div>
+    <button class="small-btn primary" id="restartBtn">Заново</button>
+  </div>
 
-        // Простые звуки через Web Audio API
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        function playTone(freq, type = 'sine', duration = 0.08) {
-            if (audioCtx.state === 'suspended') audioCtx.resume();
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = type;
-            osc.frequency.value = freq;
-            gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start();
-            osc.stop(audioCtx.currentTime + duration);
+  <div class="status-bar">
+    <span class="turn-text" id="statusText">Ваш ход</span>
+    <div class="score-box" id="scoreBox"></div>
+  </div>
+
+  <div class="board-wrap">
+    <div class="board" id="board"></div>
+  </div>
+
+  <footer>
+    © 2026 Сделано <b>Дастаном Шадыбековым</b> ·
+    <a href="https://t.me/dshadybekov" target="_blank" rel="noopener noreferrer">@dshadybekov</a>
+  </footer>
+</div>
+
+<script>
+const SIZE = 8;
+const CHESS_GLYPHS = {
+  w: { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙' },
+  b: { K:'♚', Q:'♛', R:'♜', B:'♝', N:'♞', P:'♟' }
+};
+const CHESS_VAL = { P:10, N:32, B:33, R:50, Q:90, K:900 };
+
+let cfg = { game: 'checkers', playerColor: 'w', diff: 'medium' };
+let board = [];
+let turn = 'w';
+let selected = null;
+let validMoves = [];
+let mustChain = null;
+let lastMove = null;
+let gameOver = false;
+let botBusy = false;
+let castling = { wK:true, wQ:true, bK:true, bQ:true };
+
+const boardEl = document.getElementById('board');
+const statusEl = document.getElementById('statusText');
+const scoreEl = document.getElementById('scoreBox');
+const titleEl = document.getElementById('gameTitle');
+const menuScreen = document.getElementById('menuScreen');
+const gameScreen = document.getElementById('gameScreen');
+
+// Звук
+const actx = (window.AudioContext || window.webkitAudioContext) ? new (window.AudioContext || window.webkitAudioContext)() : null;
+function beep(freq = 440, dur = 0.07, type = 'sine') {
+  if (!actx) return;
+  if (actx.state === 'suspended') actx.resume();
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.06, actx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+  o.connect(g); g.connect(actx.destination);
+  o.start(); o.stop(actx.currentTime + dur);
+}
+
+// Меню
+function bindGroup(id, key) {
+  const wrap = document.getElementById(id);
+  wrap.querySelectorAll('.opt-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      wrap.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      cfg[key] = btn.dataset.val;
+    });
+  });
+}
+bindGroup('gameSelect', 'game');
+bindGroup('colorSelect', 'playerColor');
+bindGroup('diffSelect', 'diff');
+
+document.getElementById('startBtn').addEventListener('click', () => {
+  menuScreen.classList.add('hidden');
+  gameScreen.classList.remove('hidden');
+  initGame();
+});
+document.getElementById('menuBtn').addEventListener('click', () => {
+  gameScreen.classList.add('hidden');
+  menuScreen.classList.remove('hidden');
+});
+document.getElementById('restartBtn').addEventListener('click', initGame);
+
+const inB = (r, c) => r >= 0 && r < SIZE && c >= 0 && c < SIZE;
+const opp = c => c === 'w' ? 'b' : 'w';
+const cloneB = b => b.map(row => row.map(cell => cell ? { ...cell } : null));
+
+function initGame() {
+  board = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
+  turn = 'w'; selected = null; validMoves = []; mustChain = null; lastMove = null; gameOver = false; botBusy = false;
+  castling = { wK:true, wQ:true, bK:true, bQ:true };
+
+  if (cfg.game === 'checkers') {
+    titleEl.textContent = 'Русские Шашки';
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      if ((r + c) % 2 === 1) {
+        if (r < 3) board[r][c] = { color:'b', king:false };
+        else if (r > 4) board[r][c] = { color:'w', king:false };
+      }
+    }
+  } else if (cfg.game === 'ugolki') {
+    titleEl.textContent = 'Уголки';
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) board[r][c] = { color:'b' };
+    for (let r = 5; r < 8; r++) for (let c = 5; c < 8; c++) board[r][c] = { color:'w' };
+  } else {
+    titleEl.textContent = 'Шахматы';
+    const back = ['R','N','B','Q','K','B','N','R'];
+    for (let c = 0; c < 8; c++) {
+      board[0][c] = { color:'b', type: back[c] };
+      board[1][c] = { color:'b', type: 'P' };
+      board[6][c] = { color:'w', type: 'P' };
+      board[7][c] = { color:'w', type: back[c] };
+    }
+  }
+
+  render();
+  if (turn !== cfg.playerColor) {
+    botBusy = true;
+    statusEl.textContent = 'Бот думает...';
+    setTimeout(botPlay, 450);
+  } else {
+    statusEl.textContent = 'Ваш ход';
+  }
+}
+
+// Отображение (если игрок за чёрных — переворачиваем доску)
+function render() {
+  boardEl.innerHTML = '';
+  const flip = cfg.playerColor === 'b';
+  for (let vr = 0; vr < 8; vr++) {
+    for (let vc = 0; vc < 8; vc++) {
+      const r = flip ? 7 - vr : vr;
+      const c = flip ? 7 - vc : vc;
+      const cell = document.createElement('div');
+      cell.className = 'cell ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
+      if (lastMove && ((lastMove.fr === r && lastMove.fc === c) || (lastMove.tr === r && lastMove.tc === c))) {
+        cell.classList.add('last-move');
+      }
+      if (selected && selected.r === r && selected.c === c) cell.classList.add('selected');
+      const mv = validMoves.find(m => m.tr === r && m.tc === c);
+      if (mv) cell.classList.add(mv.cap ? 'valid-capture' : 'valid-move');
+
+      const p = board[r][c];
+      if (p) {
+        const el = document.createElement('div');
+        if (cfg.game === 'chess') {
+          el.className = `chess-piece ${p.color === 'w' ? 'white' : 'black'}`;
+          el.textContent = CHESS_GLYPHS[p.color][p.type];
+        } else {
+          el.className = `disc ${p.color === 'w' ? 'white' : 'black'}${p.king ? ' king' : ''}`;
         }
+        cell.appendChild(el);
+      }
+      cell.addEventListener('click', () => onCellClick(r, c));
+      boardEl.appendChild(cell);
+    }
+  }
+  updateScore();
+}
 
-        function initGame() {
-            board = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(null));
-            for (let r = 0; r < BOARD_SIZE; r++) {
-                for (let c = 0; c < BOARD_SIZE; c++) {
-                    if ((r + c) % 2 === 1) {
-                        if (r < 3) board[r][c] = { color: BLACK, king: false };
-                        else if (r > 4) board[r][c] = { color: WHITE, king: false };
-                    }
-                }
-            }
-            currentPlayer = WHITE;
-            selectedCell = null;
-            validMoves = [];
-            mustContinueFrom = null;
-            gameOver = false;
-            botThinking = false;
-            updateStatus('Ваш ход (Белые)');
-            renderBoard();
-        }
+function updateScore() {
+  let w = 0, b = 0;
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const p = board[r][c];
+    if (!p) continue;
+    if (cfg.game === 'ugolki') {
+      if (p.color === 'w' && r < 3 && c < 3) w++;
+      if (p.color === 'b' && r > 4 && c > 4) b++;
+    } else {
+      if (p.color === 'w') w++; else b++;
+    }
+  }
+  scoreEl.innerHTML = cfg.game === 'ugolki'
+    ? `<span>⚪ ${w}/9</span><span>⚫ ${b}/9</span>`
+    : `<span>⚪ ${w}</span><span>⚫ ${b}</span>`;
+}
 
-        function updateStatus(text) {
-            statusText.textContent = text;
-        }
+// --- ГЕНЕРАЦИЯ ХОДОВ: ШАШКИ ---
+function chkCaps(b, r, c) {
+  const p = b[r][c]; if (!p) return [];
+  const res = [], dirs = [[-1,-1],[-1,1],[1,-1],[1,1]];
+  if (!p.king) {
+    for (const [dr,dc] of dirs) {
+      const mr=r+dr, mc=c+dc, lr=r+2*dr, lc=c+2*dc;
+      if (inB(lr,lc) && b[mr][mc] && b[mr][mc].color!==p.color && !b[lr][lc])
+        res.push({fr:r,fc:c,tr:lr,tc:lc,cap:{r:mr,c:mc}});
+    }
+  } else {
+    for (const [dr,dc] of dirs) {
+      let cr=r+dr, cc=c+dc, en=null;
+      while (inB(cr,cc)) {
+        if (!b[cr][cc]) { if (en) res.push({fr:r,fc:c,tr:cr,tc:cc,cap:en}); }
+        else if (b[cr][cc].color!==p.color && !en) en={r:cr,c:cc};
+        else break;
+        cr+=dr; cc+=dc;
+      }
+    }
+  }
+  return res;
+}
+function chkSimple(b, r, c) {
+  const p = b[r][c]; if (!p) return [];
+  const res = [];
+  const dirs = p.king ? [[-1,-1],[-1,1],[1,-1],[1,1]] : (p.color==='w' ? [[-1,-1],[-1,1]] : [[1,-1],[1,1]]);
+  for (const [dr,dc] of dirs) {
+    let nr=r+dr, nc=c+dc;
+    if (!p.king) { if (inB(nr,nc) && !b[nr][nc]) res.push({fr:r,fc:c,tr:nr,tc:nc,cap:null}); }
+    else { while (inB(nr,nc) && !b[nr][nc]) { res.push({fr:r,fc:c,tr:nr,tc:nc,cap:null}); nr+=dr; nc+=dc; } }
+  }
+  return res;
+}
+function chkAllMoves(b, color, only=null) {
+  let caps=[], simp=[];
+  const sr=only?only.r:0, er=only?only.r+1:8, sc=only?only.c:0, ec=only?only.c+1:8;
+  for (let r=sr;r<er;r++) for (let c=sc;c<ec;c++) {
+    if (b[r][c] && b[r][c].color===color) {
+      caps.push(...chkCaps(b,r,c)); simp.push(...chkSimple(b,r,c));
+    }
+  }
+  return caps.length ? caps : simp;
+}
 
-        function renderBoard() {
-            boardEl.innerHTML = '';
-            let wCount = 0;
-            let bCount = 0;
+// --- ГЕНЕРАЦИЯ ХОДОВ: УГОЛКИ ---
+function ugolkiMovesFor(b, r, c) {
+  const res = [], dirs = [[-1,0],[1,0],[0,-1],[0,1]];
+  // Обычный шаг
+  for (const [dr,dc] of dirs) {
+    const nr=r+dr, nc=c+dc;
+    if (inB(nr,nc) && !b[nr][nc]) res.push({fr:r,fc:c,tr:nr,tc:nc,cap:null});
+  }
+  // Прыжки (BFS)
+  const vis = new Set([`${r},${c}`]);
+  const q = [[r,c]];
+  while (q.length) {
+    const [cr,cc] = q.shift();
+    for (const [dr,dc] of dirs) {
+      const mr=cr+dr, mc=cc+dc, lr=cr+2*dr, lc=cc+2*dc;
+      if (inB(lr,lc) && b[mr][mc] && !b[lr][lc] && !vis.has(`${lr},${lc}`)) {
+        vis.add(`${lr},${lc}`);
+        res.push({fr:r,fc:c,tr:lr,tc:lc,cap:null});
+        q.push([lr,lc]);
+      }
+    }
+  }
+  return res;
+}
+function ugolkiAllMoves(b, color) {
+  const res = [];
+  for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
+    if (b[r][c] && b[r][c].color===color) res.push(...ugolkiMovesFor(b,r,c));
+  }
+  return res;
+}
 
-            for (let r = 0; r < BOARD_SIZE; r++) {
-                for (let c = 0; c < BOARD_SIZE; c++) {
-                    const cell = document.createElement('div');
-                    cell.className = 'cell ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
-                    cell.dataset.r = r;
-                    cell.dataset.c = c;
+// --- ГЕНЕРАЦИЯ ХОДОВ: ШАХМАТЫ ---
+function chessPseudo(b, r, c, cas) {
+  const p = b[r][c]; if (!p) return [];
+  const res = [], col = p.color, en = opp(col);
+  const add = (tr, tc, extra={}) => {
+    const t = b[tr][tc];
+    res.push({fr:r,fc:c,tr,tc,cap:t?{r:tr,c:tc}:null,...extra});
+  };
+  if (p.type==='P') {
+    const dir = col==='w' ? -1 : 1, start = col==='w' ? 6 : 1;
+    if (inB(r+dir,c) && !b[r+dir][c]) {
+      add(r+dir,c);
+      if (r===start && !b[r+2*dir][c]) add(r+2*dir,c);
+    }
+    for (const dc of [-1,1]) {
+      if (inB(r+dir,c+dc) && b[r+dir][c+dc] && b[r+dir][c+dc].color===en) add(r+dir,c+dc);
+    }
+  } else if (p.type==='N') {
+    for (const [dr,dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+      const nr=r+dr, nc=c+dc;
+      if (inB(nr,nc) && (!b[nr][nc] || b[nr][nc].color===en)) add(nr,nc);
+    }
+  } else if (p.type==='K') {
+    for (const [dr,dc] of [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]]) {
+      const nr=r+dr, nc=c+dc;
+      if (inB(nr,nc) && (!b[nr][nc] || b[nr][nc].color===en)) add(nr,nc);
+    }
+    if (cas && !isInCheck(b, col)) {
+      const row = col==='w' ? 7 : 0;
+      if (r===row && c===4) {
+        if (cas[col+'K'] && !b[row][5] && !b[row][6] && !isSqAttacked(b,row,5,en) && !isSqAttacked(b,row,6,en))
+          add(row,6,{castle:'K'});
+        if (cas[col+'Q'] && !b[row][3] && !b[row][2] && !b[row][1] && !isSqAttacked(b,row,3,en) && !isSqAttacked(b,row,2,en))
+          add(row,2,{castle:'Q'});
+      }
+    }
+  } else {
+    const dirs = p.type==='R' ? [[-1,0],[1,0],[0,-1],[0,1]]
+               : p.type==='B' ? [[-1,-1],[-1,1],[1,-1],[1,1]]
+               : [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]];
+    for (const [dr,dc] of dirs) {
+      let nr=r+dr, nc=c+dc;
+      while (inB(nr,nc)) {
+        if (!b[nr][nc]) add(nr,nc);
+        else { if (b[nr][nc].color===en) add(nr,nc); break; }
+        nr+=dr; nc+=dc;
+      }
+    }
+  }
+  return res;
+}
+function isSqAttacked(b, tr, tc, byColor) {
+  for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
+    const p = b[r][c];
+    if (p && p.color===byColor) {
+      const ms = chessPseudo(b, r, c, null);
+      if (ms.some(m => m.tr===tr && m.tc===tc)) return true;
+    }
+  }
+  return false;
+}
+function isInCheck(b, color) {
+  let kr=-1, kc=-1;
+  for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
+    if (b[r][c] && b[r][c].color===color && b[r][c].type==='K') { kr=r; kc=c; }
+  }
+  if (kr===-1) return true;
+  return isSqAttacked(b, kr, kc, opp(color));
+}
+function chessAllMoves(b, color, cas=castling) {
+  const res = [];
+  for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
+    if (b[r][c] && b[r][c].color===color) {
+      for (const m of chessPseudo(b,r,c,cas)) {
+        const nb = cloneB(b);
+        applyMove(nb, m, null);
+        if (!isInCheck(nb, color)) res.push(m);
+      }
+    }
+  }
+  return res;
+}
 
-                    if (selectedCell && selectedCell.r === r && selectedCell.c === c) {
-                        cell.classList.add('selected');
-                    }
+function getAllMoves(b, color, only=null) {
+  if (cfg.game === 'checkers') return chkAllMoves(b, color, only);
+  if (cfg.game === 'ugolki') return ugolkiAllMoves(b, color);
+  return chessAllMoves(b, color, castling);
+}
 
-                    const moveHere = validMoves.find(m => m.toR === r && m.toC === c);
-                    if (moveHere) {
-                        cell.classList.add(moveHere.capture ? 'valid-capture' : 'valid-move');
-                    }
+function applyMove(b, m, cas=castling) {
+  const p = b[m.fr][m.fc];
+  b[m.tr][m.tc] = p;
+  b[m.fr][m.fc] = null;
+  if (cfg.game === 'checkers') {
+    if (m.cap) b[m.cap.r][m.cap.c] = null;
+    if (p.color==='w' && m.tr===0) p.king = true;
+    if (p.color==='b' && m.tr===7) p.king = true;
+  } else if (cfg.game === 'chess') {
+    if (m.castle) {
+      const row = p.color==='w' ? 7 : 0;
+      if (m.castle==='K') { b[row][5]=b[row][7]; b[row][7]=null; }
+      else { b[row][3]=b[row][0]; b[row][0]=null; }
+    }
+    if (p.type==='P' && (m.tr===0 || m.tr===7)) p.type = 'Q';
+    if (cas) {
+      if (p.type==='K') { cas[p.color+'K']=false; cas[p.color+'Q']=false; }
+      if (m.fr===7 && m.fc===0) cas.wQ=false;
+      if (m.fr===7 && m.fc===7) cas.wK=false;
+      if (m.fr===0 && m.fc===0) cas.bQ=false;
+      if (m.fr===0 && m.fc===7) cas.bK=false;
+    }
+  }
+}
 
-                    const piece = board[r][c];
-                    if (piece) {
-                        if (piece.color === WHITE) wCount++;
-                        else bCount++;
+function onCellClick(r, c) {
+  if (gameOver || botBusy || turn !== cfg.playerColor) return;
+  const mv = validMoves.find(m => m.tr === r && m.tc === c);
+  if (mv) {
+    applyMove(board, mv, castling);
+    lastMove = mv;
+    beep(mv.cap ? 320 : 520, 0.07, mv.cap ? 'triangle' : 'sine');
 
-                        const pieceEl = document.createElement('div');
-                        pieceEl.className = `piece ${piece.color === WHITE ? 'white' : 'black'}${piece.king ? ' king' : ''}`;
-                        cell.appendChild(pieceEl);
-                    }
+    if (cfg.game === 'checkers' && mv.cap) {
+      const next = chkCaps(board, mv.tr, mv.tc);
+      if (next.length) {
+        mustChain = { r: mv.tr, c: mv.tc };
+        selected = mustChain;
+        validMoves = next;
+        statusEl.textContent = 'Бейте дальше!';
+        render();
+        return;
+      }
+    }
+    mustChain = null; selected = null; validMoves = [];
+    turn = opp(turn);
+    if (checkEnd()) return;
+    botBusy = true;
+    statusEl.textContent = 'Бот думает...';
+    render();
+    setTimeout(botPlay, 400);
+    return;
+  }
 
-                    cell.addEventListener('click', () => handleCellClick(r, c));
-                    boardEl.appendChild(cell);
-                }
-            }
+  if (mustChain && (r !== mustChain.r || c !== mustChain.c)) return;
+  const p = board[r][c];
+  if (p && p.color === cfg.playerColor) {
+    const all = getAllMoves(board, cfg.playerColor, mustChain);
+    validMoves = all.filter(m => m.fr === r && m.fc === c);
+    selected = { r, c };
+    render();
+  } else {
+    selected = null; validMoves = []; render();
+  }
+}
 
-            whiteCountEl.textContent = wCount;
-            blackCountEl.textContent = bCount;
-        }
+function checkEnd() {
+  if (cfg.game === 'ugolki') {
+    let wIn=0, bIn=0;
+    for (let r=0;r<3;r++) for (let c=0;c<3;c++) if (board[r][c]?.color==='w') wIn++;
+    for (let r=5;r<8;r++) for (let c=5;c<8;c++) if (board[r][c]?.color==='b') bIn++;
+    if (wIn===9 || bIn===9) {
+      gameOver = true;
+      const winner = wIn===9 ? 'w' : 'b';
+      statusEl.textContent = winner===cfg.playerColor ? 'Вы победили! 🎉' : 'Победил бот!';
+      beep(winner===cfg.playerColor?700:180, 0.25, 'triangle');
+      render(); return true;
+    }
+    return false;
+  }
+  const ms = getAllMoves(board, turn);
+  if (ms.length === 0) {
+    gameOver = true;
+    if (cfg.game === 'chess' && !isInCheck(board, turn)) {
+      statusEl.textContent = 'Пат — Ничья!';
+    } else {
+      const winner = opp(turn);
+      statusEl.textContent = winner===cfg.playerColor ? 'Вы победили! 🎉' : 'Победил бот!';
+      beep(winner===cfg.playerColor?700:180, 0.25, 'triangle');
+    }
+    render(); return true;
+  }
+  return false;
+}
 
-        function isInside(r, c) {
-            return r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE;
-        }
+// Оценка позиции для бота
+function evaluate(b, botCol) {
+  let s = 0;
+  for (let r=0;r<8;r++) for (let c=0;c<8;c++) {
+    const p = b[r][c]; if (!p) continue;
+    let v = 0;
+    if (cfg.game === 'checkers') {
+      v = p.king ? 5 : 1 + (p.color==='b' ? r*0.07 : (7-r)*0.07);
+    } else if (cfg.game === 'ugolki') {
+      const dist = p.color==='b' ? (7-r)+(7-c) : r+c;
+      v = 20 - dist;
+    } else {
+      v = CHESS_VAL[p.type];
+      if (p.type==='P') v += (p.color==='b' ? r : 7-r)*0.5;
+    }
+    s += (p.color===botCol ? v : -v);
+  }
+  return s;
+}
 
-        function getPieceCaptures(b, r, c) {
-            const piece = b[r][c];
-            if (!piece) return [];
-            const captures = [];
-            const dirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+function pickBotMove(botCol, only=null) {
+  const moves = getAllMoves(board, botCol, only);
+  if (!moves.length) return null;
+  if (cfg.diff === 'easy') return moves[Math.floor(Math.random()*moves.length)];
 
-            if (!piece.king) {
-                for (const [dr, dc] of dirs) {
-                    const midR = r + dr;
-                    const midC = c + dc;
-                    const landR = r + 2 * dr;
-                    const landC = c + 2 * dc;
-                    if (isInside(landR, landC) && b[midR][midC] && b[midR][midC].color !== piece.color && !b[landR][landC]) {
-                        captures.push({ fromR: r, fromC: c, toR: landR, toC: landC, capture: { r: midR, c: midC } });
-                    }
-                }
-            } else {
-                // Дамка может бить через любое число пустых клеток
-                for (const [dr, dc] of dirs) {
-                    let cr = r + dr;
-                    let cc = c + dc;
-                    let enemy = null;
-                    while (isInside(cr, cc)) {
-                        if (!b[cr][cc]) {
-                            if (enemy) {
-                                captures.push({ fromR: r, fromC: c, toR: cr, toC: cc, capture: enemy });
-                            }
-                        } else if (b[cr][cc].color !== piece.color && !enemy) {
-                            enemy = { r: cr, c: cc };
-                        } else {
-                            break;
-                        }
-                        cr += dr;
-                        cc += dc;
-                    }
-                }
-            }
-            return captures;
-        }
+  const depth = cfg.game === 'ugolki' ? 1 : (cfg.diff === 'medium' ? 2 : (cfg.game === 'checkers' ? 3 : 2));
+  let best = -Infinity, list = [];
 
-        function getPieceSimpleMoves(b, r, c) {
-            const piece = b[r][c];
-            if (!piece) return [];
-            const moves = [];
-            const dirs = piece.king
-                ? [[-1, -1], [-1, 1], [1, -1], [1, 1]]
-                : (piece.color === WHITE ? [[-1, -1], [-1, 1]] : [[1, -1], [1, 1]]);
+  for (const m of moves) {
+    const nb = cloneB(board);
+    applyMove(nb, m, null);
+    let score = depth > 1 ? -negamax(nb, depth-1, opp(botCol), botCol, -Infinity, Infinity) : evaluate(nb, botCol);
+    if (cfg.diff === 'medium') score += (Math.random() - 0.5) * 0.4;
+    if (score > best) { best = score; list = [m]; }
+    else if (score === best) list.push(m);
+  }
+  return list[Math.floor(Math.random()*list.length)];
+}
 
-            if (!piece.king) {
-                for (const [dr, dc] of dirs) {
-                    const nr = r + dr;
-                    const nc = c + dc;
-                    if (isInside(nr, nc) && !b[nr][nc]) {
-                        moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, capture: null });
-                    }
-                }
-            } else {
-                for (const [dr, dc] of dirs) {
-                    let nr = r + dr;
-                    let nc = c + dc;
-                    while (isInside(nr, nc) && !b[nr][nc]) {
-                        moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, capture: null });
-                        nr += dr;
-                        nc += dc;
-                    }
-                }
-            }
-            return moves;
-        }
+function negamax(b, d, col, rootCol, alpha, beta) {
+  const ms = cfg.game==='checkers' ? chkAllMoves(b, col) : (cfg.game==='ugolki' ? ugolkiAllMoves(b, col) : chessAllMoves(b, col, null));
+  if (d===0 || !ms.length) {
+    if (!ms.length) return -9999;
+    return evaluate(b, col);
+  }
+  let best = -Infinity;
+  for (const m of ms) {
+    const nb = cloneB(b);
+    applyMove(nb, m, null);
+    const val = -negamax(nb, d-1, opp(col), rootCol, -beta, -alpha);
+    if (val > best) best = val;
+    if (val > alpha) alpha = val;
+    if (alpha >= beta) break;
+  }
+  return best;
+}
 
-        function getAllMoves(b, color, onlyFrom = null) {
-            let allCaptures = [];
-            let allSimple = [];
+function botPlay(only=null) {
+  const botCol = opp(cfg.playerColor);
+  const mv = pickBotMove(botCol, only);
+  if (!mv) { botBusy = false; checkEnd(); return; }
+  applyMove(board, mv, castling);
+  lastMove = mv;
+  beep(mv.cap ? 260 : 410, 0.07, mv.cap ? 'triangle' : 'sine');
+  render();
 
-            const startR = onlyFrom ? onlyFrom.r : 0;
-            const endR = onlyFrom ? onlyFrom.r + 1 : BOARD_SIZE;
-            const startC = onlyFrom ? onlyFrom.c : 0;
-            const endC = onlyFrom ? onlyFrom.c + 1 : BOARD_SIZE;
-
-            for (let r = startR; r < endR; r++) {
-                for (let c = startC; c < endC; c++) {
-                    if (b[r][c] && b[r][c].color === color) {
-                        allCaptures.push(...getPieceCaptures(b, r, c));
-                        allSimple.push(...getPieceSimpleMoves(b, r, c));
-                    }
-                }
-            }
-            // В русских шашках взятие обязательно
-            return allCaptures.length > 0 ? allCaptures : allSimple;
-        }
-
-        function cloneBoard(b) {
-            return b.map(row => row.map(cell => cell ? { ...cell } : null));
-        }
-
-        function applyMove(b, move) {
-            const piece = b[move.fromR][move.fromC];
-            b[move.toR][move.toC] = piece;
-            b[move.fromR][move.fromC] = null;
-
-            if (move.capture) {
-                b[move.capture.r][move.capture.c] = null;
-            }
-
-            // Превращение в дамку
-            if (piece.color === WHITE && move.toR === 0 && !piece.king) {
-                piece.king = true;
-            } else if (piece.color === BLACK && move.toR === BOARD_SIZE - 1 && !piece.king) {
-                piece.king = true;
-            }
-        }
-
-        function handleCellClick(r, c) {
-            if (gameOver || botThinking || currentPlayer !== WHITE) return;
-
-            const clickedMove = validMoves.find(m => m.toR === r && m.toC === c);
-            if (clickedMove) {
-                executePlayerMove(clickedMove);
-                return;
-            }
-
-            if (mustContinueFrom && (r !== mustContinueFrom.r || c !== mustContinueFrom.c)) {
-                return;
-            }
-
-            const piece = board[r][c];
-            if (piece && piece.color === WHITE) {
-                const available = getAllMoves(board, WHITE, mustContinueFrom);
-                const movesForPiece = available.filter(m => m.fromR === r && m.fromC === c);
-                selectedCell = { r, c };
-                validMoves = movesForPiece;
-                renderBoard();
-            } else {
-                selectedCell = null;
-                validMoves = [];
-                renderBoard();
-            }
-        }
-
-        function executePlayerMove(move) {
-            applyMove(board, move);
-            playTone(move.capture ? 320 : 520, move.capture ? 'triangle' : 'sine', 0.08);
-
-            if (move.capture) {
-                const nextCaptures = getPieceCaptures(board, move.toR, move.toC);
-                if (nextCaptures.length > 0) {
-                    mustContinueFrom = { r: move.toR, c: move.toC };
-                    selectedCell = { r: move.toR, c: move.toC };
-                    validMoves = nextCaptures;
-                    updateStatus('Бейте дальше!');
-                    renderBoard();
-                    return;
-                }
-            }
-
-            mustContinueFrom = null;
-            selectedCell = null;
-            validMoves = [];
-            currentPlayer = BLACK;
-
-            if (checkWin()) return;
-
-            botThinking = true;
-            updateStatus('Бот думает...');
-            renderBoard();
-
-            setTimeout(() => botTurn(), 450);
-        }
-
-        function checkWin() {
-            const wMoves = getAllMoves(board, WHITE);
-            const bMoves = getAllMoves(board, BLACK);
-            if (wMoves.length === 0) {
-                gameOver = true;
-                updateStatus('Победил бот (Чёрные)!');
-                playTone(180, 'sawtooth', 0.35);
-                renderBoard();
-                return true;
-            }
-            if (bMoves.length === 0) {
-                gameOver = true;
-                updateStatus('Поздравляем! Вы победили!');
-                playTone(720, 'triangle', 0.3);
-                renderBoard();
-                return true;
-            }
-            return false;
-        }
-
-        // Оценка позиции для ИИ
-        function evaluateBoard(b) {
-            let score = 0;
-            for (let r = 0; r < BOARD_SIZE; r++) {
-                for (let c = 0; c < BOARD_SIZE; c++) {
-                    const p = b[r][c];
-                    if (!p) continue;
-                    const value = p.king ? 5 : 1 + (p.color === BLACK ? r * 0.08 : (7 - r) * 0.08);
-                    score += (p.color === BLACK ? value : -value);
-                }
-            }
-            return score;
-        }
-
-        function minimax(b, depth, isMaximizing, alpha, beta, onlyFrom = null) {
-            const color = isMaximizing ? BLACK : WHITE;
-            const moves = getAllMoves(b, color, onlyFrom);
-
-            if (depth === 0 || moves.length === 0) {
-                if (moves.length === 0) return isMaximizing ? -1000 : 1000;
-                return evaluateBoard(b);
-            }
-
-            if (isMaximizing) {
-                let maxEval = -Infinity;
-                for (const m of moves) {
-                    const nb = cloneBoard(b);
-                    applyMove(nb, m);
-                    let evalScore;
-                    if (m.capture && getPieceCaptures(nb, m.toR, m.toC).length > 0) {
-                        evalScore = minimax(nb, depth, true, alpha, beta, { r: m.toR, c: m.toC });
-                    } else {
-                        evalScore = minimax(nb, depth - 1, false, alpha, beta);
-                    }
-                    maxEval = Math.max(maxEval, evalScore);
-                    alpha = Math.max(alpha, evalScore);
-                    if (beta <= alpha) break;
-                }
-                return maxEval;
-            } else {
-                let minEval = Infinity;
-                for (const m of moves) {
-                    const nb = cloneBoard(b);
-                    applyMove(nb, m);
-                    let evalScore;
-                    if (m.capture && getPieceCaptures(nb, m.toR, m.toC).length > 0) {
-                        evalScore = minimax(nb, depth, false, alpha, beta, { r: m.toR, c: m.toC });
-                    } else {
-                        evalScore = minimax(nb, depth - 1, true, alpha, beta);
-                    }
-                    minEval = Math.min(minEval, evalScore);
-                    beta = Math.min(beta, evalScore);
-                    if (beta <= alpha) break;
-                }
-                return minEval;
-            }
-        }
-
-        function pickBotMove(onlyFrom = null) {
-            const moves = getAllMoves(board, BLACK, onlyFrom);
-            if (moves.length === 0) return null;
-
-            const level = difficultyEl.value;
-            if (level === 'easy') {
-                return moves[Math.floor(Math.random() * moves.length)];
-            }
-
-            const depth = level === 'medium' ? 2 : 4;
-            let bestScore = -Infinity;
-            let bestMoves = [];
-
-            for (const m of moves) {
-                const nb = cloneBoard(board);
-                applyMove(nb, m);
-                let score;
-                if (m.capture && getPieceCaptures(nb, m.toR, m.toC).length > 0) {
-                    score = minimax(nb, depth, true, -Infinity, Infinity, { r: m.toR, c: m.toC });
-                } else {
-                    score = minimax(nb, depth - 1, false, -Infinity, Infinity);
-                }
-
-                if (score > bestScore) {
-                    bestScore = score;
-                    bestMoves = [m];
-                } else if (score === bestScore) {
-                    bestMoves.push(m);
-                }
-            }
-
-            return bestMoves[Math.floor(Math.random() * bestMoves.length)];
-        }
-
-        function botTurn(onlyFrom = null) {
-            const move = pickBotMove(onlyFrom);
-            if (!move) {
-                botThinking = false;
-                checkWin();
-                return;
-            }
-
-            applyMove(board, move);
-            playTone(move.capture ? 260 : 410, move.capture ? 'triangle' : 'sine', 0.08);
-            renderBoard();
-
-            if (move.capture && getPieceCaptures(board, move.toR, move.toC).length > 0) {
-                setTimeout(() => botTurn({ r: move.toR, c: move.toC }), 350);
-                return;
-            }
-
-            botThinking = false;
-            currentPlayer = WHITE;
-            if (!checkWin()) {
-                updateStatus('Ваш ход (Белые)');
-            }
-        }
-
-        newGameBtn.addEventListener('click', initGame);
-        difficultyEl.addEventListener('change', initGame);
-
-        initGame();
-    </script>
+  if (cfg.game === 'checkers' && mv.cap) {
+    const next = chkCaps(board, mv.tr, mv.tc);
+    if (next.length) { setTimeout(() => botPlay({r:mv.tr,c:mv.tc}), 350); return; }
+  }
+  botBusy = false;
+  turn = cfg.playerColor;
+  if (!checkEnd()) {
+    const chk = cfg.game==='chess' && isInCheck(board, turn);
+    statusEl.textContent = chk ? 'Вам ШАХ!' : 'Ваш ход';
+  }
+}
+</script>
 </body>
 </html>
