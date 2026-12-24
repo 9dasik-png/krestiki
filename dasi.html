@@ -1,1 +1,1089 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Карты 3-в-1: Дурак, 21, Уно — Дастан Шадыбеков</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  :root {
+    --bg: #121c27;
+    --felt: radial-gradient(circle at center, #1f5c3e, #103322);
+    --panel: rgba(255,255,255,0.07);
+    --border: rgba(255,255,255,0.16);
+    --accent: #f39c12;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(circle at top, #1f3347, var(--bg));
+    color: #ecf0f1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px;
+  }
+  .screen { width: 100%; max-width: 460px; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+  .hidden { display: none !important; }
+  .menu-card {
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: 0 12px 28px rgba(0,0,0,0.45);
+  }
+  .menu-title { text-align: center; font-size: 1.3rem; font-weight: 800; color: var(--accent); }
+  .menu-sub { text-align: center; font-size: 0.78rem; color: #b8c2cc; margin-top: -5px; }
+  .stats-pill {
+    text-align: center; font-size: 0.78rem; font-weight: 700;
+    background: rgba(0,0,0,0.3); border: 1px solid var(--border);
+    border-radius: 99px; padding: 5px 10px; color: #f1c40f;
+  }
+  .group-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.7px; color: #9fb0c0; margin-bottom: 4px; }
+  .btn-row { display: grid; gap: 6px; }
+  .cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .cols-2 { grid-template-columns: repeat(2, 1fr); }
+  .opt-btn {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.18);
+    color: #ecf0f1;
+    padding: 8px 6px;
+    border-radius: 10px;
+    font-size: 0.83rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+  }
+  .opt-btn.active { background: var(--accent); color: #121c27; border-color: var(--accent); box-shadow: 0 0 10px rgba(243,156,18,0.35); }
+  .start-btn {
+    width: 100%;
+    padding: 10px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #f39c12, #e67e22);
+    color: #121c27;
+    font-size: 0.95rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .rules-link-btn {
+    background: rgba(52,152,219,0.2);
+    border: 1px solid rgba(52,152,219,0.45);
+    color: #7cc4fa;
+    border-radius: 10px;
+    padding: 7px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
 
+  /* Online box */
+  .online-box {
+    display: flex; flex-direction: column; gap: 7px;
+    background: rgba(0,0,0,0.24); border: 1px solid var(--border); border-radius: 12px; padding: 9px;
+  }
+  .join-row { display: flex; gap: 6px; }
+  .code-input {
+    flex: 1; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.25);
+    color: #fff; border-radius: 10px; padding: 7px; font-size: 0.95rem; font-weight: 700;
+    text-align: center; letter-spacing: 2px; text-transform: uppercase; outline: none;
+  }
+  .code-display {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: rgba(243,156,18,0.14); border: 1px dashed var(--accent);
+    border-radius: 10px; padding: 6px; font-size: 1.1rem; font-weight: 800; letter-spacing: 3px; color: #f1c40f;
+  }
+  .copy-btn { background: var(--accent); color: #121c27; border: none; border-radius: 8px; padding: 4px 9px; font-size: 0.76rem; font-weight: 700; cursor: pointer; letter-spacing: 0; }
+  .room-status { text-align: center; font-size: 0.78rem; color: #f1c40f; min-height: 16px; }
+
+  /* Game screen */
+  #gameScreen { justify-content: space-between; gap: 5px; padding: 2px 0; }
+  .topbar { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+  .small-btn {
+    background: rgba(255,255,255,0.1); border: 1px solid var(--border); color: #fff;
+    padding: 5px 8px; border-radius: 8px; font-size: 0.76rem; font-weight: 600; cursor: pointer;
+  }
+  .small-btn.primary { background: var(--accent); color: #121c27; border-color: var(--accent); }
+  .small-btn.danger { background: rgba(231,76,60,0.28); border-color: rgba(231,76,60,0.6); color: #ff9c92; }
+  .game-name { font-size: 0.92rem; font-weight: 800; color: var(--accent); text-align: center; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .score-bar {
+    width: 100%; display: flex; justify-content: space-between; align-items: center;
+    background: rgba(0,0,0,0.32); border: 1px solid var(--border);
+    border-radius: 8px; padding: 4px 10px; font-size: 0.76rem; font-weight: 700;
+  }
+
+  .table {
+    width: 100%;
+    flex: 1;
+    background: var(--felt);
+    border: 3px solid #3c2618;
+    border-radius: 16px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+    box-shadow: inset 0 0 30px rgba(0,0,0,0.55);
+  }
+  .info-strip {
+    display: flex; justify-content: space-between; align-items: center;
+    background: rgba(0,0,0,0.35); border-radius: 8px; padding: 4px 8px; font-size: 0.78rem;
+  }
+  .opp-area { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .opp-hand { display: flex; justify-content: center; flex-wrap: wrap; max-height: 52px; overflow: hidden; }
+  .card-back {
+    width: 34px; height: 48px; border-radius: 6px;
+    background: repeating-linear-gradient(45deg, #b03a2e, #b03a2e 4px, #78281f 4px, #78281f 8px);
+    border: 2px solid #fff; margin-left: -16px; box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+  }
+  .card-back:first-child { margin-left: 0; }
+
+  .center-area {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 4px 0;
+  }
+  .status-msg {
+    background: rgba(0,0,0,0.45); color: #f1c40f; font-weight: 700; font-size: 0.84rem;
+    padding: 5px 12px; border-radius: 99px; text-align: center;
+  }
+  .battle-row {
+    display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; min-height: 76px;
+  }
+  .pair-box { position: relative; width: 54px; height: 74px; }
+  .pair-box .card { position: absolute; left: 0; top: 0; }
+  .pair-box .card.def { left: 10px; top: 10px; transform: rotate(8deg); z-index: 2; }
+
+  .deck-badge {
+    background: rgba(0,0,0,0.42); border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 8px; padding: 3px 8px; font-size: 0.78rem; font-weight: 700; color: #fff;
+  }
+
+  .actions-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .act-btn {
+    padding: 7px 14px; border: none; border-radius: 10px; font-size: 0.84rem; font-weight: 800; cursor: pointer;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+  }
+  .act-btn.green { background: #2ecc71; color: #0e2418; }
+  .act-btn.red { background: #e74c3c; color: #fff; }
+  .act-btn.gold { background: #f39c12; color: #121c27; }
+  .act-btn.blue { background: #3498db; color: #fff; }
+
+  .player-hand {
+    display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; padding-top: 4px; max-height: 148px; overflow-y: auto;
+  }
+
+  .card {
+    width: 48px; height: 68px; border-radius: 7px; background: #fff; color: #1a1a1a;
+    border: 1.5px solid #cbd5e1; box-shadow: 0 3px 6px rgba(0,0,0,0.45);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 0.92rem; cursor: pointer; transition: transform 0.12s;
+    position: relative; line-height: 1.05;
+  }
+  .card:active { transform: translateY(-6px); }
+  .card.red { color: #c0392b; }
+  .card.black { color: #1e272e; }
+  .card .suit { font-size: 1.05rem; }
+
+  .card.uno { color: #fff; border: 2.5px solid #fff; font-size: 1.05rem; text-shadow: 0 1px 2px rgba(0,0,0,0.6); }
+  .card.uno.R { background: #e74c3c; }
+  .card.uno.G { background: #27ae60; }
+  .card.uno.B { background: #2980b9; }
+  .card.uno.Y { background: #f1c40f; color: #1e272e; text-shadow: none; }
+  .card.uno.W { background: conic-gradient(#e74c3c 0 90deg, #27ae60 90deg 180deg, #2980b9 180deg 270deg, #f1c40f 270deg 360deg); color: #fff; text-shadow: 0 1px 3px #000; }
+
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+    display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 50;
+  }
+  .modal-card {
+    width: 100%; max-width: 400px; background: #1c2833; border: 1px solid var(--border);
+    border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px;
+    box-shadow: 0 14px 34px rgba(0,0,0,0.7); max-height: 82vh; overflow-y: auto;
+  }
+  .modal-card h3 { color: var(--accent); font-size: 1.1rem; }
+  .modal-card p, .modal-card li { font-size: 0.85rem; line-height: 1.45; color: #dce4ec; }
+  .modal-card ul { padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+
+  .color-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .cp-btn { height: 46px; border: 2px solid #fff; border-radius: 10px; cursor: pointer; font-weight: 800; color: #fff; }
+
+  footer { text-align: center; font-size: 0.72rem; color: #b0bcc8; line-height: 1.3; padding-top: 2px; }
+  footer a { color: #5dade2; text-decoration: none; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<!-- МЕНЮ -->
+<div id="menuScreen" class="screen">
+  <div class="menu-card">
+    <div class="menu-title">Карточные Игры 3-в-1</div>
+    <div class="menu-sub">Дурак · 21 (Блэкджек) · Уно</div>
+    <div class="stats-pill" id="menuStats">🏆 Побед: 0 · 💔 Пораж.: 0 · 🤝 Ничьих: 0</div>
+
+    <div>
+      <div class="group-label">1. Режим</div>
+      <div class="btn-row cols-2" id="modeSelect">
+        <button class="opt-btn active" data-val="bot">🤖 С ботом</button>
+        <button class="opt-btn" data-val="online">🌐 Онлайн с другом</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="group-label">2. Игра</div>
+      <div class="btn-row cols-3" id="gameSelect">
+        <button class="opt-btn active" data-val="durak">Дурак</button>
+        <button class="opt-btn" data-val="bj">21 (Очко)</button>
+        <button class="opt-btn" data-val="uno">Уно</button>
+      </div>
+    </div>
+
+    <div id="durakTypeBlock">
+      <div class="group-label">Тип Дурака</div>
+      <div class="btn-row cols-2" id="durakTypeSelect">
+        <button class="opt-btn active" data-val="podkidnoy">Подкидной</button>
+        <button class="opt-btn" data-val="perevodnoy">Переводной</button>
+      </div>
+    </div>
+
+    <div id="diffBlock">
+      <div class="group-label">3. Сложность бота</div>
+      <div class="btn-row cols-3" id="diffSelect">
+        <button class="opt-btn" data-val="easy">Лёгкий</button>
+        <button class="opt-btn active" data-val="medium">Средний</button>
+        <button class="opt-btn" data-val="hard">Сложный</button>
+      </div>
+    </div>
+
+    <button class="start-btn" id="startBotBtn">Играть с ботом</button>
+
+    <div id="onlineBlock" class="online-box hidden">
+      <button class="start-btn" id="createRoomBtn">Создать комнату и получить код</button>
+      <div id="createdCodeWrap" class="hidden">
+        <div class="code-display">
+          <span id="roomCodeText">-----</span>
+          <button class="copy-btn" id="copyCodeBtn">Копировать</button>
+        </div>
+      </div>
+      <div class="join-row">
+        <input class="code-input" id="joinCodeInput" maxlength="5" placeholder="КОД">
+        <button class="small-btn primary" id="joinRoomBtn">Войти</button>
+      </div>
+      <div class="room-status" id="roomStatus"></div>
+    </div>
+
+    <button class="rules-link-btn" id="menuRulesBtn">📖 Правила выбранной игры</button>
+  </div>
+
+  <footer>
+    © 2026 Сделано <b>Дастаном Шадыбековым</b><br>
+    Telegram: <a href="https://t.me/dshadybekov" target="_blank" rel="noopener noreferrer">@dshadybekov</a>
+  </footer>
+</div>
+
+<!-- ИГРА -->
+<div id="gameScreen" class="screen hidden">
+  <div class="topbar">
+    <button class="small-btn" id="menuBtn">←</button>
+    <div class="game-name" id="gameTitle">Дурак</div>
+    <button class="small-btn" id="soundBtn" title="Звук">🔊</button>
+    <button class="small-btn" id="gameRulesBtn" title="Правила">📖</button>
+    <button class="small-btn danger" id="surrenderBtn" title="Сдаться">🏳️</button>
+    <button class="small-btn primary" id="restartBtn">Заново</button>
+  </div>
+
+  <div class="score-bar">
+    <span id="gameStats">🏆 0 · 💔 0 · 🤝 0</span>
+    <span id="modeBadge" style="color:#7cc4fa;">С ботом</span>
+  </div>
+
+  <div class="table">
+    <div class="opp-area">
+      <div class="info-strip" style="width:100%;">
+        <span id="oppLabel">Соперник</span>
+        <span id="oppInfo">Карт: 0</span>
+      </div>
+      <div class="opp-hand" id="oppHand"></div>
+    </div>
+
+    <div class="center-area">
+      <div class="deck-badge" id="deckInfo">Колода: 24</div>
+      <div class="status-msg" id="statusMsg">Ваш ход</div>
+      <div class="battle-row" id="tableCards"></div>
+      <div class="actions-row" id="actionsRow"></div>
+    </div>
+
+    <div>
+      <div class="info-strip" style="margin-bottom:4px;">
+        <span id="meLabel">Вы</span>
+        <span id="meInfo">Карт: 0</span>
+      </div>
+      <div class="player-hand" id="playerHand"></div>
+    </div>
+  </div>
+
+  <footer>
+    © 2026 Сделано <b>Дастаном Шадыбековым</b> ·
+    <a href="https://t.me/dshadybekov" target="_blank" rel="noopener noreferrer">@dshadybekov</a>
+  </footer>
+</div>
+
+<!-- МОДАЛКА ПРАВИЛ -->
+<div id="rulesModal" class="modal-bg hidden">
+  <div class="modal-card">
+    <h3 id="rulesTitle">Правила игры</h3>
+    <div id="rulesBody"></div>
+    <button class="start-btn" id="closeRulesBtn">Понятно</button>
+  </div>
+</div>
+
+<!-- ВЫБОР ЦВЕТА В УНО -->
+<div id="unoColorModal" class="modal-bg hidden">
+  <div class="modal-card">
+    <h3 style="text-align:center;">Выберите цвет</h3>
+    <div class="color-picker">
+      <button class="cp-btn" style="background:#e74c3c;" data-c="R">Красн.</button>
+      <button class="cp-btn" style="background:#27ae60;" data-c="G">Зел.</button>
+      <button class="cp-btn" style="background:#2980b9;" data-c="B">Синий</button>
+      <button class="cp-btn" style="background:#f1c40f;color:#111;" data-c="Y">Жёлт.</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUITS = ['♠','♥','♦','♣'];
+const RED_SUITS = new Set(['♥','♦']);
+const RANKS_36 = ['6','7','8','9','10','J','Q','K','A'];
+const RANK_VAL = {'6':6,'7':7,'8':8,'9':9,'10':10,'J':11,'Q':12,'K':13,'A':14};
+const PEER_PREFIX = 'dastan-cards-';
+const STATS_KEY = 'dastan_cards_stats_v1';
+
+// ==================== ЗВУК (Web Audio API) ====================
+let soundOn = true;
+const actx = (window.AudioContext || window.webkitAudioContext)
+  ? new (window.AudioContext || window.webkitAudioContext)() : null;
+
+function ensureAudio() {
+  if (actx && actx.state === 'suspended') actx.resume();
+}
+function playCardSnap(pitch = 1) {
+  if (!soundOn || !actx) return;
+  ensureAudio();
+  const len = Math.floor(actx.sampleRate * 0.055);
+  const buf = actx.createBuffer(1, len, actx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) {
+    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.28));
+  }
+  const src = actx.createBufferSource();
+  src.buffer = buf;
+  const filter = actx.createBiquadFilter();
+  filter.type = 'bandpass';
+  filter.frequency.value = 1100 * pitch;
+  filter.Q.value = 1.4;
+  const gain = actx.createGain();
+  gain.gain.value = 0.25;
+  src.connect(filter); filter.connect(gain); gain.connect(actx.destination);
+  src.start();
+}
+function playDealBurst(count = 5) {
+  if (!soundOn || !actx) return;
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => playCardSnap(0.9 + Math.random() * 0.35), i * 80);
+  }
+}
+function playTone(freq, dur = 0.14, type = 'sine', delay = 0) {
+  if (!soundOn || !actx) return;
+  ensureAudio();
+  const t = actx.currentTime + delay;
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(0.08, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(actx.destination);
+  o.start(t); o.stop(t + dur);
+}
+function playWinSound() {
+  playTone(523, 0.14, 'triangle', 0);
+  playTone(659, 0.14, 'triangle', 0.12);
+  playTone(784, 0.25, 'triangle', 0.24);
+}
+function playLoseSound() {
+  playTone(300, 0.18, 'sawtooth', 0);
+  playTone(220, 0.3, 'sawtooth', 0.16);
+}
+document.getElementById('soundBtn').addEventListener('click', () => {
+  soundOn = !soundOn;
+  document.getElementById('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+  if (soundOn) playCardSnap(1.1);
+});
+
+// ==================== СЧЁТЧИК ПОБЕД ====================
+let stats = { wins: 0, losses: 0, draws: 0 };
+let countedThisRound = false;
+try {
+  const saved = JSON.parse(localStorage.getItem(STATS_KEY));
+  if (saved) stats = { wins: saved.wins || 0, losses: saved.losses || 0, draws: saved.draws || 0 };
+} catch(e) {}
+
+function saveStats() {
+  try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch(e) {}
+  renderStats();
+}
+function renderStats() {
+  document.getElementById('menuStats').textContent = `🏆 Побед: ${stats.wins} · 💔 Пораж.: ${stats.losses} · 🤝 Ничьих: ${stats.draws}`;
+  document.getElementById('gameStats').textContent = `🏆 ${stats.wins} · 💔 ${stats.losses} · 🤝 ${stats.draws}`;
+}
+function recordOutcome(winner) {
+  if (countedThisRound || winner === null) return;
+  countedThisRound = true;
+  if (winner === 'draw') {
+    stats.draws++;
+    playTone(440, 0.2, 'sine');
+  } else if (winner === myId()) {
+    stats.wins++;
+    playWinSound();
+  } else {
+    stats.losses++;
+    playLoseSound();
+  }
+  saveStats();
+}
+
+const RULES = {
+  durak: {
+    title: 'Правила: Дурак (Подкидной / Переводной)',
+    html: `<ul>
+      <li><b>Цель:</b> первым избавиться от всех карт. Проигрывает тот, у кого карты остались.</li>
+      <li><b>Козырь:</b> масть козыря бьёт любую другую масть. Среди карт одной масти старше та, у которой больше достоинство (6…A).</li>
+      <li><b>Подкидной:</b> можно подкидывать карты того же достоинства, что уже лежат на столе.</li>
+      <li><b>Переводной:</b> пока вы не начали отбиваться, можно положить карту того же достоинства и перевести атаку на соперника.</li>
+      <li>Если нечем отбиться — нажмите <b>«Беру»</b>. Если всё отбито — атакующий жмёт <b>«Бито»</b>.</li>
+    </ul>`
+  },
+  bj: {
+    title: 'Правила: 21 (Блэкджек)',
+    html: `<ul>
+      <li><b>Цель:</b> набрать сумму очков ближе к <b>21</b>, чем у соперника, но <b>не больше 21</b>.</li>
+      <li><b>Ценность карт:</b> 2–10 по номиналу; J, Q, K по <b>10</b>; Туз (A) — <b>11</b> или <b>1</b>.</li>
+      <li>Жмите <b>«Ещё карту»</b>, чтобы добрать, или <b>«Хватит»</b>, чтобы остановиться.</li>
+    </ul>`
+  },
+  uno: {
+    title: 'Правила: Уно (Uno)',
+    html: `<ul>
+      <li><b>Цель:</b> первым сбросить все свои карты.</li>
+      <li>Кладите карту того же <b>цвета</b> или с тем же <b>значением/символом</b>.</li>
+      <li><b>⊘</b> — пропуск хода; <b>+2</b> / <b>+4</b> — соперник добирает карты; <b>🎨</b> — смена цвета.</li>
+      <li>Нет подходящей карты — жмите <b>«Взять из колоды»</b>.</li>
+    </ul>`
+  }
+};
+
+let cfg = { mode:'bot', game:'durak', durakType:'podkidnoy', diff:'medium' };
+let peer = null, conn = null, isHost = true;
+let state = null;
+let pendingWildIdx = null;
+
+const menuScreen = document.getElementById('menuScreen');
+const gameScreen = document.getElementById('gameScreen');
+const roomStatus = document.getElementById('roomStatus');
+const createdCodeWrap = document.getElementById('createdCodeWrap');
+const roomCodeText = document.getElementById('roomCodeText');
+const joinCodeInput = document.getElementById('joinCodeInput');
+
+renderStats();
+
+function openRules() {
+  const r = RULES[cfg.game];
+  document.getElementById('rulesTitle').textContent = r.title;
+  document.getElementById('rulesBody').innerHTML = r.html;
+  document.getElementById('rulesModal').classList.remove('hidden');
+}
+document.getElementById('menuRulesBtn').addEventListener('click', openRules);
+document.getElementById('gameRulesBtn').addEventListener('click', openRules);
+document.getElementById('closeRulesBtn').addEventListener('click', () => document.getElementById('rulesModal').classList.add('hidden'));
+
+function bindGroup(id, key, cb) {
+  const w = document.getElementById(id);
+  w.querySelectorAll('.opt-btn').forEach(b => b.addEventListener('click', () => {
+    playCardSnap(1.2);
+    w.querySelectorAll('.opt-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    cfg[key] = b.dataset.val;
+    if (cb) cb(cfg[key]);
+  }));
+}
+bindGroup('modeSelect', 'mode', (m) => {
+  const on = m === 'online';
+  document.getElementById('diffBlock').classList.toggle('hidden', on);
+  document.getElementById('startBotBtn').classList.toggle('hidden', on);
+  document.getElementById('onlineBlock').classList.toggle('hidden', !on);
+  roomStatus.textContent = '';
+});
+bindGroup('gameSelect', 'game', (g) => {
+  document.getElementById('durakTypeBlock').classList.toggle('hidden', g !== 'durak');
+});
+bindGroup('durakTypeSelect', 'durakType');
+bindGroup('diffSelect', 'diff');
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function makeCode() {
+  const ch = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  return Array.from({ length: 5 }, () => ch[Math.floor(Math.random() * ch.length)]).join('');
+}
+function destroyPeer() {
+  if (conn) { try { conn.close(); } catch(e){} conn = null; }
+  if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
+  createdCodeWrap.classList.add('hidden');
+}
+
+document.getElementById('copyCodeBtn').addEventListener('click', () => {
+  const code = roomCodeText.textContent;
+  navigator.clipboard?.writeText(code).then(() => roomStatus.textContent = 'Код скопирован! Отправьте другу.')
+    .catch(() => roomStatus.textContent = 'Код: ' + code);
+});
+
+document.getElementById('createRoomBtn').addEventListener('click', () => {
+  destroyPeer(); isHost = true;
+  const code = makeCode();
+  roomStatus.textContent = 'Создаём комнату...';
+  peer = new Peer(PEER_PREFIX + code);
+  peer.on('open', () => {
+    roomCodeText.textContent = code;
+    createdCodeWrap.classList.remove('hidden');
+    roomStatus.textContent = 'Ждём друга... Код: ' + code;
+  });
+  peer.on('connection', c => {
+    if (conn) { c.close(); return; }
+    conn = c; setupConn(true);
+  });
+  peer.on('error', e => roomStatus.textContent = 'Ошибка: ' + e.type);
+});
+
+document.getElementById('joinRoomBtn').addEventListener('click', () => {
+  const code = joinCodeInput.value.trim().toUpperCase();
+  if (code.length < 4) { roomStatus.textContent = 'Введите код комнаты.'; return; }
+  destroyPeer(); isHost = false;
+  roomStatus.textContent = 'Подключаемся...';
+  peer = new Peer();
+  peer.on('open', () => {
+    conn = peer.connect(PEER_PREFIX + code, { reliable: true });
+    setupConn(false);
+  });
+  peer.on('error', e => roomStatus.textContent = 'Не удалось войти: ' + e.type);
+});
+
+function setupConn(hostSide) {
+  conn.on('open', () => {
+    roomStatus.textContent = 'Друг подключился!';
+    if (hostSide) {
+      cfg.mode = 'online';
+      startNewGame(true);
+    }
+  });
+  conn.on('data', d => {
+    if (d.type === 'sync') {
+      const isFresh = d.fresh === true;
+      cfg.mode = 'online';
+      cfg.game = d.game;
+      cfg.durakType = d.durakType || 'podkidnoy';
+      state = d.state;
+      if (isFresh) {
+        countedThisRound = false;
+        playDealBurst(5);
+      } else {
+        playCardSnap(1);
+      }
+      menuScreen.classList.add('hidden');
+      gameScreen.classList.remove('hidden');
+      render();
+    } else if (d.type === 'restart' && isHost) {
+      startNewGame(true);
+    } else if (d.type === 'action' && isHost) {
+      handlePlayerAction(1, d.action);
+    }
+  });
+  conn.on('close', () => {
+    if (!gameScreen.classList.contains('hidden')) {
+      document.getElementById('statusMsg').textContent = 'Друг отключился';
+    }
+  });
+}
+
+function syncOnline(fresh = false) {
+  if (cfg.mode === 'online' && isHost && conn && conn.open) {
+    conn.send({ type: 'sync', fresh, game: cfg.game, durakType: cfg.durakType, state });
+  }
+}
+
+document.getElementById('startBotBtn').addEventListener('click', () => {
+  cfg.mode = 'bot'; isHost = true; destroyPeer();
+  startNewGame(false);
+});
+document.getElementById('menuBtn').addEventListener('click', () => {
+  destroyPeer();
+  gameScreen.classList.add('hidden');
+  menuScreen.classList.remove('hidden');
+  renderStats();
+});
+document.getElementById('restartBtn').addEventListener('click', () => {
+  if (cfg.mode === 'online' && !isHost) {
+    if (conn && conn.open) conn.send({ type: 'restart' });
+    return;
+  }
+  startNewGame(cfg.mode === 'online');
+});
+document.getElementById('surrenderBtn').addEventListener('click', () => {
+  if (!state || state.winner !== null) return;
+  if (!confirm('Сдаться в этой партии?')) return;
+  sendAction({ cmd: 'surrender' });
+});
+
+function myId() { return isHost ? 0 : 1; }
+function oppId() { return isHost ? 1 : 0; }
+
+function startNewGame(sendSync) {
+  countedThisRound = false;
+  if (cfg.game === 'durak') initDurak();
+  else if (cfg.game === 'bj') initBJ();
+  else initUno();
+
+  playDealBurst(cfg.game === 'bj' ? 4 : 6);
+  menuScreen.classList.add('hidden');
+  gameScreen.classList.remove('hidden');
+  render();
+  if (sendSync) syncOnline(true);
+  maybeBotTurn();
+}
+
+// ==================== 1. ДУРАК ====================
+function initDurak() {
+  const deck = [];
+  for (const s of SUITS) for (const r of RANKS_36) deck.push({ s, r, v: RANK_VAL[r] });
+  shuffle(deck);
+  const trump = deck[deck.length - 1].s;
+  const hands = [deck.splice(0, 6), deck.splice(0, 6)];
+  state = {
+    game: 'durak', type: cfg.durakType, deck, trump, hands,
+    table: [], attacker: 0, winner: null, msg: 'Атакуйте!'
+  };
+}
+function durakSort(h, trump) {
+  h.sort((a, b) => (a.s === trump) - (b.s === trump) || a.v - b.v);
+}
+function durakCanBeat(att, def, trump) {
+  return (def.s === att.s && def.v > att.v) || (def.s === trump && att.s !== trump);
+}
+function durakRanksOnTable() {
+  const set = new Set();
+  for (const p of state.table) { set.add(p.a.r); if (p.d) set.add(p.d.r); }
+  return set;
+}
+function durakRefill() {
+  let dealt = 0;
+  for (const id of [state.attacker, 1 - state.attacker]) {
+    while (state.hands[id].length < 6 && state.deck.length > 0) {
+      state.hands[id].push(state.deck.shift());
+      dealt++;
+    }
+  }
+  if (dealt > 0) playDealBurst(Math.min(dealt, 5));
+}
+function durakCheckWin() {
+  if (state.deck.length > 0) return;
+  const h0 = state.hands[0].length, h1 = state.hands[1].length;
+  if (h0 === 0 && h1 === 0) state.winner = 'draw';
+  else if (h0 === 0) state.winner = 0;
+  else if (h1 === 0) state.winner = 1;
+}
+function durakAction(pid, act) {
+  if (state.winner !== null) return;
+  const def = 1 - state.attacker;
+  const hand = state.hands[pid];
+
+  if (act.cmd === 'play') {
+    const card = hand[act.idx];
+    if (!card) return;
+    if (pid === state.attacker) {
+      if (state.table.length >= 6) return;
+      if (state.hands[def].length <= state.table.filter(p => !p.d).length) return;
+      if (state.table.length > 0 && !durakRanksOnTable().has(card.r)) return;
+      hand.splice(act.idx, 1);
+      state.table.push({ a: card, d: null });
+      state.msg = 'Отбивайтесь!';
+      playCardSnap(1.0);
+    } else {
+      const openIdx = state.table.findIndex(p => !p.d);
+      if (openIdx === -1) return;
+      const noneDefended = state.table.every(p => !p.d);
+      if (state.type === 'perevodnoy' && noneDefended && card.r === state.table[0].a.r && state.hands[state.attacker].length >= state.table.length + 1) {
+        hand.splice(act.idx, 1);
+        state.table.push({ a: card, d: null });
+        state.attacker = pid;
+        state.msg = 'Переведено!';
+        playCardSnap(1.3);
+      } else {
+        if (!durakCanBeat(state.table[openIdx].a, card, state.trump)) return;
+        hand.splice(act.idx, 1);
+        state.table[openIdx].d = card;
+        state.msg = 'Отбито! Подкинуть или Бито.';
+        playCardSnap(1.15);
+      }
+    }
+  } else if (act.cmd === 'bito' && pid === state.attacker) {
+    if (state.table.length === 0 || state.table.some(p => !p.d)) return;
+    state.table = [];
+    durakRefill();
+    state.attacker = def;
+    state.msg = 'Бито!';
+  } else if (act.cmd === 'take' && pid === def) {
+    if (state.table.length === 0) return;
+    for (const p of state.table) { hand.push(p.a); if (p.d) hand.push(p.d); }
+    state.table = [];
+    durakRefill();
+    state.msg = 'Карты взяты.';
+    playDealBurst(2);
+  }
+  durakCheckWin();
+}
+function durakBotStep() {
+  if (state.winner !== null) return;
+  const pid = 1, hand = state.hands[pid];
+  durakSort(hand, state.trump);
+  const isAtt = state.attacker === pid;
+  const open = state.table.find(p => !p.d);
+
+  if (isAtt) {
+    if (state.table.length === 0) {
+      durakAction(pid, { cmd: 'play', idx: 0 });
+    } else if (!open && state.table.length < 6 && state.hands[0].length > 0) {
+      const ranks = durakRanksOnTable();
+      const idx = hand.findIndex(c => ranks.has(c.r) && (cfg.diff === 'easy' || c.s !== state.trump || state.deck.length === 0));
+      if (idx !== -1) durakAction(pid, { cmd: 'play', idx });
+      else durakAction(pid, { cmd: 'bito' });
+    } else if (!open) {
+      durakAction(pid, { cmd: 'bito' });
+    }
+  } else if (open) {
+    if (state.type === 'perevodnoy' && state.table.every(p => !p.d)) {
+      const trIdx = hand.findIndex(c => c.r === state.table[0].a.r);
+      if (trIdx !== -1 && state.hands[0].length >= state.table.length + 1) {
+        durakAction(pid, { cmd: 'play', idx: trIdx });
+        return;
+      }
+    }
+    const candidates = hand.map((c, i) => ({ c, i })).filter(x => durakCanBeat(open.a, x.c, state.trump));
+    if (candidates.length > 0) {
+      const choice = cfg.diff === 'easy' ? candidates[Math.floor(Math.random() * candidates.length)] : candidates[0];
+      durakAction(pid, { cmd: 'play', idx: choice.i });
+    } else {
+      durakAction(pid, { cmd: 'take' });
+    }
+  }
+}
+
+// ==================== 2. 21 (БЛЭКДЖЕК) ====================
+function initBJ() {
+  const ranks = ['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+  const deck = [];
+  for (const s of SUITS) for (const r of ranks) deck.push({ s, r });
+  shuffle(deck);
+  state = {
+    game: 'bj', deck, hands: [[deck.shift(), deck.shift()], [deck.shift(), deck.shift()]],
+    done: [false, false], turn: 0, winner: null, msg: 'Доберёте карту или Хватит?'
+  };
+  if (bjScore(state.hands[0]) === 21) state.done[0] = true;
+}
+function bjScore(h) {
+  let sum = 0, aces = 0;
+  for (const c of h) {
+    if (c.r === 'A') { sum += 11; aces++; }
+    else if (['J','Q','K'].includes(c.r)) sum += 10;
+    else sum += parseInt(c.r, 10);
+  }
+  while (sum > 21 && aces > 0) { sum -= 10; aces--; }
+  return sum;
+}
+function bjResolve() {
+  const s0 = bjScore(state.hands[0]), s1 = bjScore(state.hands[1]);
+  if (s0 > 21 && s1 > 21) state.winner = 'draw';
+  else if (s0 > 21) state.winner = 1;
+  else if (s1 > 21) state.winner = 0;
+  else if (s0 > s1) state.winner = 0;
+  else if (s1 > s0) state.winner = 1;
+  else state.winner = 'draw';
+}
+function bjAction(pid, act) {
+  if (state.winner !== null || state.turn !== pid) return;
+  if (act.cmd === 'hit') {
+    state.hands[pid].push(state.deck.shift());
+    playCardSnap(1.05);
+    if (bjScore(state.hands[pid]) >= 21) {
+      state.done[pid] = true;
+      state.turn = 1 - pid;
+    }
+  } else if (act.cmd === 'stand') {
+    state.done[pid] = true;
+    state.turn = 1 - pid;
+    playTone(380, 0.08, 'sine');
+  }
+  if (state.done[0] && state.done[1]) bjResolve();
+}
+function bjBotStep() {
+  if (state.winner !== null || state.turn !== 1) return;
+  const limit = cfg.diff === 'easy' ? 15 : (cfg.diff === 'medium' ? 17 : 18);
+  if (bjScore(state.hands[1]) < limit) bjAction(1, { cmd: 'hit' });
+  else bjAction(1, { cmd: 'stand' });
+}
+
+// ==================== 3. УНО ====================
+function makeUnoDeck() {
+  const cols = ['R','G','B','Y'];
+  const d = [];
+  for (const c of cols) {
+    d.push({ c, v: '0' });
+    for (let i = 1; i <= 9; i++) { d.push({ c, v: '' + i }); d.push({ c, v: '' + i }); }
+    d.push({ c, v: '⊘' }, { c, v: '⊘' }, { c, v: '+2' }, { c, v: '+2' });
+  }
+  for (let i = 0; i < 4; i++) { d.push({ c: 'W', v: '🎨' }); d.push({ c: 'W', v: '+4' }); }
+  return shuffle(d);
+}
+function initUno() {
+  const deck = makeUnoDeck();
+  const hands = [deck.splice(0, 7), deck.splice(0, 7)];
+  let top = deck.shift();
+  while (top.c === 'W') { deck.push(top); top = deck.shift(); }
+  state = {
+    game: 'uno', deck, discard: [top], activeColor: top.c,
+    hands, turn: 0, winner: null, msg: 'Сбросьте карту по цвету или числу'
+  };
+}
+function unoCanPlay(card, top, activeColor) {
+  return card.c === 'W' || card.c === activeColor || card.v === top.v;
+}
+function unoDraw(pid, n) {
+  for (let i = 0; i < n; i++) {
+    if (state.deck.length === 0 && state.discard.length > 1) {
+      const top = state.discard.pop();
+      state.deck = shuffle(state.discard);
+      state.discard = [top];
+    }
+    if (state.deck.length > 0) state.hands[pid].push(state.deck.shift());
+  }
+  playDealBurst(Math.min(n, 4));
+}
+function unoAction(pid, act) {
+  if (state.winner !== null || state.turn !== pid) return;
+  const hand = state.hands[pid];
+  const top = state.discard[state.discard.length - 1];
+  if (act.cmd === 'draw') {
+    unoDraw(pid, 1);
+    state.turn = 1 - pid;
+    state.msg = 'Карта взята из колоды';
+  } else if (act.cmd === 'play') {
+    const card = hand[act.idx];
+    if (!card || !unoCanPlay(card, top, state.activeColor)) return;
+    hand.splice(act.idx, 1);
+    state.discard.push(card);
+    state.activeColor = card.c === 'W' ? (act.color || 'R') : card.c;
+    playCardSnap(card.c === 'W' ? 1.4 : 1.0);
+    if (hand.length === 0) { state.winner = pid; return; }
+    if (card.v === '⊘') { state.msg = 'Пропуск хода!'; }
+    else if (card.v === '+2') { unoDraw(1 - pid, 2); state.msg = 'Соперник берёт +2!'; }
+    else if (card.v === '+4') { unoDraw(1 - pid, 4); state.msg = 'Соперник берёт +4!'; }
+    else { state.turn = 1 - pid; state.msg = 'Ход перешёл'; }
+  }
+}
+function unoBotStep() {
+  if (state.winner !== null || state.turn !== 1) return;
+  const hand = state.hands[1];
+  const top = state.discard[state.discard.length - 1];
+  const idx = hand.findIndex(c => unoCanPlay(c, top, state.activeColor));
+  if (idx !== -1) {
+    const cols = ['R','G','B','Y'];
+    const bestCol = hand.find(c => c.c !== 'W')?.c || cols[Math.floor(Math.random() * 4)];
+    unoAction(1, { cmd: 'play', idx, color: bestCol });
+  } else {
+    unoAction(1, { cmd: 'draw' });
+  }
+}
+
+// ==================== УПРАВЛЕНИЕ ====================
+function sendAction(act) {
+  if (cfg.mode === 'online' && !isHost) {
+    if (conn && conn.open) conn.send({ type: 'action', action: act });
+    return;
+  }
+  handlePlayerAction(0, act);
+}
+function handlePlayerAction(pid, act) {
+  if (act.cmd === 'surrender' && state.winner === null) {
+    state.winner = 1 - pid;
+    state.surrenderedBy = pid;
+  } else if (state.game === 'durak') durakAction(pid, act);
+  else if (state.game === 'bj') bjAction(pid, act);
+  else unoAction(pid, act);
+
+  render();
+  syncOnline(false);
+  maybeBotTurn();
+}
+function maybeBotTurn() {
+  if (cfg.mode !== 'bot' || state.winner !== null) return;
+  const botShouldAct =
+    (state.game === 'durak' && (
+      (state.attacker === 1 && (state.table.length === 0 || state.table.every(p => p.d))) ||
+      (state.attacker === 0 && state.table.some(p => !p.d))
+    )) ||
+    (state.game === 'bj' && state.turn === 1 && !state.done[1]) ||
+    (state.game === 'uno' && state.turn === 1);
+
+  if (botShouldAct) {
+    setTimeout(() => {
+      if (state.game === 'durak') durakBotStep();
+      else if (state.game === 'bj') bjBotStep();
+      else unoBotStep();
+      render();
+      maybeBotTurn();
+    }, 650);
+  }
+}
+
+// ==================== ОТРИСОВКА ====================
+function makeCardEl(c, game, onClick) {
+  const el = document.createElement('div');
+  if (game === 'uno') {
+    el.className = `card uno ${c.c}`;
+    el.textContent = c.v;
+  } else {
+    el.className = `card ${RED_SUITS.has(c.s) ? 'red' : 'black'}`;
+    el.innerHTML = `<div>${c.r}</div><div class="suit">${c.s}</div>`;
+  }
+  if (onClick) el.addEventListener('click', onClick);
+  return el;
+}
+
+function render() {
+  const me = myId(), op = oppId();
+  const titles = { durak: state.type === 'perevodnoy' ? 'Дурак (Перевод.)' : 'Дурак (Подкид.)', bj: '21 (Блэкджек)', uno: 'Уно' };
+  document.getElementById('gameTitle').textContent = titles[state.game];
+  document.getElementById('modeBadge').textContent = cfg.mode === 'online' ? 'Онлайн' : 'С ботом';
+  document.getElementById('surrenderBtn').disabled = state.winner !== null;
+
+  const oppHandEl = document.getElementById('oppHand');
+  const myHandEl = document.getElementById('playerHand');
+  const tableEl = document.getElementById('tableCards');
+  const actEl = document.getElementById('actionsRow');
+  const statusEl = document.getElementById('statusMsg');
+  const deckEl = document.getElementById('deckInfo');
+
+  oppHandEl.innerHTML = ''; myHandEl.innerHTML = ''; tableEl.innerHTML = ''; actEl.innerHTML = '';
+
+  document.getElementById('oppLabel').textContent = cfg.mode === 'online' ? 'Друг' : 'Бот';
+  document.getElementById('oppInfo').textContent = state.game === 'bj' && state.winner === null
+    ? `Карт: ${state.hands[op].length}`
+    : state.game === 'bj' ? `Очки: ${bjScore(state.hands[op])}` : `Карт: ${state.hands[op].length}`;
+  document.getElementById('meInfo').textContent = state.game === 'bj'
+    ? `Очки: ${bjScore(state.hands[me])}` : `Карт: ${state.hands[me].length}`;
+
+  if (state.game === 'bj' && state.winner !== null) {
+    state.hands[op].forEach(c => oppHandEl.appendChild(makeCardEl(c, 'bj')));
+  } else {
+    state.hands[op].forEach(() => {
+      const b = document.createElement('div'); b.className = 'card-back'; oppHandEl.appendChild(b);
+    });
+  }
+
+  if (state.game === 'durak') {
+    deckEl.textContent = `Колода: ${state.deck.length} · Козырь: ${state.trump}`;
+    for (const pair of state.table) {
+      const box = document.createElement('div'); box.className = 'pair-box';
+      box.appendChild(makeCardEl(pair.a, 'durak'));
+      if (pair.d) {
+        const dEl = makeCardEl(pair.d, 'durak'); dEl.classList.add('def'); box.appendChild(dEl);
+      }
+      tableEl.appendChild(box);
+    }
+    if (state.winner === null) {
+      if (state.attacker === me && state.table.length > 0 && state.table.every(p => p.d)) {
+        const btn = document.createElement('button'); btn.className = 'act-btn green'; btn.textContent = 'Бито';
+        btn.onclick = () => sendAction({ cmd: 'bito' }); actEl.appendChild(btn);
+      }
+      if (state.attacker !== me && state.table.some(p => !p.d)) {
+        const btn = document.createElement('button'); btn.className = 'act-btn red'; btn.textContent = 'Беру';
+        btn.onclick = () => sendAction({ cmd: 'take' }); actEl.appendChild(btn);
+      }
+    }
+    state.hands[me].forEach((c, idx) => {
+      myHandEl.appendChild(makeCardEl(c, 'durak', () => sendAction({ cmd: 'play', idx })));
+    });
+  } else if (state.game === 'bj') {
+    deckEl.textContent = `Колода: ${state.deck.length}`;
+    if (state.winner === null && state.turn === me && !state.done[me]) {
+      const hit = document.createElement('button'); hit.className = 'act-btn green'; hit.textContent = 'Ещё карту';
+      hit.onclick = () => sendAction({ cmd: 'hit' }); actEl.appendChild(hit);
+      const st = document.createElement('button'); st.className = 'act-btn gold'; st.textContent = 'Хватит';
+      st.onclick = () => sendAction({ cmd: 'stand' }); actEl.appendChild(st);
+    }
+    state.hands[me].forEach(c => myHandEl.appendChild(makeCardEl(c, 'bj')));
+  } else {
+    const top = state.discard[state.discard.length - 1];
+    const colNames = { R:'Красный', G:'Зелёный', B:'Синий', Y:'Жёлтый' };
+    deckEl.textContent = `Колода: ${state.deck.length} · Цвет: ${colNames[state.activeColor]}`;
+    tableEl.appendChild(makeCardEl(top, 'uno'));
+    if (state.winner === null && state.turn === me) {
+      const dr = document.createElement('button'); dr.className = 'act-btn blue'; dr.textContent = 'Взять из колоды';
+      dr.onclick = () => sendAction({ cmd: 'draw' }); actEl.appendChild(dr);
+    }
+    state.hands[me].forEach((c, idx) => {
+      myHandEl.appendChild(makeCardEl(c, 'uno', () => {
+        if (state.turn !== me) return;
+        if (c.c === 'W') {
+          pendingWildIdx = idx;
+          document.getElementById('unoColorModal').classList.remove('hidden');
+        } else {
+          sendAction({ cmd: 'play', idx });
+        }
+      }));
+    });
+  }
+
+  if (state.winner !== null) {
+    recordOutcome(state.winner);
+    if (state.surrenderedBy !== undefined) {
+      statusEl.textContent = state.surrenderedBy === me ? 'Вы сдались 🏳️' : 'Соперник сдался! Победа! 🎉';
+    } else {
+      statusEl.textContent = state.winner === 'draw' ? 'Ничья!'
+        : (state.winner === me ? 'Поздравляем! Вы победили! 🎉' : (cfg.mode === 'online' ? 'Победил друг!' : 'Победил бот!'));
+    }
+  } else {
+    statusEl.textContent = state.msg;
+  }
+}
+
+document.querySelectorAll('.cp-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.getElementById('unoColorModal').classList.add('hidden');
+    if (pendingWildIdx !== null) {
+      sendAction({ cmd: 'play', idx: pendingWildIdx, color: btn.dataset.c });
+      pendingWildIdx = null;
+    }
+  });
+});
+</script>
+</body>
+</html>
