@@ -1,330 +1,572 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Калькулятор дохода с овец — Дастан Шадыбеков</title>
-<style>
-  :root {
-    --bg: #121c27;
-    --card: rgba(255,255,255,0.06);
-    --border: rgba(255,255,255,0.14);
-    --accent: #f39c12;
-    --green: #2ecc71;
-    --red: #e74c3c;
-    --blue: #5dade2;
-    --text: #ecf0f1;
-    --muted: #9fb0c0;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-    background: radial-gradient(circle at top, #1f3347, var(--bg));
-    color: var(--text);
-    padding: 12px 10px 28px;
-    min-height: 100vh;
-  }
-  .wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
-  header { text-align: center; padding: 6px 0 2px; }
-  h1 { font-size: 1.35rem; color: var(--accent); font-weight: 800; }
-  .sub { font-size: 0.82rem; color: var(--muted); margin-top: 3px; }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Survival Island 3D</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body { overflow: hidden; font-family: 'Segoe UI', Tahoma, sans-serif; background: #1a2a3a; color: #fff; }
+    canvas { display: block; }
 
-  .summary-box {
-    position: sticky;
-    top: 8px;
-    z-index: 10;
-    background: rgba(18, 28, 39, 0.94);
-    backdrop-filter: blur(8px);
-    border: 1px solid rgba(243, 156, 18, 0.45);
-    border-radius: 14px;
-    padding: 12px;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
-  }
-  .profit-main { text-align: center; margin-bottom: 8px; }
-  .profit-label { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); }
-  .profit-val { font-size: 1.65rem; font-weight: 900; color: var(--green); }
-  .profit-val.neg { color: var(--red); }
-  .sum-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
-  .sum-item { background: rgba(255,255,255,0.06); border-radius: 8px; padding: 6px 4px; }
-  .sum-item span { display: block; font-size: 0.68rem; color: var(--muted); }
-  .sum-item b { font-size: 0.86rem; }
+    /* Прицел */
+    #crosshair {
+      position: fixed; top: 50%; left: 50%;
+      width: 10px; height: 10px;
+      transform: translate(-50%, -50%);
+      border: 2px solid rgba(255,255,255,0.85);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 10;
+    }
 
-  .card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .card h2 {
-    font-size: 0.95rem;
-    color: var(--accent);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1px solid var(--border);
-    padding-bottom: 6px;
-  }
-  .row {
-    display: grid;
-    grid-template-columns: 1.4fr 0.8fr 1fr;
-    gap: 6px;
-    align-items: center;
-  }
-  .row-2 {
-    display: grid;
-    grid-template-columns: 1.4fr 1fr;
-    gap: 8px;
-    align-items: center;
-  }
-  .row label, .row-2 label { font-size: 0.82rem; color: #dce4ec; line-height: 1.25; }
-  .hint { display: block; font-size: 0.68rem; color: var(--muted); }
-  input[type="number"] {
-    width: 100%;
-    background: rgba(0,0,0,0.32);
-    border: 1px solid rgba(255,255,255,0.2);
-    border-radius: 8px;
-    color: #fff;
-    padding: 7px 6px;
-    font-size: 0.88rem;
-    font-weight: 700;
-    text-align: right;
-    outline: none;
-  }
-  input[type="number"]:focus { border-color: var(--accent); }
-  .col-head { font-size: 0.68rem; color: var(--muted); text-align: right; text-transform: uppercase; letter-spacing: 0.5px; }
+    /* Подсказка взаимодействия */
+    #hint {
+      position: fixed; top: 55%; left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.65);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      display: none;
+      pointer-events: none;
+      z-index: 10;
+    }
 
-  .stat-line {
-    display: flex; justify-content: space-between; font-size: 0.82rem;
-    background: rgba(0,0,0,0.22); border-radius: 8px; padding: 6px 8px;
-  }
-  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  button {
-    border: none; border-radius: 10px; padding: 9px; font-size: 0.84rem;
-    font-weight: 700; cursor: pointer; color: #121c27; background: var(--accent);
-  }
-  button.sec { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid var(--border); }
+    /* HUD */
+    #hud {
+      position: fixed; bottom: 20px; left: 20px;
+      background: rgba(0,0,0,0.55);
+      padding: 12px 16px;
+      border-radius: 12px;
+      backdrop-filter: blur(4px);
+      width: 220px;
+      z-index: 10;
+    }
+    .bar-wrap { margin-bottom: 8px; }
+    .bar-wrap:last-child { margin-bottom: 0; }
+    .bar-label { font-size: 12px; margin-bottom: 3px; display: flex; justify-content: space-between; }
+    .bar { width: 100%; height: 10px; background: rgba(255,255,255,0.2); border-radius: 5px; overflow: hidden; }
+    .fill { height: 100%; transition: width 0.2s; }
+    #hp-fill { background: #e74c3c; width: 100%; }
+    #hunger-fill { background: #f39c12; width: 100%; }
+    #thirst-fill { background: #3498db; width: 100%; }
 
-  footer { text-align: center; font-size: 0.76rem; color: var(--muted); padding-top: 4px; line-height: 1.4; }
-  footer a { color: var(--blue); text-decoration: none; font-weight: 700; }
-</style>
+    /* Время и ресурсы */
+    #top-hud {
+      position: fixed; top: 15px; right: 20px;
+      background: rgba(0,0,0,0.55);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      display: flex; gap: 14px;
+      z-index: 10;
+    }
+
+    /* Экран старта / паузы */
+    #overlay {
+      position: fixed; inset: 0;
+      background: rgba(0, 20, 30, 0.72);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center;
+      z-index: 20;
+    }
+    #overlay h1 { font-size: 42px; margin-bottom: 10px; color: #f1c40f; text-shadow: 0 3px 10px rgba(0,0,0,0.6); }
+    #overlay p { max-width: 480px; line-height: 1.5; margin-bottom: 20px; color: #ecf0f1; }
+    #start-btn {
+      padding: 12px 32px; font-size: 18px; font-weight: bold;
+      border: none; border-radius: 8px;
+      background: #2ecc71; color: #fff; cursor: pointer;
+      transition: transform 0.1s, background 0.2s;
+    }
+    #start-btn:hover { background: #27ae60; transform: scale(1.04); }
+
+    /* Инвентарь */
+    #inventory {
+      position: fixed; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(20, 25, 30, 0.92);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 14px;
+      padding: 20px 24px;
+      width: 340px;
+      display: none;
+      z-index: 25;
+    }
+    #inventory h2 { margin-bottom: 12px; font-size: 20px; color: #f1c40f; }
+    .inv-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 15px; }
+    .craft-btn {
+      width: 100%; margin-top: 8px; padding: 10px;
+      border: none; border-radius: 8px;
+      background: #e67e22; color: #fff; font-weight: bold;
+      cursor: pointer; font-size: 14px;
+    }
+    .craft-btn:hover { background: #d35400; }
+    .craft-btn.eat { background: #2ecc71; }
+    .craft-btn.eat:hover { background: #27ae60; }
+    .close-note { margin-top: 12px; font-size: 12px; color: #bdc3c7; text-align: center; }
+
+    /* Уведомления */
+    #toast {
+      position: fixed; top: 20px; left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.75);
+      padding: 8px 18px;
+      border-radius: 20px;
+      font-size: 14px;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+      z-index: 30;
+    }
+  </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <h1>🐑 Калькулятор дохода с овец</h1>
-    <div class="sub">Детальный расчёт поголовья, выручки, расходов и чистой прибыли за год (сом)</div>
-  </header>
 
-  <!-- ИТОГОВАЯ СВОДКА -->
-  <div class="summary-box">
-    <div class="profit-main">
-      <div class="profit-label">Чистая прибыль за год</div>
-      <div class="profit-val" id="netProfit">0 сом</div>
+  <div id="crosshair"></div>
+  <div id="hint"></div>
+  <div id="toast"></div>
+
+  <div id="top-hud">
+    <span id="time-display">☀️ День 1 · 10:00</span>
+    <span id="wood-display">🪵 0</span>
+    <span id="stone-display">🪨 0</span>
+    <span id="berry-display">🍒 0</span>
+  </div>
+
+  <div id="hud">
+    <div class="bar-wrap">
+      <div class="bar-label"><span>Здоровье</span><span id="hp-val">100</span></div>
+      <div class="bar"><div class="fill" id="hp-fill"></div></div>
     </div>
-    <div class="sum-grid">
-      <div class="sum-item"><span>Выручка</span><b id="totalRev" style="color:var(--green)">0 сом</b></div>
-      <div class="sum-item"><span>Расходы</span><b id="totalExp" style="color:var(--red)">0 сом</b></div>
-      <div class="sum-item"><span>В месяц (чист.)</span><b id="monthlyProfit" style="color:var(--accent)">0 сом</b></div>
+    <div class="bar-wrap">
+      <div class="bar-label"><span>Голод</span><span id="hunger-val">100</span></div>
+      <div class="bar"><div class="fill" id="hunger-fill"></div></div>
+    </div>
+    <div class="bar-wrap">
+      <div class="bar-label"><span>Жажда</span><span id="thirst-val">100</span></div>
+      <div class="bar"><div class="fill" id="thirst-fill"></div></div>
     </div>
   </div>
 
-  <!-- 1. ПОГОЛОВЬЕ И ПРИПЛОД -->
-  <div class="card">
-    <h2>1. Поголовье и приплод</h2>
-    <div class="row-2">
-      <label>Овцематки (всего, шт.)</label>
-      <input type="number" id="ewes" value="130" min="0">
-    </div>
-    <div class="row-2">
-      <label>Ягнят на 100 маток (выход, %) <span class="hint">100% = по 1 ягнёнку, 115% = двойни</span></label>
-      <input type="number" id="lambRate" value="100" min="0">
-    </div>
-    <div class="row-2">
-      <label>Отход / падёж за год (%) <span class="hint">Обычно 3–5%</span></label>
-      <input type="number" id="lossRate" value="3" min="0" max="100">
-    </div>
-    <div class="stat-line">
-      <span>Родится (с учётом отхода):</span>
-      <b id="bornInfo">0 ягнят (0 ♂ / 0 ♀)</b>
-    </div>
-    <div class="stat-line">
-      <span>На ремонт стада (оставить ♀ ярок):</span>
-      <input type="number" id="keepFemales" value="15" min="0" style="width:70px;padding:3px 6px;">
-    </div>
+  <div id="inventory">
+    <h2>Инвентарь и крафт</h2>
+    <div class="inv-row"><span>🪵 Дерево:</span><b id="inv-wood">0</b></div>
+    <div class="inv-row"><span>🪨 Камень:</span><b id="inv-stone">0</b></div>
+    <div class="inv-row"><span>🍒 Ягоды:</span><b id="inv-berry">0</b></div>
+    <hr style="border-color: rgba(255,255,255,0.15); margin: 12px 0;" />
+    <button class="craft-btn eat" onclick="eatBerry()">Съесть ягоду (+20 Голод, +10 Жажда)</button>
+    <button class="craft-btn" onclick="buildCampfire()">Построить костёр (3 🪵, 2 🪨)</button>
+    <div class="close-note">Нажмите <b>I</b> или <b>Esc</b>, чтобы закрыть</div>
   </div>
 
-  <!-- 2. ДОХОДЫ (ПРОДАЖА) -->
-  <div class="card">
-    <h2>2. Продажа (доход) <span class="hint">кол-во × цена</span></h2>
-    <div class="row">
-      <span class="col-head" style="text-align:left;">Категория</span>
-      <span class="col-head">Шт.</span>
-      <span class="col-head">Цена, сом</span>
-    </div>
-    <div class="row">
-      <label>Валухи (муж. пол, ♂)</label>
-      <input type="number" id="sellWethersQty" value="63" min="0">
-      <input type="number" id="sellWethersPrice" value="16000" min="0">
-    </div>
-    <div class="row">
-      <label>Ярки / ягнята (жен. пол, ♀)</label>
-      <input type="number" id="sellEweLambsQty" value="48" min="0">
-      <input type="number" id="sellEweLambsPrice" value="14000" min="0">
-    </div>
-    <div class="row">
-      <label>Выбракованные овцематки</label>
-      <input type="number" id="sellOldEwesQty" value="12" min="0">
-      <input type="number" id="sellOldEwesPrice" value="18000" min="0">
-    </div>
-    <div class="row">
-      <label>Шерсть / шкуры (кг или шт.)</label>
-      <input type="number" id="woolQty" value="130" min="0">
-      <input type="number" id="woolPrice" value="150" min="0">
-    </div>
-    <div class="stat-line">
-      <span>Итого продано животных:</span>
-      <b id="soldAnimalsInfo">0 шт.</b>
-    </div>
+  <div id="overlay">
+    <h1>Survival Island 3D</h1>
+    <p>
+      <b>WASD</b> — движение · <b>Мышь</b> — обзор · <b>Shift</b> — бег · <b>Space</b> — прыжок<br>
+      <b>ЛКМ</b> — рубить дерево / добывать камень · <b>E</b> — собрать ягоды<br>
+      <b>I</b> — инвентарь и крафт
+    </p>
+    <button id="start-btn">Начать выживание</button>
   </div>
 
-  <!-- 3. РАСХОДЫ -->
-  <div class="card">
-    <h2>3. Расходы за год <span class="hint">зимовка + джайлоо + уход</span></h2>
-    <div class="row">
-      <span class="col-head" style="text-align:left;">Статья</span>
-      <span class="col-head">Голов / мес</span>
-      <span class="col-head">Цена / сом</span>
-    </div>
-    <div class="row">
-      <label>Джайлоо (летн. выпас) <span class="hint">голов × (цена × мес. ниже)</span></label>
-      <input type="number" id="pastureHeads" value="130" min="0">
-      <input type="number" id="pasturePricePerMonth" value="150" min="0">
-    </div>
-    <div class="row-2">
-      <label>Месяцев на джайлоо</label>
-      <input type="number" id="pastureMonths" value="5" min="0" max="12">
-    </div>
-    <div class="row-2">
-      <label>Люцерна / сено на зиму (общая сумма, сом)</label>
-      <input type="number" id="hayTotal" value="180000" min="0">
-    </div>
-    <div class="row-2">
-      <label>Кукурузный силос / зерно (общая сумма, сом)</label>
-      <input type="number" id="silageTotal" value="90000" min="0">
-    </div>
-    <div class="row-2">
-      <label>Ветпрепараты, прививки, стрижка, соль (сом)</label>
-      <input type="number" id="vetTotal" value="25000" min="0">
-    </div>
-    <div class="row-2">
-      <label>Прочие расходы / доставка / ремонт кошары (сом)</label>
-      <input type="number" id="otherTotal" value="20000" min="0">
-    </div>
-    <div class="stat-line">
-      <span>На 1 овцематку в год (расход):</span>
-      <b id="expPerEwe">0 сом</b>
-    </div>
-  </div>
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script>
+    // --- СЦЕНА, КАМЕРА, РЕНДЕРЕР ---
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x87ceeb);
+    scene.fog = new THREE.FogExp2(0x87ceeb, 0.008);
 
-  <div class="btn-row">
-    <button id="autoFillBtn">Автоподбор продаж</button>
-    <button class="sec" id="resetBtn">Сбросить</button>
-  </div>
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 400);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    document.body.appendChild(renderer.domElement);
 
-  <footer>
-    © 2026 Сделано <b>Дастаном Шадыбековым</b><br>
-    Telegram: <a href="https://t.me/dshadybekov" target="_blank" rel="noopener noreferrer">@dshadybekov</a>
-  </footer>
-</div>
+    // --- ОСВЕЩЕНИЕ ---
+    const hemiLight = new THREE.HemisphereLight(0xdff9fb, 0x3d5c3a, 0.7);
+    scene.add(hemiLight);
 
-<script>
-const $ = id => document.getElementById(id);
-const num = id => Math.max(0, parseFloat($(id).value) || 0);
-const fmt = n => Math.round(n).toLocaleString('ru-RU') + ' сом';
+    const sunLight = new THREE.DirectionalLight(0xfff5d6, 1.3);
+    sunLight.position.set(40, 60, 20);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(1024, 1024);
+    scene.add(sunLight);
 
-const inputs = [
-  'ewes','lambRate','lossRate','keepFemales',
-  'sellWethersQty','sellWethersPrice',
-  'sellEweLambsQty','sellEweLambsPrice',
-  'sellOldEwesQty','sellOldEwesPrice',
-  'woolQty','woolPrice',
-  'pastureHeads','pasturePricePerMonth','pastureMonths',
-  'hayTotal','silageTotal','vetTotal','otherTotal'
-];
+    // --- ФУНКЦИЯ ВЫСОТЫ ОСТРОВА ---
+    function getTerrainHeight(x, z) {
+      const dist = Math.sqrt(x * x + z * z);
+      const radius = 58;
+      if (dist > radius + 12) return -4;
+      const hill = Math.sin(x * 0.08) * Math.cos(z * 0.08) * 3.5 + Math.sin((x + z) * 0.05) * 1.8;
+      const falloff = Math.max(0, 1 - Math.pow(dist / radius, 2.2));
+      return (hill + 5.5) * falloff - 1.5;
+    }
 
-function autoFillSales() {
-  const ewes = num('ewes');
-  const bornRaw = ewes * (num('lambRate') / 100);
-  const alive = Math.round(bornRaw * (1 - num('lossRate') / 100));
-  const males = Math.floor(alive / 2);
-  const females = alive - males;
-  const keepF = Math.min(num('keepFemales'), females);
+    // --- ОСТРОВ ---
+    const islandGeo = new THREE.PlaneGeometry(140, 140, 70, 70);
+    islandGeo.rotateX(-Math.PI / 2);
+    const pos = islandGeo.attributes.position;
+    const colors = [];
+    const color = new THREE.Color();
 
-  $('sellWethersQty').value = males;
-  $('sellEweLambsQty').value = Math.max(0, females - keepF);
-  $('pastureHeads').value = ewes;
-  calc();
-}
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      const y = getTerrainHeight(x, z);
+      pos.setY(i, y);
 
-function calc() {
-  const ewes = num('ewes');
-  const bornRaw = ewes * (num('lambRate') / 100);
-  const alive = Math.round(bornRaw * (1 - num('lossRate') / 100));
-  const males = Math.floor(alive / 2);
-  const females = alive - males;
+      if (y < 0.8) color.setHex(0xead2a3); // песок
+      else if (y < 4.8) color.setHex(0x4c9a3d); // трава
+      else color.setHex(0x3a7d32); // густая трава / холм
+      colors.push(color.r, color.g, color.b);
+    }
+    islandGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    islandGeo.computeVertexNormals();
 
-  $('bornInfo').textContent = `${alive} ягнят (${males} ♂ / ${females} ♀)`;
+    const islandMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+    const island = new THREE.Mesh(islandGeo, islandMat);
+    island.receiveShadow = true;
+    scene.add(island);
 
-  const revWethers = num('sellWethersQty') * num('sellWethersPrice');
-  const revEweLambs = num('sellEweLambsQty') * num('sellEweLambsPrice');
-  const revOldEwes = num('sellOldEwesQty') * num('sellOldEwesPrice');
-  const revWool = num('woolQty') * num('woolPrice');
-  const totalRev = revWethers + revEweLambs + revOldEwes + revWool;
+    // --- ОКЕАН ---
+    const waterGeo = new THREE.PlaneGeometry(500, 500);
+    waterGeo.rotateX(-Math.PI / 2);
+    const waterMat = new THREE.MeshStandardMaterial({
+      color: 0x0088cc, transparent: true, opacity: 0.78, roughness: 0.2
+    });
+    const water = new THREE.Mesh(waterGeo, waterMat);
+    water.position.y = -0.3;
+    scene.add(water);
 
-  const soldAnimals = num('sellWethersQty') + num('sellEweLambsQty') + num('sellOldEwesQty');
-  $('soldAnimalsInfo').textContent = `${soldAnimals} шт.`;
+    // --- ОБЪЕКТЫ РЕСУРСОВ ---
+    const interactables = [];
 
-  const expPasture = num('pastureHeads') * num('pasturePricePerMonth') * num('pastureMonths');
-  const totalExp = expPasture + num('hayTotal') + num('silageTotal') + num('vetTotal') + num('otherTotal');
+    function createPalm(x, z) {
+      const y = getTerrainHeight(x, z);
+      if (y < 0.6) return;
+      const group = new THREE.Group();
+      group.position.set(x, y, z);
 
-  const net = totalRev - totalExp;
+      const trunkGeo = new THREE.CylinderGeometry(0.22, 0.38, 6.5, 6);
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x8d5b32, roughness: 1 });
+      const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+      trunk.position.y = 3.25;
+      trunk.castShadow = true;
+      group.add(trunk);
 
-  $('totalRev').textContent = fmt(totalRev);
-  $('totalExp').textContent = fmt(totalExp);
-  $('monthlyProfit').textContent = fmt(net / 12);
-  const netEl = $('netProfit');
-  netEl.textContent = fmt(net);
-  netEl.classList.toggle('neg', net < 0);
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x2ecc71, roughness: 0.8 });
+      for (let i = 0; i < 6; i++) {
+        const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.8, 3.8, 4), leafMat);
+        leaf.position.y = 6.3;
+        leaf.rotation.z = Math.PI / 2.3;
+        leaf.rotation.y = (i / 6) * Math.PI * 2;
+        leaf.translateY(1.6);
+        leaf.castShadow = true;
+        group.add(leaf);
+      }
 
-  $('expPerEwe').textContent = ewes > 0 ? fmt(totalExp / ewes) : '0 сом';
-}
+      group.userData = { type: 'tree', hp: 3, name: 'Пальма (ЛКМ — срубить)' };
+      scene.add(group);
+      interactables.push(group);
+    }
 
-inputs.forEach(id => $(id).addEventListener('input', calc));
-$('autoFillBtn').addEventListener('click', autoFillSales);
-$('resetBtn').addEventListener('click', () => {
-  $('ewes').value = 130;
-  $('lambRate').value = 100;
-  $('lossRate').value = 3;
-  $('keepFemales').value = 15;
-  $('sellWethersPrice').value = 16000;
-  $('sellEweLambsPrice').value = 14000;
-  $('sellOldEwesQty').value = 12;
-  $('sellOldEwesPrice').value = 18000;
-  $('woolQty').value = 130;
-  $('woolPrice').value = 150;
-  $('pasturePricePerMonth').value = 150;
-  $('pastureMonths').value = 5;
-  $('hayTotal').value = 180000;
-  $('silageTotal').value = 90000;
-  $('vetTotal').value = 25000;
-  $('otherTotal').value = 20000;
-  autoFillSales();
-});
+    function createRock(x, z) {
+      const y = getTerrainHeight(x, z);
+      if (y < 0.5) return;
+      const geo = new THREE.DodecahedronGeometry(1.1 + Math.random() * 0.6, 0);
+      const mat = new THREE.MeshStandardMaterial({ color: 0x7f8c8d, roughness: 0.9 });
+      const rock = new THREE.Mesh(geo, mat);
+      rock.position.set(x, y + 0.5, z);
+      rock.scale.y = 0.7;
+      rock.castShadow = true;
+      rock.userData = { type: 'rock', hp: 3, name: 'Камень (ЛКМ — добыть)' };
+      scene.add(rock);
+      interactables.push(rock);
+    }
 
-autoFillSales();
-</script>
+    function createBush(x, z) {
+      const y = getTerrainHeight(x, z);
+      if (y < 1.0) return;
+      const group = new THREE.Group();
+      group.position.set(x, y, z);
+
+      const bush = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.8, 1),
+        new THREE.MeshStandardMaterial({ color: 0x27ae60, roughness: 0.9 })
+      );
+      bush.position.y = 0.5;
+      group.add(bush);
+
+      const berryMat = new THREE.MeshStandardMaterial({ color: 0xe74c3c });
+      for (let i = 0; i < 4; i++) {
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.14, 6, 6), berryMat);
+        b.position.set((Math.random() - 0.5) * 0.9, 0.5 + Math.random() * 0.5, (Math.random() - 0.5) * 0.9);
+        group.add(b);
+      }
+
+      group.userData = { type: 'berry', hp: 1, name: 'Куст ягод (E — собрать)' };
+      scene.add(group);
+      interactables.push(group);
+    }
+
+    for (let i = 0; i < 45; i++) createPalm((Math.random() - 0.5) * 90, (Math.random() - 0.5) * 90);
+    for (let i = 0; i < 30; i++) createRock((Math.random() - 0.5) * 90, (Math.random() - 0.5) * 90);
+    for (let i = 0; i < 25; i++) createBush((Math.random() - 0.5) * 80, (Math.random() - 0.5) * 80);
+
+    // --- ИГРОК И СОСТОЯНИЕ ---
+    const player = {
+      x: 0, y: getTerrainHeight(0, 12) + 2, z: 12,
+      vy: 0, onGround: false,
+      yaw: 0, pitch: 0,
+      hp: 100, hunger: 100, thirst: 100,
+      wood: 0, stone: 0, berry: 0
+    };
+    const keys = {};
+    let locked = false;
+    let invOpen = false;
+    let gameTime = 10; // часы (0..24)
+    let day = 1;
+
+    const overlay = document.getElementById('overlay');
+    const startBtn = document.getElementById('start-btn');
+    const invEl = document.getElementById('inventory');
+    const hintEl = document.getElementById('hint');
+    const toastEl = document.getElementById('toast');
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.style.opacity = '1';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => toastEl.style.opacity = '0', 2200);
+    }
+
+    function updateUI() {
+      document.getElementById('wood-display').textContent = `🪵 ${player.wood}`;
+      document.getElementById('stone-display').textContent = `🪨 ${player.stone}`;
+      document.getElementById('berry-display').textContent = `🍒 ${player.berry}`;
+      document.getElementById('inv-wood').textContent = player.wood;
+      document.getElementById('inv-stone').textContent = player.stone;
+      document.getElementById('inv-berry').textContent = player.berry;
+
+      document.getElementById('hp-val').textContent = Math.ceil(player.hp);
+      document.getElementById('hunger-val').textContent = Math.ceil(player.hunger);
+      document.getElementById('thirst-val').textContent = Math.ceil(player.thirst);
+
+      document.getElementById('hp-fill').style.width = player.hp + '%';
+      document.getElementById('hunger-fill').style.width = player.hunger + '%';
+      document.getElementById('thirst-fill').style.width = player.thirst + '%';
+    }
+
+    window.eatBerry = function () {
+      if (player.berry <= 0) return showToast('Нет ягод!');
+      player.berry--;
+      player.hunger = Math.min(100, player.hunger + 20);
+      player.thirst = Math.min(100, player.thirst + 10);
+      showToast('Вы съели ягоды!');
+      updateUI();
+    };
+
+    window.buildCampfire = function () {
+      if (player.wood < 3 || player.stone < 2) return showToast('Нужно 3 дерева и 2 камня!');
+      player.wood -= 3;
+      player.stone -= 2;
+
+      const fx = player.x - Math.sin(player.yaw) * 3.5;
+      const fz = player.z - Math.cos(player.yaw) * 3.5;
+      const fy = getTerrainHeight(fx, fz);
+
+      const fireGroup = new THREE.Group();
+      fireGroup.position.set(fx, fy, fz);
+
+      for (let i = 0; i < 6; i++) {
+        const s = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(0.25, 0),
+          new THREE.MeshStandardMaterial({ color: 0x7f8c8d })
+        );
+        const a = (i / 6) * Math.PI * 2;
+        s.position.set(Math.cos(a) * 0.6, 0.15, Math.sin(a) * 0.6);
+        fireGroup.add(s);
+      }
+      const flame = new THREE.Mesh(
+        new THREE.ConeGeometry(0.4, 1.1, 6),
+        new THREE.MeshBasicMaterial({ color: 0xff6b00 })
+      );
+      flame.position.y = 0.55;
+      fireGroup.add(flame);
+
+      const fireLight = new THREE.PointLight(0xff7b00, 2.5, 16);
+      fireLight.position.y = 1.2;
+      fireGroup.add(fireLight);
+
+      scene.add(fireGroup);
+      showToast('Костёр построен!');
+      updateUI();
+    };
+
+    // --- УПРАВЛЕНИЕ ---
+    startBtn.addEventListener('click', () => {
+      document.body.requestPointerLock();
+    });
+
+    document.addEventListener('pointerlockchange', () => {
+      locked = document.pointerLockElement === document.body;
+      if (!invOpen) overlay.style.display = locked ? 'none' : 'flex';
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      if (!locked || invOpen) return;
+      player.yaw -= e.movementX * 0.0022;
+      player.pitch = Math.max(-1.4, Math.min(1.4, player.pitch - e.movementY * 0.0022));
+    });
+
+    document.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (e.code === 'KeyI') {
+        invOpen = !invOpen;
+        invEl.style.display = invOpen ? 'block' : 'none';
+        if (invOpen) {
+          document.exitPointerLock();
+          overlay.style.display = 'none';
+        } else {
+          document.body.requestPointerLock();
+        }
+      }
+      if (e.code === 'KeyE' && locked && !invOpen) {
+        interact('berry');
+      }
+    });
+
+    document.addEventListener('keyup', (e) => keys[e.code] = false);
+    document.addEventListener('mousedown', (e) => {
+      if (e.button === 0 && locked && !invOpen) interact('hit');
+    });
+
+    // --- ВЗАИМОДЕЙСТВИЕ (RAYCAST) ---
+    const raycaster = new THREE.Raycaster();
+    function getLookTarget() {
+      raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+      const hits = raycaster.intersectObjects(interactables, true);
+      if (hits.length > 0 && hits[0].distance < 6.5) {
+        let obj = hits[0].object;
+        while (obj.parent && !obj.userData.type) obj = obj.parent;
+        return obj.userData.type ? obj : null;
+      }
+      return null;
+    }
+
+    function interact(action) {
+      const target = getLookTarget();
+      if (!target) return;
+
+      if (action === 'berry' && target.userData.type === 'berry') {
+        player.berry += 2;
+        scene.remove(target);
+        interactables.splice(interactables.indexOf(target), 1);
+        showToast('+2 Ягоды');
+        updateUI();
+      } else if (action === 'hit' && (target.userData.type === 'tree' || target.userData.type === 'rock')) {
+        target.userData.hp--;
+        target.scale.multiplyScalar(0.95);
+        if (target.userData.hp <= 0) {
+          if (target.userData.type === 'tree') {
+            player.wood += 2;
+            showToast('+2 Дерево');
+          } else {
+            player.stone += 2;
+            showToast('+2 Камень');
+          }
+          scene.remove(target);
+          interactables.splice(interactables.indexOf(target), 1);
+          updateUI();
+        }
+      }
+    }
+
+    // --- ЦИКЛ ИГРЫ ---
+    let lastTime = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (locked && !invOpen) {
+        const speed = (keys['ShiftLeft'] ? 12 : 6.5) * dt;
+        const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+        const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+
+        if (keys['KeyW']) { player.x += forward.x * speed; player.z += forward.z * speed; }
+        if (keys['KeyS']) { player.x -= forward.x * speed; player.z -= forward.z * speed; }
+        if (keys['KeyD']) { player.x += right.x * speed; player.z += right.z * speed; }
+        if (keys['KeyA']) { player.x -= right.x * speed; player.z -= right.z * speed; }
+
+        if (keys['Space'] && player.onGround) {
+          player.vy = 8.5;
+          player.onGround = false;
+        }
+
+        player.vy -= 22 * dt;
+        player.y += player.vy * dt;
+
+        const groundY = Math.max(-0.5, getTerrainHeight(player.x, player.z)) + 1.8;
+        if (player.y <= groundY) {
+          player.y = groundY;
+          player.vy = 0;
+          player.onGround = true;
+        }
+
+        // Расход голода и жажды
+        player.hunger = Math.max(0, player.hunger - 0.35 * dt);
+        player.thirst = Math.max(0, player.thirst - 0.45 * dt);
+        if (player.hunger === 0 || player.thirst === 0) {
+          player.hp = Math.max(0, player.hp - 1.5 * dt);
+        }
+
+        // Подсказка на объекте
+        const target = getLookTarget();
+        if (target) {
+          hintEl.style.display = 'block';
+          hintEl.textContent = target.userData.name;
+        } else {
+          hintEl.style.display = 'none';
+        }
+
+        // Смена дня и ночи
+        gameTime += dt * 0.25;
+        if (gameTime >= 24) { gameTime -= 24; day++; }
+        const h = Math.floor(gameTime);
+        const m = Math.floor((gameTime % 1) * 60).toString().padStart(2, '0');
+        const isNight = h < 6 || h >= 20;
+        document.getElementById('time-display').textContent = `${isNight ? '🌙' : '☀️'} День ${day} · ${h}:${m}`;
+
+        const sunAngle = ((gameTime - 6) / 12) * Math.PI;
+        sunLight.position.set(Math.cos(sunAngle) * 60, Math.sin(sunAngle) * 60, 25);
+        const brightness = Math.max(0.12, Math.sin(sunAngle));
+        sunLight.intensity = brightness * 1.4;
+        const skyColor = new THREE.Color().setHSL(0.55, 0.6, 0.1 + brightness * 0.6);
+        scene.background = skyColor;
+        scene.fog.color = skyColor;
+
+        updateUI();
+      }
+
+      camera.position.set(player.x, player.y, player.z);
+      camera.rotation.order = 'YXZ';
+      camera.rotation.y = player.yaw;
+      camera.rotation.x = player.pitch;
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    updateUI();
+    animate(performance.now());
+  </script>
 </body>
 </html>
