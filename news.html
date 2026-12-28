@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KG TODAY — Новости Кыргызстана и мира</title>
+  <meta name="description" content="Современный двуязычный новостной портал Кыргызстана и мира. Политика, экономика, общество, регионы, спорт и технологии." />
+  <meta property="og:title" content="KG TODAY — Новости Кыргызстана и мира" />
+  <meta property="og:description" content="Актуальные новости на русском и кыргызском языках." />
+  <meta property="og:type" content="website" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            serif: ['Merriweather', 'Georgia', 'serif']
+          },
+          colors: {
+            navy: '#0f172a',
+            brand: '#1e3a8a',
+            accent: '#dc2626'
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Merriweather:wght@700;900&display=swap" rel="stylesheet">
+
+  <!-- React & Babel (CDN) -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    @keyframes marquee {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-50%); }
+    }
+    .animate-marquee {
+      display: flex;
+      width: max-content;
+      animation: marquee 30s linear infinite;
+    }
+    .animate-marquee:hover {
+      animation-play-state: paused;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    html { scroll-behavior: smooth; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // --- Лёгкие SVG-иконки (вместо внешних библиотек) ---
+    const Icon = ({ name, className = "w-5 h-5" }) => {
+      const icons = {
+        search: <><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></>,
+        sun: <><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-14.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2m-14.07 7.07 1.41-1.41m11.32-11.32 1.41-1.41"/></>,
+        moon: <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>,
+        menu: <path d="M4 6h16M4 12h16M4 18h16"/>,
+        x: <path d="M18 6 6 18M6 6l12 12"/>,
+        bookmark: <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>,
+        eye: <><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></>,
+        clock: <><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></>,
+        share: <><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></>,
+        sparkle: <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"/>,
+        shield: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>,
+        arrowLeft: <><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></>,
+        plus: <><path d="M5 12h14"/><path d="M12 5v14"/></>,
+        trash: <><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></>,
+        pin: <><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></>,
+        rss: <><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></>,
+        check: <polyline points="20 6 9 17 4 12"/>
+      };
+      return (
+        <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          {icons[name]}
+        </svg>
+      );
+    };
+
+    // --- Словарь интерфейса RU / KG ---
+    const I18N = {
+      ru: {
+        tagline: "Новости Кыргызстана и мира",
+        searchPlaceholder: "Поиск новостей, регионов, тем...",
+        breaking: "СРОЧНО",
+        latest: "Последние новости",
+        mostRead: "Самые читаемые",
+        favorites: "Избранное",
+        admin: "Админ",
+        home: "Главная",
+        all: "Все",
+        readMore: "Читать полностью",
+        aiSummary: "ИИ-пересказ (кратко)",
+        source: "Первоисточник",
+        originalLink: "Открыть оригинал",
+        share: "Поделиться",
+        related: "Похожие публикации",
+        sortNew: "Сначала новые",
+        sortPop: "По популярности",
+        noResults: "По вашему запросу ничего не найдено.",
+        savedEmpty: "Вы пока не сохранили ни одной новости.",
+        back: "Назад к ленте",
+        today: "Новости за сегодня",
+        regions: "Регионы Кыргызстана",
+        footerAbout: "Независимый цифровой новостной портал о событиях в Кыргызстане и мире.",
+        rights: "© 2026 KG TODAY. Все права защищены.",
+        adminTitle: "Панель управления KG TODAY",
+        tabDashboard: "Обзор",
+        tabArticles: "Публикации",
+        tabSources: "Источники (RSS/API)",
+        tabAI: "Модуль ИИ",
+        addArticle: "Добавить новость",
+        titleRu: "Заголовок (RU)",
+        titleKg: "Заголовок (KG)",
+        bodyRu: "Текст новости (RU)",
+        bodyKg: "Текст новости (KG)",
+        category: "Категория",
+        region: "Регион",
+        imageUrl: "Ссылка на фото (URL)",
+        save: "Сохранить",
+        cancel: "Отмена",
+        published: "Опубликовано",
+        draft: "Черновик",
+        pinned: "Закреплено",
+        totalViews: "Всего просмотров",
+        totalArticles: "Публикаций",
+        activeSources: "Активных источников",
+        aiPending: "На проверке ИИ",
+        approve: "Одобрить",
+        checkStatus: "Проверить"
+      },
+      kg: {
+        tagline: "Кыргызстандын жана дүйнөнүн жаңылыктары",
+        searchPlaceholder: "Жаңылыктарды, аймактарды издөө...",
+        breaking: "ШАШЫЛЫШ",
+        latest: "Акыркы жаңылыктар",
+        mostRead: "Эң көп окулгандар",
+        favorites: "Тандалгандар",
+        admin: "Админ",
+        home: "Башкы бет",
+        all: "Баары",
+        readMore: "Толук окуу",
+        aiSummary: "ЖИ-кыскача мазмуну",
+        source: "Түп нуска булак",
+        originalLink: "Түп нусканы ачуу",
+        share: "Бөлүшүү",
+        related: "Окшош жаңылыктар",
+        sortNew: "Алгач жаңылары",
+        sortPop: "Популярдуулугу боюнча",
+        noResults: "Сурооңуз боюнча эч нерсе табылган жок.",
+        savedEmpty: "Азырынча сакталган жаңылыктар жок.",
+        back: "Тизмеге кайтуу",
+        today: "Бүгүнкү жаңылыктар",
+        regions: "Кыргызстандын аймактары",
+        footerAbout: "Кыргызстан жана дүйнөдөгү окуялар тууралуу заманбап маалымат порталы.",
+        rights: "© 2026 KG TODAY. Бардык укуктар корголгон.",
+        adminTitle: "KG TODAY башкаруу панели",
+        tabDashboard: "Жалпы көрсөткүчтөр",
+        tabArticles: "Жаңылыктар",
+        tabSources: "Булактар (RSS/API)",
+        tabAI: "ЖИ модулу",
+        addArticle: "Жаңылык кошуу",
+        titleRu: "Аталышы (RU)",
+        titleKg: "Аталышы (KG)",
+        bodyRu: "Текст (RU)",
+        bodyKg: "Текст (KG)",
+        category: "Категория",
+        region: "Аймак",
+        imageUrl: "Сүрөт шилтемеси (URL)",
+        save: "Сактоо",
+        cancel: "Жокко чыгаруу",
+        published: "Жарыяланды",
+        draft: "Каралама",
+        pinned: "Бекитилген",
+        totalViews: "Жалпы көрүүлөр",
+        totalArticles: "Жаңылыктар",
+        activeSources: "Иштеген булактар",
+        aiPending: "ЖИ текшерүүсүндө",
+        approve: "Бекитүү",
+        checkStatus: "Текшерүү"
+      }
+    };
+
+    const CATEGORIES = [
+      { id: 'all', ru: 'Все', kg: 'Баары' },
+      { id: 'kyrgyzstan', ru: 'Кыргызстан', kg: 'Кыргызстан' },
+      { id: 'politics', ru: 'Политика', kg: 'Саясат' },
+      { id: 'economy', ru: 'Экономика', kg: 'Экономика' },
+      { id: 'society', ru: 'Общество', kg: 'Коом' },
+      { id: 'incidents', ru: 'Происшествия', kg: 'Окуялар' },
+      { id: 'sport', ru: 'Спорт', kg: 'Спорт' },
+      { id: 'tech', ru: 'Технологии', kg: 'Технология' },
+      { id: 'world', ru: 'Мир', kg: 'Дүйнө' }
+    ];
+
+    const REGIONS = [
+      { id: 'bishkek', ru: 'Бишкек', kg: 'Бишкек' },
+      { id: 'osh', ru: 'Ош', kg: 'Ош' },
+      { id: 'chuy', ru: 'Чуйская область', kg: 'Чүй облусу' },
+      { id: 'talas', ru: 'Таласская область', kg: 'Талас облусу' },
+      { id: 'naryn', ru: 'Нарынская область', kg: 'Нарын облусу' },
+      { id: 'issyk-kul', ru: 'Иссык-Кульская область', kg: 'Ысык-Көл облусу' },
+      { id: 'jalal-abad', ru: 'Джалал-Абадская область', kg: 'Жалал-Абад облусу' },
+      { id: 'batken', ru: 'Баткенская область', kg: 'Баткен облусу' }
+    ];
+
+    // --- Начальные демо-данные ---
+    const INITIAL_ARTICLES = [
+      {
+        id: 1,
+        category: 'economy',
+        region: 'bishkek',
+        pinned: true,
+        status: 'published',
+        date: '2026-12-29',
+        time: '09:45',
+        views: 14820,
+        source: 'Кабар / Официальный пресс-центр',
+        sourceUrl: 'https://kabar.kg',
+        image: 'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1200&q=80',
+        title: {
+          ru: 'В Бишкеке представили новую стратегию цифровой экономики и зелёной энергетики до 2030 года',
+          kg: 'Бишкекте 2030-жылга чейинки санариптик экономика жана жашыл энергетика стратегиясы сунушталды'
+        },
+        summary: {
+          ru: 'Правительство обозначило ключевые инвестиционные проекты в сфере IT-экспорта, гидроэнергетики и модернизации транспортных коридоров страны.',
+          kg: 'Өкмөт IT-экспорт, гидроэнергетика жана транспорттук коридорлорду модернизациялоо боюнча негизги инвестициялык долбоорлорду белгиледи.'
+        },
+        body: {
+          ru: 'На экономическом форуме в Бишкеке были представлены приоритетные направления развития Кыргызстана на ближайшие четыре года. Особый акцент сделан на строительстве малых ГЭС в регионах, развитии Парка высоких технологий и цифровизации государственных услуг.\n\nПо данным профильного министерства, объём инвестиций в энергетический сектор и IT-инфраструктуру может вырасти на 35% уже в следующем году. Эксперты отмечают, что это создаст тысячи новых рабочих мест в Бишкеке, Оше, Таласе и Нарыне.',
+          kg: 'Бишкектеги экономикалык форумда Кыргызстандын жакынкы төрт жылдагы өнүгүү багыттары сунушталды. Аймактарда чакан ГЭСтерди курууга, Жогорку технологиялар паркын өнүктүрүүгө жана мамлекеттик кызматтарды санариптештирүүгө өзгөчө басым жасалды.\n\nТиешелүү министрликтин маалыматы боюнча, энергетика тармагына жана IT-инфраструктурага инвестициялардын көлөмү келерки жылы 35%га өсүшү мүмкүн.'
+        },
+        aiSummary: {
+          ru: '• Ставка на малые ГЭС и экспорт IT-услуг.\n• Ожидаемый рост инвестиций — +35%.\n• Новые рабочие места в регионах страны.',
+          kg: '• Чакан ГЭСтерге жана IT-экспортко басым.\n• Инвестициялардын күтүлгөн өсүшү — +35%.\n• Аймактарда жаңы жумуш орундары.'
+        }
+      },
+      {
+        id: 2,
+        category: 'kyrgyzstan',
+        region: 'issyk-kul',
+        pinned: false,
+        status: 'published',
+        date: '2026-12-29',
+        time: '08:30',
+        views: 9340,
+        source: 'KG TODAY / Регионы',
+        sourceUrl: '#',
+        image: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1000&q=80',
+        title: {
+          ru: 'Зимний туристический сезон на Иссык-Куле: горнолыжный кластер Каракола бьёт рекорды посещаемости',
+          kg: 'Ысык-Көлдө кышкы туризм сезону: Караколдогу тоо лыжа базалары эс алуучулардын саны боюнча рекорд коюуда'
+        },
+        summary: {
+          ru: 'Запуск новых подъёмников и обновление трасс привлекли туристов из Казахстана, Узбекистана и Европы.',
+          kg: 'Жаңы көтөргүчтөрдүн ишке кириши Казакстан, Өзбекстан жана Европа өлкөлөрүнөн туристтерди тартты.'
+        },
+        body: {
+          ru: 'Горнолыжная база в Караколе сообщила о 20-процентном росте числа гостей по сравнению с прошлым годом. В этом сезоне открыты дополнительные маршруты для новичков и модернизирована инфраструктура проката.\n\nМестные власти также усилили контроль за безопасностью на дорогах вокруг озера Иссык-Куль и запустили круглосуточные туристические инфоцентры.',
+          kg: 'Караколдогу тоо лыжа базасы өткөн жылга салыштырмалуу коноктордун саны 20%га өскөнүн билдирди. Быйыл жаңы баштагандар үчүн кошумча трассалар ачылып, инфраструктура жаңыланды.'
+        },
+        aiSummary: {
+          ru: '• Поток туристов вырос на 20%.\n• Открыты новые трассы и инфоцентры.',
+          kg: '• Туристтердин агымы 20%га өстү.\n• Жаңы трассалар жана маалымат борборлору ачылды.'
+        }
+      },
+      {
+        id: 3,
+        category: 'tech',
+        region: 'bishkek',
+        pinned: false,
+        status: 'published',
+        date: '2026-12-28',
+        time: '19:15',
+        views: 7650,
+        source: 'TechKG',
+        sourceUrl: '#',
+        image: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1000&q=80',
+        title: {
+          ru: 'Кыргызстанские разработчики запустили ИИ-переводчик для точной работы с кыргызским языком',
+          kg: 'Кыргызстандык иштеп чыгуучулар кыргыз тили үчүн так иштеген ЖИ-котормочуну ишке киргизишти'
+        },
+        summary: {
+          ru: 'Новая нейросеть учитывает диалекты и юридическую терминологию, упрощая работу СМИ и госорганов.',
+          kg: 'Жаңы нейротармак диалектилерди жана юридикалык терминдерди эске алуу менен иштейт.'
+        },
+        body: {
+          ru: 'Команда инженеров из Бишкека представила открытую модель машинного перевода для пары «русский — кыргызский». Разработка обучалась на корпусе современных СМИ, художественной литературы и официальных документов.',
+          kg: 'Бишкектик инженерлер тобу «орусча — кыргызча» жубу үчүн ачык машиналык котормо моделин сунуштады.'
+        },
+        aiSummary: {
+          ru: '• Поддержка юридических и новостных текстов.\n• Высокая точность перевода RU ↔ KG.',
+          kg: '• Юридикалык жана маалыматтык тексттерди колдойт.\n• RU ↔ KG котормосунун жогорку тактыгы.'
+        }
+      },
+      {
+        id: 4,
+        category: 'sport',
+        region: 'osh',
+        pinned: false,
+        status: 'published',
+        date: '2026-12-28',
+        time: '17:00',
+        views: 11200,
+        source: 'Спорт KG',
+        sourceUrl: '#',
+        image: 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1000&q=80',
+        title: {
+          ru: 'Сборная Кыргызстана по футболу начала подготовку к отборочному матчу на стадионе в Оше',
+          kg: 'Кыргызстандын футбол боюнча курама командасы Оштогу стадиондо машыгууну баштады'
+        },
+        summary: {
+          ru: 'Тренерский штаб вызвал 26 игроков, включая легионеров из европейских и азиатских клубов.',
+          kg: 'Машыктыруучулар штабы 26 оюнчуну, анын ичинде чет өлкөдө ойногон легионерлерди чакырды.'
+        },
+        body: {
+          ru: 'Национальная команда провела первую открытую тренировку в Оше перед серией решающих встреч. Болельщики заполнили трибуны, чтобы поддержать футболистов.',
+          kg: 'Улуттук курама команда чечүүчү оюндардын алдында Ош шаарында биринчи ачык машыгуусун өткөрдү.'
+        },
+        aiSummary: {
+          ru: '• В расширенном списке 26 футболистов.\n• Открытая тренировка прошла при полных трибунах.',
+          kg: '• Тизмеде 26 футболчу бар.\n• Ачык машыгуу толук трибунада өттү.'
+        }
+      },
+      {
+        id: 5,
+        category: 'society',
+        region: 'talas',
+        pinned: false,
+        status: 'published',
+        date: '2026-12-28',
+        time: '14:20',
+        views: 5410,
+        source: 'KG TODAY / Талас',
+        sourceUrl: '#',
+        image: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1000&q=80',
+        title: {
+          ru: 'В Таласской области открыли три современные школы с компьютерными классами и спортзалами',
+          kg: 'Талас облусунда компьютердик класстары жана спорт залдары бар үч заманбап мектеп ачылды'
+        },
+        summary: {
+          ru: 'Новые учебные заведения рассчитаны более чем на 1200 учеников и полностью оснащены оборудованием.',
+          kg: 'Жаңы билим берүү мекемелери 1200дөн ашуун окуучуга ылайыкталган.'
+        },
+        body: {
+          ru: 'В рамках программы развития регионов в Таласской области введены в эксплуатацию три новые школы. В каждой из них оборудованы лаборатории, библиотеки и тёплые спортивные залы.',
+          kg: 'Аймактарды өнүктүрүү программасынын алкагында Талас облусунда үч жаңы мектеп пайдаланууга берилди.'
+        },
+        aiSummary: {
+          ru: '• Вместимость — более 1200 учеников.\n• Есть IT-классы и новые спортзалы.',
+          kg: '• Сыйымдуулугу — 1200дөн ашуун окуучу.\n• IT-класстар жана жаңы спорт залдар бар.'
+        }
+      },
+      {
+        id: 6,
+        category: 'world',
+        region: 'bishkek',
+        pinned: false,
+        status: 'published',
+        date: '2026-12-27',
+        time: '21:10',
+        views: 8890,
+        source: 'World Wire',
+        sourceUrl: '#',
+        image: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1000&q=80',
+        title: {
+          ru: 'Центральная Азия и ЕС обсудили расширение транспортного коридора и зелёные инвестиции',
+          kg: 'Борбор Азия жана ЕБ транспорттук коридорду кеңейтүү жана жашыл инвестицияларды талкуулашты'
+        },
+        summary: {
+          ru: 'Участники саммита договорились ускорить модернизацию логистических хабов и цифровых таможенных систем.',
+          kg: 'Саммиттин катышуучулары логистикалык хабдарды жана санариптик бажы системаларын жаңылоону макулдашты.'
+        },
+        body: {
+          ru: 'На международной встрече представители стран Центральной Азии и Европейского союза подтвердили готовность финансировать инфраструктурные проекты, сокращающие сроки доставки грузов между Азией и Европой.',
+          kg: 'Эл аралык жолугушууда Борбор Азия өлкөлөрү менен Европа Биримдигинин өкүлдөрү инфраструктуралык долбоорлорду каржылоого даяр экендигин билдиришти.'
+        },
+        aiSummary: {
+          ru: '• Ускорение доставки грузов.\n• Цифровизация таможни и зелёные кредиты.',
+          kg: '• Жүк ташууну тездетүү.\n• Бажыны санариптештирүү.'
+        }
+      }
+    ];
+
+    const INITIAL_SOURCES = [
+      { id: 1, name: 'Кабар (RSS)', url: 'https://kabar.kg/rss', type: 'RSS', status: 'active', lastSync: '2 мин назад' },
+      { id: 2, name: 'Gov.kg Press API', url: 'https://gov.kg/api/news', type: 'API', status: 'active', lastSync: '5 мин назад' },
+      { id: 3, name: 'Sports KG Feed', url: 'https://sport.kg/feed', type: 'RSS', status: 'active', lastSync: '8 мин назад' },
+      { id: 4, name: 'Tech Central Asia', url: 'https://techca.org/rss', type: 'RSS', status: 'error', lastSync: 'Ошибка таймаута' }
+    ];
+
+    const INITIAL_AI_QUEUE = [
+      { id: 101, ru: 'НБ КР сохранил учётную ставку на прежнем уровне по итогам декабря.', kg: 'КР Улуттук банкы декабрдын жыйынтыгы боюнча эсептик ченди мурунку деңгээлде калтырды.', status: 'pending' },
+      { id: 102, ru: 'В Чуйской области завершён ремонт 18 км региональной автодороги.', kg: 'Чүй облусунда 18 чакырым аймактык унаа жолун оңдоо иштери аяктады.', status: 'pending' }
+    ];
+
+    function App() {
+      const [lang, setLang] = useState(() => localStorage.getItem('kg_lang') || 'ru');
+      const [dark, setDark] = useState(() => localStorage.getItem('kg_dark') === 'true');
+      const [view, setView] = useState('home'); // home | article | favorites | admin
+      const [selectedArticleId, setSelectedArticleId] = useState(null);
+      const [activeCategory, setActiveCategory] = useState('all');
+      const [activeRegion, setActiveRegion] = useState('all');
+      const [search, setSearch] = useState('');
+      const [sortBy, setSortBy] = useState('date'); // date | views
+      const [mobileMenu, setMobileMenu] = useState(false);
+
+      const [articles, setArticles] = useState(() => {
+        const saved = localStorage.getItem('kg_articles');
+        return saved ? JSON.parse(saved) : INITIAL_ARTICLES;
+      });
+      const [sources, setSources] = useState(() => {
+        const saved = localStorage.getItem('kg_sources');
+        return saved ? JSON.parse(saved) : INITIAL_SOURCES;
+      });
+      const [savedIds, setSavedIds] = useState(() => {
+        const saved = localStorage.getItem('kg_saved');
+        return saved ? JSON.parse(saved) : [];
+      });
+      const [aiQueue, setAiQueue] = useState(INITIAL_AI_QUEUE);
+
+      // Админка
+      const [adminTab, setAdminTab] = useState('dashboard');
+      const [showForm, setShowForm] = useState(false);
+      const [newArticle, setNewArticle] = useState({
+        titleRu: '', titleKg: '', bodyRu: '', bodyKg: '',
+        category: 'kyrgyzstan', region: 'bishkek',
+        image: 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=1000&q=80'
+      });
+
+      const t = I18N[lang];
+
+      useEffect(() => {
+        localStorage.setItem('kg_lang', lang);
+      }, [lang]);
+
+      useEffect(() => {
+        localStorage.setItem('kg_dark', dark);
+        document.documentElement.classList.toggle('dark', dark);
+      }, [dark]);
+
+      useEffect(() => {
+        localStorage.setItem('kg_articles', JSON.stringify(articles));
+      }, [articles]);
+
+      useEffect(() => {
+        localStorage.setItem('kg_sources', JSON.stringify(sources));
+      }, [sources]);
+
+      useEffect(() => {
+        localStorage.setItem('kg_saved', JSON.stringify(savedIds));
+      }, [savedIds]);
+
+      const formattedDate = useMemo(() => {
+        const now = new Date();
+        return now.toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'ky-KG', {
+          weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+        });
+      }, [lang]);
+
+      const openArticle = (id) => {
+        setArticles(prev => prev.map(a => a.id === id ? { ...a, views: a.views + 1 } : a));
+        setSelectedArticleId(id);
+        setView('article');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+
+      const toggleSave = (e, id) => {
+        e.stopPropagation();
+        setSavedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+      };
+
+      const publishedArticles = useMemo(() => articles.filter(a => a.status === 'published'), [articles]);
+
+      const filteredArticles = useMemo(() => {
+        let list = [...publishedArticles];
+        if (activeCategory !== 'all') list = list.filter(a => a.category === activeCategory);
+        if (activeRegion !== 'all') list = list.filter(a => a.region === activeRegion);
+        if (search.trim()) {
+          const q = search.toLowerCase();
+          list = list.filter(a =>
+            a.title.ru.toLowerCase().includes(q) ||
+            a.title.kg.toLowerCase().includes(q) ||
+            a.summary.ru.toLowerCase().includes(q)
+          );
+        }
+        if (sortBy === 'views') list.sort((a, b) => b.views - a.views);
+        else list.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.id - a.id);
+        return list;
+      }, [publishedArticles, activeCategory, activeRegion, search, sortBy]);
+
+      const heroArticle = filteredArticles[0];
+      const mostRead = useMemo(() => [...publishedArticles].sort((a, b) => b.views - a.views).slice(0, 5), [publishedArticles]);
+      const activeArticle = articles.find(a => a.id === selectedArticleId);
+
+      const handleAddArticle = (e) => {
+        e.preventDefault();
+        if (!newArticle.titleRu.trim()) return;
+        const created = {
+          id: Date.now(),
+          category: newArticle.category,
+          region: newArticle.region,
+          pinned: false,
+          status: 'published',
+          date: new Date().toISOString().slice(0, 10),
+          time: new Date().toTimeString().slice(0, 5),
+          views: 1,
+          source: 'KG TODAY Редакция',
+          sourceUrl: '#',
+          image: newArticle.image || INITIAL_ARTICLES[0].image,
+          title: { ru: newArticle.titleRu, kg: newArticle.titleKg || newArticle.titleRu },
+          summary: { ru: newArticle.bodyRu.slice(0, 140) + '...', kg: (newArticle.bodyKg || newArticle.bodyRu).slice(0, 140) + '...' },
+          body: { ru: newArticle.bodyRu, kg: newArticle.bodyKg || newArticle.bodyRu },
+          aiSummary: { ru: '• Добавлено через админ-панель.\n• Проверено редактором.', kg: '• Админ-панель аркылуу кошулду.' }
+        };
+        setArticles([created, ...articles]);
+        setShowForm(false);
+        setNewArticle({ titleRu: '', titleKg: '', bodyRu: '', bodyKg: '', category: 'kyrgyzstan', region: 'bishkek', image: 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?auto=format&fit=crop&w=1000&q=80' });
+      };
+
+      const catLabel = (id) => CATEGORIES.find(c => c.id === id)?.[lang] || id;
+      const regLabel = (id) => REGIONS.find(r => r.id === id)?.[lang] || id;
+
+      return (
+        <div className="min-h-screen flex flex-col">
+          {/* Верхняя панель (Дата, Язык, Тема, Админка) */}
+          <div className="bg-navy text-slate-200 text-xs">
+            <div className="max-w-7xl mx-auto px-4 py-2 flex items-center justify-between gap-2">
+              <div className="capitalize truncate opacity-90">{formattedDate}</div>
+              <div className="flex items-center gap-3 shrink-0">
+                <div className="flex bg-slate-800 rounded overflow-hidden border border-slate-700">
+                  <button onClick={() => setLang('ru')} className={`px-2 py-0.5 font-semibold ${lang === 'ru' ? 'bg-accent text-white' : 'hover:text-white'}`}>RU</button>
+                  <button onClick={() => setLang('kg')} className={`px-2 py-0.5 font-semibold ${lang === 'kg' ? 'bg-accent text-white' : 'hover:text-white'}`}>KG</button>
+                </div>
+                <button onClick={() => setDark(!dark)} className="p-1 hover:text-white" title="Сменить тему">
+                  <Icon name={dark ? 'sun' : 'moon'} className="w-4 h-4" />
+                </button>
+                <button onClick={() => { setView('admin'); window.scrollTo(0,0); }} className="flex items-center gap-1 hover:text-white font-medium">
+                  <Icon name="shield" className="w-3.5 h-3.5 text-accent" />
+                  <span className="hidden sm:inline">{t.admin}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Основная шапка */}
+          <header className="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 shadow-sm">
+            <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <button onClick={() => setMobileMenu(!mobileMenu)} className="lg:hidden p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+                  <Icon name={mobileMenu ? 'x' : 'menu'} className="w-6 h-6" />
+                </button>
+                <button onClick={() => { setView('home'); setActiveCategory('all'); setActiveRegion('all'); }} className="text-left">
+                  <div className="text-2xl sm:text-3xl font-black tracking-tight text-navy dark:text-white flex items-center">
+                    KG<span className="text-accent ml-1">TODAY</span>
+                  </div>
+                  <div className="hidden sm:block text-[10px] uppercase tracking-widest text-slate-500 dark:text-slate-400">{t.tagline}</div>
+                </button>
+              </div>
+
+              {/* Поиск */}
+              <div className="hidden md:flex flex-1 max-w-md relative">
+                <Icon name="search" className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  value={search}
+                  onChange={(e) => { setSearch(e.target.value); if (view !== 'home') setView('home'); }}
+                  placeholder={t.searchPlaceholder}
+                  className="w-full pl-9 pr-4 py-2 text-sm rounded-full bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-brand outline-none"
+                />
+              </div>
+
+              <button
+                onClick={() => setView('favorites')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium border transition ${view === 'favorites' ? 'bg-accent text-white border-accent' : 'border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+              >
+                <Icon name="bookmark" className="w-4 h-4" />
+                <span className="hidden sm:inline">{t.favorites}</span>
+                {savedIds.length > 0 && <span className="text-xs font-bold">({savedIds.length})</span>}
+              </button>
+            </div>
+
+            {/* Навигация по категориям */}
+            <nav className="border-t border-slate-100 dark:border-slate-800 overflow-x-auto no-scrollbar">
+              <div className="max-w-7xl mx-auto px-4 flex items-center gap-1">
+                {CATEGORIES.map(c => (
+                  <button
+                    key={c.id}
+                    onClick={() => { setActiveCategory(c.id); setActiveRegion('all'); setView('home'); }}
+                    className={`px-3 py-2.5 text-sm font-semibold whitespace-nowrap border-b-2 transition ${activeCategory === c.id && view === 'home' ? 'border-accent text-accent' : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-brand dark:hover:text-white'}`}
+                  >
+                    {c[lang]}
+                  </button>
+                ))}
+              </div>
+            </nav>
+
+            {/* Мобильное меню */}
+            {mobileMenu && (
+              <div className="lg:hidden bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 p-4 space-y-3">
+                <input
+                  value={search}
+                  onChange={(e) => { setSearch(e.target.value); setView('home'); }}
+                  placeholder={t.searchPlaceholder}
+                  className="w-full px-4 py-2 text-sm rounded-lg bg-slate-100 dark:bg-slate-800 outline-none"
+                />
+                <div className="text-xs font-bold uppercase text-slate-400">{t.regions}</div>
+                <div className="flex flex-wrap gap-2">
+                  {REGIONS.map(r => (
+                    <button key={r.id} onClick={() => { setActiveRegion(r.id); setView('home'); setMobileMenu(false); }} className="px-2.5 py-1 text-xs rounded bg-slate-100 dark:bg-slate-800">
+                      {r[lang]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </header>
+
+          {/* Бегущая строка срочных новостей */}
+          {view === 'home' && (
+            <div className="bg-accent text-white text-sm overflow-hidden">
+              <div className="max-w-7xl mx-auto px-4 flex items-center">
+                <span className="bg-black/30 px-2.5 py-1.5 text-xs font-black tracking-wider shrink-0 mr-3">{t.breaking}</span>
+                <div className="overflow-hidden flex-1 py-1.5">
+                  <div className="animate-marquee gap-10">
+                    {[...publishedArticles, ...publishedArticles].map((a, idx) => (
+                      <button key={idx} onClick={() => openArticle(a.id)} className="hover:underline whitespace-nowrap mr-10">
+                        • {a.title[lang]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ОСНОВНОЙ КОНТЕНТ */}
+          <main className="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+            {/* --- ГЛАВНАЯ СТРАНИЦА --- */}
+            {view === 'home' && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <div className="lg:col-span-8 space-y-6">
+                  {/* Фильтр и сортировка */}
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="text-xl font-bold flex items-center gap-2">
+                      <span className="w-1.5 h-6 bg-accent rounded-full"></span>
+                      {activeRegion !== 'all' ? regLabel(activeRegion) : activeCategory === 'all' ? t.latest : catLabel(activeCategory)}
+                    </h2>
+                    <div className="flex items-center gap-2 text-xs">
+                      <button onClick={() => setSortBy('date')} className={`px-3 py-1.5 rounded-full font-medium ${sortBy === 'date' ? 'bg-navy text-white dark:bg-brand' : 'bg-slate-200 dark:bg-slate-800'}`}>{t.sortNew}</button>
+                      <button onClick={() => setSortBy('views')} className={`px-3 py-1.5 rounded-full font-medium ${sortBy === 'views' ? 'bg-navy text-white dark:bg-brand' : 'bg-slate-200 dark:bg-slate-800'}`}>{t.sortPop}</button>
+                    </div>
+                  </div>
+
+                  {/* Большая главная новость */}
+                  {heroArticle && (
+                    <article onClick={() => openArticle(heroArticle.id)} className="group cursor-pointer rounded-2xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-lg transition">
+                      <div className="relative aspect-[16/9] overflow-hidden">
+                        <img src={heroArticle.image} alt="" className="w-full h-full object-cover group-hover:scale-105 transition duration-500" loading="lazy" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent"></div>
+                        <span className="absolute top-4 left-4 bg-accent text-white text-xs font-bold px-2.5 py-1 rounded uppercase">{catLabel(heroArticle.category)}</span>
+                        <div className="absolute bottom-0 p-5 text-white">
+                          <div className="flex items-center gap-3 text-xs opacity-80 mb-2">
+                            <span>{heroArticle.date} • {heroArticle.time}</span>
+                            <span className="flex items-center gap-1"><Icon name="eye" className="w-3.5 h-3.5" />{heroArticle.views.toLocaleString()}</span>
+                          </div>
+                          <h1 className="font-serif text-xl sm:text-3xl font-bold leading-tight">{heroArticle.title[lang]}</h1>
+                        </div>
+                      </div>
+                      <div className="p-5 flex items-center justify-between gap-4">
+                        <p className="text-sm text-slate-600 dark:text-slate-300 line-clamp-2">{heroArticle.summary[lang]}</p>
+                        <button onClick={(e) => toggleSave(e, heroArticle.id)} className={`p-2 rounded-full shrink-0 ${savedIds.includes(heroArticle.id) ? 'text-accent bg-red-50 dark:bg-red-950' : 'text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'}`}>
+                          <Icon name="bookmark" className="w-5 h-5" />
+                        </button>
+                      </div>
+                    </article>
+                  )}
+
+                  {/* Сетка новостей */}
+                  {filteredArticles.length === 0 ? (
+                    <div className="text-center py-16 text-slate-500">{t.noResults}</div>
+                  ) : (
+                    <div className="grid sm:grid-cols-2 gap-5">
+                      {filteredArticles.slice(1).map(a => (
+                        <article key={a.id} onClick={() => openArticle(a.id)} className="group cursor-pointer flex flex-col rounded-xl overflow-hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:shadow-md transition">
+                          <div className="relative aspect-[16/10] overflow-hidden">
+                            <img src={a.image} alt="" className="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
+                            <span className="absolute top-2.5 left-2.5 bg-navy/85 text-white text-[10px] font-bold px-2 py-0.5 rounded uppercase">{catLabel(a.category)}</span>
+                          </div>
+                          <div className="p-4 flex-1 flex flex-col">
+                            <h3 className="font-bold text-base leading-snug group-hover:text-brand dark:group-hover:text-blue-400 mb-2">{a.title[lang]}</h3>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 mb-4 flex-1">{a.summary[lang]}</p>
+                            <div className="flex items-center justify-between text-[11px] text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800">
+                              <span>{a.date} • {regLabel(a.region)}</span>
+                              <div className="flex items-center gap-3">
+                                <span className="flex items-center gap-1"><Icon name="eye" className="w-3.5 h-3.5" />{a.views.toLocaleString()}</span>
+                                <button onClick={(e) => toggleSave(e, a.id)} className={savedIds.includes(a.id) ? 'text-accent' : 'hover:text-accent'}>
+                                  <Icon name="bookmark" className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Боковая колонка */}
+                <aside className="lg:col-span-4 space-y-6">
+                  {/* Самые читаемые */}
+                  <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-slate-200 dark:border-slate-800">
+                    <h3 className="font-bold text-base mb-4 pb-2 border-b border-slate-100 dark:border-slate-800 flex items-center gap-2">
+                      <span className="w-2 h-2 bg-accent rounded-full"></span>
+                      {t.mostRead}
+                    </h3>
+                    <div className="space-y-4">
+                      {mostRead.map((a, i) => (
+                        <button key={a.id} onClick={() => openArticle(a.id)} className="w-full text-left flex gap-3 group">
+                          <span className="text-2xl font-black text-slate-200 dark:text-slate-700 group-hover:text-accent transition">0{i + 1}</span>
+                          <div>
+                            <div className="text-sm font-semibold leading-snug group-hover:text-brand dark:group-hover:text-blue-400">{a.title[lang]}</div>
+                            <div className="text-[11px] text-slate-400 mt-1">{a.views.toLocaleString()} views • {a.date}</div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Регионы Кыргызстана */}
+                  <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-slate-200 dark:border-slate-800">
+                    <h3 className="font-bold text-base mb-3">{t.regions}</h3>
+                    <div className="flex flex-wrap gap-2">
+                      <button onClick={() => setActiveRegion('all')} className={`px-3 py-1.5 text-xs rounded-lg font-medium ${activeRegion === 'all' ? 'bg-accent text-white' : 'bg-slate-100 dark:bg-slate-800'}`}>{t.all}</button>
+                      {REGIONS.map(r => (
+                        <button key={r.id} onClick={() => setActiveRegion(r.id)} className={`px-3 py-1.5 text-xs rounded-lg font-medium transition ${activeRegion === r.id ? 'bg-accent text-white' : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700'}`}>
+                          {r[lang]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </aside>
+              </div>
+            )}
+
+            {/* --- СТРАНИЦА СТАТЬИ --- */}
+            {view === 'article' && activeArticle && (
+              <div className="max-w-4xl mx-auto space-y-6">
+                <button onClick={() => setView('home')} className="inline-flex items-center gap-2 text-sm font-semibold text-brand dark:text-blue-400 hover:underline">
+                  <Icon name="arrowLeft" className="w-4 h-4" /> {t.back}
+                </button>
+                <article className="bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 shadow-sm">
+                  <div className="p-6 sm:p-8 space-y-4">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="bg-accent text-white font-bold px-2.5 py-1 rounded uppercase">{catLabel(activeArticle.category)}</span>
+                      <span className="bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded">{regLabel(activeArticle.region)}</span>
+                      <span className="text-slate-500 ml-auto flex items-center gap-1"><Icon name="clock" className="w-3.5 h-3.5" /> {activeArticle.date} {activeArticle.time}</span>
+                    </div>
+                    <h1 className="font-serif text-2xl sm:text-4xl font-bold leading-tight">{activeArticle.title[lang]}</h1>
+                  </div>
+                  <img src={activeArticle.image} alt="" className="w-full max-h-[480px] object-cover" />
+                  <div className="p-6 sm:p-8 space-y-6">
+                    {/* Блок ИИ-пересказа */}
+                    <div className="bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 rounded-xl p-4">
+                      <div className="flex items-center gap-2 text-xs font-bold text-brand dark:text-blue-300 uppercase mb-2">
+                        <Icon name="sparkle" className="w-4 h-4" /> {t.aiSummary}
+                      </div>
+                      <p className="text-sm whitespace-pre-line text-slate-700 dark:text-slate-200">{activeArticle.aiSummary[lang]}</p>
+                    </div>
+
+                    <div className="text-base sm:text-lg leading-relaxed whitespace-pre-line text-slate-800 dark:text-slate-200">
+                      {activeArticle.body[lang]}
+                    </div>
+
+                    {/* Источник и Поделиться */}
+                    <div className="pt-6 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 text-sm">
+                      <div>
+                        <span className="text-slate-500">{t.source}: </span>
+                        <span className="font-semibold">{activeArticle.source}</span>
+                        {activeArticle.sourceUrl !== '#' && (
+                          <a href={activeArticle.sourceUrl} target="_blank" rel="noreferrer" className="ml-2 text-brand dark:text-blue-400 underline">{t.originalLink}</a>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <a href={`https://wa.me/?text=${encodeURIComponent(activeArticle.title[lang])}`} target="_blank" rel="noreferrer" className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">WhatsApp</a>
+                        <a href={`https://t.me/share/url?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent(activeArticle.title[lang])}`} target="_blank" rel="noreferrer" className="px-3 py-1.5 rounded-lg bg-sky-500 text-white text-xs font-semibold">Telegram</a>
+                        <button onClick={(e) => toggleSave(e, activeArticle.id)} className={`px-3 py-1.5 rounded-lg border text-xs font-semibold flex items-center gap-1 ${savedIds.includes(activeArticle.id) ? 'bg-accent text-white border-accent' : 'border-slate-300 dark:border-slate-700'}`}>
+                          <Icon name="bookmark" className="w-3.5 h-3.5" /> {t.favorites}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              </div>
+            )}
+
+            {/* --- ИЗБРАННОЕ --- */}
+            {view === 'favorites' && (
+              <div className="space-y-6">
+                <h2 className="text-2xl font-bold">{t.favorites}</h2>
+                {savedIds.length === 0 ? (
+                  <div className="bg-white dark:bg-slate-900 rounded-xl p-12 text-center text-slate-500 border border-slate-200 dark:border-slate-800">{t.savedEmpty}</div>
+                ) : (
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    {articles.filter(a => savedIds.includes(a.id)).map(a => (
+                      <article key={a.id} onClick={() => openArticle(a.id)} className="cursor-pointer bg-white dark:bg-slate-900 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800">
+                        <img src={a.image} alt="" className="w-full h-44 object-cover" />
+                        <div className="p-4">
+                          <h3 className="font-bold text-sm mb-2">{a.title[lang]}</h3>
+                          <button onClick={(e) => toggleSave(e, a.id)} className="text-xs text-accent font-semibold">Удалить</button>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* --- АДМИНИСТРАТИВНАЯ ПАНЕЛЬ --- */}
+            {view === 'admin' && (
+              <div className="space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <h2 className="text-2xl font-bold flex items-center gap-2">
+                    <Icon name="shield" className="w-6 h-6 text-accent" /> {t.adminTitle}
+                  </h2>
+                  <button onClick={() => setView('home')} className="text-sm text-brand dark:text-blue-400 hover:underline">{t.back}</button>
+                </div>
+
+                {/* Вкладки админки */}
+                <div className="flex flex-wrap gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+                  {[
+                    ['dashboard', t.tabDashboard],
+                    ['articles', t.tabArticles],
+                    ['sources', t.tabSources],
+                    ['ai', t.tabAI]
+                  ].map(([id, label]) => (
+                    <button key={id} onClick={() => setAdminTab(id)} className={`px-4 py-2 rounded-lg text-sm font-semibold ${adminTab === id ? 'bg-navy text-white dark:bg-brand' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800'}`}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                {adminTab === 'dashboard' && (
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800">
+                      <div className="text-xs text-slate-500">{t.totalArticles}</div>
+                      <div className="text-3xl font-black mt-1">{articles.length}</div>
+                    </div>
+                    <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800">
+                      <div className="text-xs text-slate-500">{t.totalViews}</div>
+                      <div className="text-3xl font-black mt-1">{articles.reduce((s, a) => s + a.views, 0).toLocaleString()}</div>
+                    </div>
+                    <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800">
+                      <div className="text-xs text-slate-500">{t.activeSources}</div>
+                      <div className="text-3xl font-black mt-1 text-emerald-600">{sources.filter(s => s.status === 'active').length}</div>
+                    </div>
+                    <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800">
+                      <div className="text-xs text-slate-500">{t.aiPending}</div>
+                      <div className="text-3xl font-black mt-1 text-amber-500">{aiQueue.filter(q => q.status === 'pending').length}</div>
+                    </div>
+                  </div>
+                )}
+
+                {adminTab === 'articles' && (
+                  <div className="space-y-4">
+                    <button onClick={() => setShowForm(!showForm)} className="inline-flex items-center gap-2 bg-accent text-white px-4 py-2 rounded-lg text-sm font-semibold">
+                      <Icon name="plus" className="w-4 h-4" /> {t.addArticle}
+                    </button>
+
+                    {showForm && (
+                      <form onSubmit={handleAddArticle} className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 grid sm:grid-cols-2 gap-4">
+                        <input required placeholder={t.titleRu} value={newArticle.titleRu} onChange={e => setNewArticle({...newArticle, titleRu: e.target.value})} className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-sm" />
+                        <input placeholder={t.titleKg} value={newArticle.titleKg} onChange={e => setNewArticle({...newArticle, titleKg: e.target.value})} className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-sm" />
+                        <select value={newArticle.category} onChange={e => setNewArticle({...newArticle, category: e.target.value})} className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-sm">
+                          {CATEGORIES.filter(c => c.id !== 'all').map(c => <option key={c.id} value={c.id}>{c[lang]}</option>)}
+                        </select>
+                        <select value={newArticle.region} onChange={e => setNewArticle({...newArticle, region: e.target.value})} className="px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-sm">
+                          {REGIONS.map(r => <option key={r.id} value={r.id}>{r[lang]}</option>)}
+                        </select>
+                        <textarea rows="3" required placeholder={t.bodyRu} value={newArticle.bodyRu} onChange={e => setNewArticle({...newArticle, bodyRu: e.target.value})} className="sm:col-span-2 px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-sm"></textarea>
+                        <div className="sm:col-span-2 flex gap-2">
+                          <button type="submit" className="px-4 py-2 bg-brand text-white rounded-lg text-sm font-semibold">{t.save}</button>
+                          <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 bg-slate-200 dark:bg-slate-800 rounded-lg text-sm">{t.cancel}</button>
+                        </div>
+                      </form>
+                    )}
+
+                    <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
+                      <table className="w-full text-sm text-left">
+                        <thead className="bg-slate-50 dark:bg-slate-800 text-xs uppercase text-slate-500">
+                          <tr><th className="p-3">Заголовок</th><th className="p-3">Категория</th><th className="p-3">Просмотры</th><th className="p-3 text-right">Действия</th></tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                          {articles.map(a => (
+                            <tr key={a.id}>
+                              <td className="p-3 font-medium max-w-xs truncate">{a.title[lang]}</td>
+                              <td className="p-3">{catLabel(a.category)}</td>
+                              <td className="p-3">{a.views.toLocaleString()}</td>
+                              <td className="p-3 text-right space-x-2">
+                                <button onClick={() => setArticles(prev => prev.map(x => x.id === a.id ? {...x, pinned: !x.pinned} : x))} className={`p-1.5 rounded ${a.pinned ? 'text-accent bg-red-50' : 'text-slate-400'}`} title={t.pinned}>
+                                  <Icon name="pin" className="w-4 h-4" />
+                                </button>
+                                <button onClick={() => setArticles(prev => prev.filter(x => x.id !== a.id))} className="p-1.5 text-slate-400 hover:text-accent">
+                                  <Icon name="trash" className="w-4 h-4" />
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {adminTab === 'sources' && (
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    {sources.map(s => (
+                      <div key={s.id} className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+                        <div>
+                          <div className="font-bold text-sm flex items-center gap-2"><Icon name="rss" className="w-4 h-4 text-accent" /> {s.name}</div>
+                          <div className="text-xs text-slate-500">{s.url}</div>
+                          <div className="text-[11px] mt-1">{s.lastSync}</div>
+                        </div>
+                        <button
+                          onClick={() => setSources(prev => prev.map(x => x.id === s.id ? {...x, status: x.status === 'active' ? 'paused' : 'active', lastSync: 'Только что'} : x))}
+                          className={`px-3 py-1 rounded-full text-xs font-bold ${s.status === 'active' ? 'bg-emerald-100 text-emerald-700' : s.status === 'error' ? 'bg-red-100 text-red-700' : 'bg-slate-200 text-slate-600'}`}
+                        >
+                          {s.status.toUpperCase()}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {adminTab === 'ai' && (
+                  <div className="space-y-3">
+                    {aiQueue.map(item => (
+                      <div key={item.id} className="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
+                        <div className="space-y-1 flex-1">
+                          <div className="text-sm font-semibold">RU: {item.ru}</div>
+                          <div className="text-sm text-slate-600 dark:text-slate-400">KG: {item.kg}</div>
+                        </div>
+                        <button
+                          onClick={() => setAiQueue(prev => prev.map(x => x.id === item.id ? {...x, status: 'approved'} : x))}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 ${item.status === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-brand text-white'}`}
+                        >
+                          <Icon name="check" className="w-3.5 h-3.5" /> {item.status === 'approved' ? t.published : t.approve}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </main>
+
+          {/* Подвал */}
+          <footer className="bg-navy text-slate-300 mt-12">
+            <div className="max-w-7xl mx-auto px-4 py-10 grid sm:grid-cols-3 gap-8 text-sm">
+              <div>
+                <div className="text-2xl font-black text-white mb-2">KG<span className="text-accent ml-1">TODAY</span></div>
+                <p className="text-slate-400">{t.footerAbout}</p>
+              </div>
+              <div>
+                <div className="font-bold text-white mb-3">{t.regions}</div>
+                <div className="grid grid-cols-2 gap-1 text-xs text-slate-400">
+                  {REGIONS.map(r => (
+                    <button key={r.id} onClick={() => { setActiveRegion(r.id); setView('home'); window.scrollTo(0,0); }} className="text-left hover:text-white">{r[lang]}</button>
+                  ))}
+                </div>
+              </div>
+              <div className="text-xs text-slate-400 space-y-2 sm:text-right">
+                <div>redaction@kgtoday.kg</div>
+                <div>Бишкек, Кыргызстан</div>
+                <div className="pt-4">{t.rights}</div>
+              </div>
+            </div>
+          </footer>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
