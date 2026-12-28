@@ -45,24 +45,31 @@
 
     .container {
       width: 100%;
-      max-width: 600px;
+      max-width: 1160px;
       margin: 0 auto;
       flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 16px;
+    }
+
+    /* Шапка и поиск */
+    .top-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
     }
 
     header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
       flex-wrap: wrap;
     }
 
     .brand {
-      font-size: 20px;
+      font-size: 22px;
       font-weight: 700;
     }
 
@@ -85,7 +92,7 @@
       background: var(--card);
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 10px 12px;
+      padding: 10px 14px;
     }
 
     .loc-btn {
@@ -94,7 +101,7 @@
       gap: 6px;
       background: var(--accent);
       color: #0f172a;
-      padding: 10px 14px;
+      padding: 10px 16px;
     }
 
     .loc-btn:hover { background: var(--accent-hover); }
@@ -105,7 +112,7 @@
       background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 9px 12px;
+      padding: 10px 14px;
       font-weight: 600;
     }
 
@@ -159,6 +166,7 @@
     .search-item:hover { background: rgba(56, 189, 248, 0.16); }
     .search-item small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
 
+    /* Карточки */
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -169,45 +177,53 @@
 
     .empty-state {
       text-align: center;
-      padding: 36px 20px;
+      padding: 56px 24px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
     }
 
-    .empty-icon { font-size: 46px; line-height: 1; }
-    .empty-title { font-size: 18px; font-weight: 700; }
-    .empty-text { color: var(--muted); font-size: 14px; line-height: 1.5; max-width: 380px; }
+    .empty-icon { font-size: 52px; line-height: 1; }
+    .empty-title { font-size: 20px; font-weight: 700; }
+    .empty-text { color: var(--muted); font-size: 15px; line-height: 1.5; max-width: 440px; }
     .error-msg { color: var(--danger); font-size: 14px; text-align: center; margin-top: 4px; }
 
-    .current-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
+    /* Сетка: на мобильном 1 колонка, на ПК 2 колонки */
+    .dashboard {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      align-items: start;
     }
 
-    .place-name { font-size: 21px; font-weight: 700; }
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .place-name { font-size: 22px; font-weight: 700; }
     .place-sub { color: var(--muted); font-size: 13px; margin-top: 3px; }
 
     .temp-main {
       display: flex;
       align-items: center;
-      gap: 12px;
-      margin-top: 14px;
+      gap: 14px;
+      margin-top: 16px;
     }
 
-    .temp-icon { font-size: 48px; line-height: 1; }
-    .temp-value { font-size: 48px; font-weight: 700; line-height: 1; }
-    .temp-desc { color: var(--muted); font-size: 14px; margin-top: 4px; }
+    .temp-icon { font-size: 54px; line-height: 1; }
+    .temp-value { font-size: 52px; font-weight: 700; line-height: 1; }
+    .temp-desc { color: var(--muted); font-size: 15px; margin-top: 4px; }
 
     .tip-box {
       margin-top: 14px;
       background: rgba(56, 189, 248, 0.16);
       border: 1px solid rgba(56, 189, 248, 0.35);
       border-radius: 12px;
-      padding: 10px 12px;
+      padding: 11px 13px;
       font-size: 13px;
       line-height: 1.45;
     }
@@ -216,13 +232,13 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
-      margin-top: 14px;
+      margin-top: 16px;
     }
 
     .metric {
       background: var(--card-2);
       border-radius: 12px;
-      padding: 10px 8px;
+      padding: 11px 8px;
       text-align: center;
     }
 
@@ -251,7 +267,7 @@
       color: var(--muted);
       border: none;
       border-radius: 10px;
-      padding: 10px 8px;
+      padding: 11px 10px;
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
@@ -265,19 +281,23 @@
     .chart-wrap {
       width: 100%;
       overflow-x: auto;
-      padding-bottom: 6px;
-      margin-bottom: 12px;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
       border-bottom: 1px solid var(--border);
     }
 
     .chart-title {
-      font-size: 12px;
+      font-size: 13px;
       color: var(--muted);
-      margin-bottom: 8px;
+      margin-bottom: 10px;
       font-weight: 600;
     }
 
-    .list { display: flex; flex-direction: column; gap: 8px; }
+    .list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
 
     .row {
       display: flex;
@@ -309,7 +329,7 @@
 
     .temp-bar-track {
       position: relative;
-      width: 68px;
+      width: 72px;
       height: 6px;
       border-radius: 99px;
       background: rgba(148, 163, 184, 0.25);
@@ -337,8 +357,56 @@
     footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
     footer a:hover { text-decoration: underline; }
 
+    /* ПК / Ноутбук версия (широкий экран) */
+    @media (min-width: 920px) {
+      body { padding: 24px 32px; }
+
+      .top-bar {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+      }
+
+      header {
+        flex: 1;
+        justify-content: flex-start;
+        gap: 20px;
+      }
+
+      .search-wrap {
+        width: 380px;
+        flex-shrink: 0;
+      }
+
+      .dashboard {
+        grid-template-columns: 380px 1fr;
+        gap: 20px;
+      }
+
+      .left-col {
+        position: sticky;
+        top: 24px;
+      }
+
+      .card { padding: 22px; }
+
+      .hourly-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .days16-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .temp-bar-track {
+        width: 96px;
+      }
+    }
+
+    /* Узкие смартфоны */
     @media (max-width: 440px) {
-      .temp-value { font-size: 40px; }
+      .temp-value { font-size: 42px; }
       .temp-bar-track { width: 46px; }
       .metrics, .sun-row { gap: 6px; }
     }
@@ -346,112 +414,114 @@
 </head>
 <body>
   <div class="container">
-    <header>
-      <div class="brand">🌤 Погода</div>
-      <div class="header-actions">
-        <button id="unitBtn" class="unit-btn" type="button">°C</button>
-        <button id="locBtn" class="loc-btn" type="button">
-          <span>📍</span>
-          <span id="locBtnText">Местоположение</span>
-        </button>
-      </div>
-    </header>
+    <div class="top-bar">
+      <header>
+        <div class="brand">🌤 Погода</div>
+        <div class="header-actions">
+          <button id="unitBtn" class="unit-btn" type="button">°C</button>
+          <button id="locBtn" class="loc-btn" type="button">
+            <span>📍</span>
+            <span id="locBtnText">Местоположение</span>
+          </button>
+        </div>
+      </header>
 
-    <div class="search-wrap">
-      <input id="searchInput" class="search-input" type="text" placeholder="Поиск города или села вручную..." autocomplete="off" />
-      <button id="searchBtn" class="secondary-btn" type="button">Найти</button>
-      <div id="searchResults" class="search-results hidden"></div>
+      <div class="search-wrap">
+        <input id="searchInput" class="search-input" type="text" placeholder="Поиск города или села вручную..." autocomplete="off" />
+        <button id="searchBtn" class="secondary-btn" type="button">Найти</button>
+        <div id="searchResults" class="search-results hidden"></div>
+      </div>
     </div>
 
     <div id="emptyState" class="card empty-state">
       <div class="empty-icon">📍</div>
       <div class="empty-title">Узнайте погоду рядом с вами</div>
       <div class="empty-text">
-        Нажмите <b>«Местоположение»</b> или введите населённый пункт в строку поиска выше, чтобы увидеть прогноз на день, неделю и 16 дней.
+        Нажмите <b>«Местоположение»</b> или введите населённый пункт в строку поиска выше, чтобы открыть прогноз на день, неделю и 16 дней.
       </div>
       <button id="lastPlaceBtn" class="secondary-btn hidden" type="button">Загрузить последнее место</button>
       <div id="errorMsg" class="error-msg hidden"></div>
     </div>
 
-    <div id="weatherApp" class="hidden" style="display: flex; flex-direction: column; gap: 14px;">
-      <section class="card">
-        <div class="current-top">
-          <div>
-            <div id="placeName" class="place-name">—</div>
-            <div id="placeSub" class="place-sub">—</div>
+    <div id="weatherApp" class="dashboard hidden">
+      <aside class="left-col">
+        <section class="card">
+          <div class="place-name" id="placeName">—</div>
+          <div class="place-sub" id="placeSub">—</div>
+
+          <div class="temp-main">
+            <div id="curIcon" class="temp-icon">🌤</div>
+            <div>
+              <div id="curTemp" class="temp-value">--°</div>
+              <div id="curDesc" class="temp-desc">—</div>
+            </div>
           </div>
+
+          <div id="tipBox" class="tip-box hidden"></div>
+
+          <div class="metrics">
+            <div class="metric">
+              <div class="metric-label">Ощущается</div>
+              <div id="curFeels" class="metric-value">--°</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Ветер</div>
+              <div id="curWind" class="metric-value">--</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Влажность</div>
+              <div id="curHum" class="metric-value">--%</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Давление</div>
+              <div id="curPress" class="metric-value">--</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">УФ-индекс</div>
+              <div id="curUv" class="metric-value">--</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Осадки (сег.)</div>
+              <div id="curPrecip" class="metric-value">-- мм</div>
+            </div>
+          </div>
+
+          <div class="sun-row">
+            <div class="metric">
+              <div class="metric-label">🌅 Восход</div>
+              <div id="sunRise" class="metric-value">--:--</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">🌇 Закат</div>
+              <div id="sunSet" class="metric-value">--:--</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Световой день</div>
+              <div id="dayLen" class="metric-value">--</div>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <main class="right-col">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="day" type="button">День</button>
+          <button class="tab-btn" data-tab="week" type="button">Неделя</button>
+          <button class="tab-btn" data-tab="days16" type="button">16 дней</button>
         </div>
 
-        <div class="temp-main">
-          <div id="curIcon" class="temp-icon">🌤</div>
-          <div>
-            <div id="curTemp" class="temp-value">--°</div>
-            <div id="curDesc" class="temp-desc">—</div>
+        <section class="card">
+          <div id="tabDay">
+            <div class="chart-wrap">
+              <div class="chart-title">График температуры на 24 часа</div>
+              <div id="hourlyChart"></div>
+            </div>
+            <div id="hourlyList" class="list hourly-grid"></div>
           </div>
-        </div>
-
-        <div id="tipBox" class="tip-box hidden"></div>
-
-        <div class="metrics">
-          <div class="metric">
-            <div class="metric-label">Ощущается</div>
-            <div id="curFeels" class="metric-value">--°</div>
-          </div>
-          <div class="metric">
-            <div class="metric-label">Ветер</div>
-            <div id="curWind" class="metric-value">--</div>
-          </div>
-          <div class="metric">
-            <div class="metric-label">Влажность</div>
-            <div id="curHum" class="metric-value">--%</div>
-          </div>
-          <div class="metric">
-            <div class="metric-label">Давление</div>
-            <div id="curPress" class="metric-value">--</div>
-          </div>
-          <div class="metric">
-            <div class="metric-label">УФ-индекс</div>
-            <div id="curUv" class="metric-value">--</div>
-          </div>
-          <div class="metric">
-            <div class="metric-label">Осадки (сег.)</div>
-            <div id="curPrecip" class="metric-value">-- мм</div>
-          </div>
-        </div>
-
-        <div class="sun-row">
-          <div class="metric">
-            <div class="metric-label">🌅 Восход</div>
-            <div id="sunRise" class="metric-value">--:--</div>
-          </div>
-          <div class="metric">
-            <div class="metric-label">🌇 Закат</div>
-            <div id="sunSet" class="metric-value">--:--</div>
-          </div>
-          <div class="metric">
-            <div class="metric-label">Световой день</div>
-            <div id="dayLen" class="metric-value">--</div>
-          </div>
-        </div>
-      </section>
-
-      <div class="tabs">
-        <button class="tab-btn active" data-tab="day" type="button">День</button>
-        <button class="tab-btn" data-tab="week" type="button">Неделя</button>
-        <button class="tab-btn" data-tab="days16" type="button">16 дней</button>
-      </div>
-
-      <section class="card">
-        <div id="tabDay">
-          <div class="chart-wrap">
-            <div class="chart-title">График температуры на 24 часа</div>
-            <div id="hourlyChart"></div>
-          </div>
-          <div id="hourlyList" class="list"></div>
-        </div>
-        <div id="tabWeek" class="list hidden"></div>
-        <div id="tabDays16" class="list hidden"></div>
-      </section>
+          <div id="tabWeek" class="list hidden"></div>
+          <div id="tabDays16" class="list days16-grid hidden"></div>
+        </section>
+      </main>
     </div>
   </div>
 
@@ -651,11 +721,11 @@
         hourlyChartEl.innerHTML = "";
         return;
       }
-      const w = Math.max(520, temps.length * 28);
-      const h = 110;
-      const padX = 16;
-      const padTop = 22;
-      const padBot = 24;
+      const w = 680;
+      const h = 130;
+      const padX = 20;
+      const padTop = 24;
+      const padBot = 26;
       const minT = Math.min(...temps);
       const maxT = Math.max(...temps);
       const span = Math.max(1, maxT - minT);
@@ -672,13 +742,13 @@
       let labels = "";
       pts.forEach((p, i) => {
         if (i % 3 === 0 || i === pts.length - 1) {
-          labels += `<text x="${p.x.toFixed(1)}" y="${(p.y - 7).toFixed(1)}" fill="#f8fafc" font-size="11" font-weight="600" text-anchor="middle">${fmtTemp(p.t)}</text>`;
+          labels += `<text x="${p.x.toFixed(1)}" y="${(p.y - 8).toFixed(1)}" fill="#f8fafc" font-size="11" font-weight="600" text-anchor="middle">${fmtTemp(p.t)}</text>`;
           labels += `<text x="${p.x.toFixed(1)}" y="${h - 6}" fill="#cbd5e1" font-size="10" text-anchor="middle">${p.label}</text>`;
         }
       });
 
       hourlyChartEl.innerHTML = `
-        <svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" style="display:block;">
+        <svg viewBox="0 0 ${w} ${h}" style="width:100%; min-width:520px; height:auto; display:block;">
           <defs>
             <linearGradient id="tempGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45"/>
