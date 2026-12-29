@@ -1,0 +1,1229 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070b16">
+<title>Neon Snake Ultimate</title>
+<style>
+:root {
+  --bg:#070b16;
+  --panel:#101a2b;
+  --cyan:#42f5e9;
+  --pink:#ff3d9a;
+  --gold:#ffd45c;
+  --muted:#8ba0b8;
+}
+* { box-sizing:border-box }
+body {
+  margin:0;
+  min-height:100vh;
+  padding:16px;
+  background:radial-gradient(ellipse at top,#13213b,var(--bg) 60%);
+  color:#eafaff;
+  font-family:Arial,sans-serif;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+button,select { font:inherit }
+button {
+  border:1px solid #31506c;
+  background:#14243a;
+  color:white;
+  border-radius:12px;
+  padding:11px 16px;
+  font-weight:bold;
+  cursor:pointer;
+}
+button:hover {
+  border-color:var(--cyan);
+  box-shadow:0 0 15px #42f5e955;
+}
+.primary {
+  background:linear-gradient(120deg,#087f89,#174a83);
+}
+.app {
+  width:min(1100px,100%);
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 260px;
+  gap:16px;
+}
+.brand {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin-bottom:12px;
+}
+.brand h1 { font-size:26px }
+.brand span { color:var(--cyan) }
+.logo {
+  width:42px;
+  height:42px;
+  border-radius:12px;
+  background:#087f89;
+  display:grid;
+  place-items:center;
+  font-size:23px;
+}
+.hud {
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:8px;
+  margin-bottom:10px;
+}
+.stat {
+  background:#101a2b;
+  border:1px solid #20334c;
+  border-radius:12px;
+  padding:9px;
+}
+.stat small {
+  display:block;
+  color:var(--muted);
+  font-size:10px;
+  text-transform:uppercase;
+}
+.stat strong { font-size:20px }
+.energy {
+  height:5px;
+  background:#25364b;
+  border-radius:5px;
+  margin-top:5px;
+  overflow:hidden;
+}
+.energy i {
+  display:block;
+  height:100%;
+  background:linear-gradient(90deg,#42f5e9,#8bff8a);
+}
+.game-wrap {
+  position:relative;
+  overflow:hidden;
+  border:1px solid #24425b;
+  border-radius:18px;
+  background:#070d19;
+  box-shadow:0 0 30px #42f5e922;
+}
+canvas {
+  display:block;
+  width:100%;
+  aspect-ratio:1;
+  touch-action:none;
+}
+.side {
+  background:var(--panel);
+  border:1px solid #20364e;
+  border-radius:17px;
+  padding:16px;
+}
+.side h2 {
+  font-size:14px;
+  color:#a9c5dc;
+  text-transform:uppercase;
+}
+.side p {
+  font-size:13px;
+  color:#a7b9cb;
+  line-height:1.6;
+}
+.actions { display:flex; gap:8px; flex-wrap:wrap }
+.actions button { flex:1 }
+.controls {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:6px;
+  margin:12px 0;
+}
+.controls button { padding:12px 0 }
+.controls button:nth-child(1) { grid-column:2 }
+.controls button:nth-child(2) { grid-column:1;grid-row:2 }
+.controls button:nth-child(3) { grid-column:2;grid-row:2 }
+.controls button:nth-child(4) { grid-column:3;grid-row:2 }
+.overlay {
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:18px;
+  background:#050a14df;
+  backdrop-filter:blur(7px);
+  z-index:3;
+}
+.overlay.hidden { display:none }
+.modal {
+  width:min(430px,100%);
+  text-align:center;
+  padding:22px;
+  border:1px solid #31516d;
+  border-radius:18px;
+  background:#122139;
+}
+.modal h2 { font-size:30px }
+.modal p {
+  color:#a9bbcf;
+  font-size:14px;
+  line-height:1.5;
+}
+.modal select {
+  width:100%;
+  padding:12px;
+  margin:12px 0;
+  background:#091321;
+  color:white;
+  border:1px solid #36536e;
+  border-radius:10px;
+}
+.records {
+  margin-top:15px;
+  text-align:left;
+  background:#0a1422;
+  border:1px solid #1f354d;
+  border-radius:11px;
+  padding:10px;
+}
+.records h3 {
+  font-size:11px;
+  color:#8da8bf;
+}
+.record {
+  display:flex;
+  justify-content:space-between;
+  padding:5px;
+  font-size:13px;
+}
+.record b { color:var(--gold) }
+.footer {
+  display:flex;
+  justify-content:space-between;
+  margin-top:10px;
+  color:#7890a7;
+  font-size:11px;
+}
+@media(max-width:820px) {
+  .app { grid-template-columns:1fr;max-width:650px }
+  .side { display:grid;grid-template-columns:1fr 1fr;gap:10px }
+}
+@media(max-width:480px) {
+  body { padding:8px }
+  .hud { gap:5px }
+  .stat { padding:7px }
+  .stat strong { font-size:16px }
+  .modal { padding:14px }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+<main>
+
+<header class="brand">
+  <div class="logo">蛇</div>
+  <h1>NEON SNAKE <span>ULTIMATE</span></h1>
+</header>
+
+<div class="hud">
+  <div class="stat">
+    <small>Счёт</small>
+    <strong id="score">0</strong>
+  </div>
+  <div class="stat">
+    <small>Рекорд</small>
+    <strong id="best">0</strong>
+  </div>
+  <div class="stat">
+    <small>Уровень</small>
+    <strong id="level">1 / 5</strong>
+  </div>
+  <div class="stat">
+    <small>Длина · энергия</small>
+    <strong id="length">4</strong>
+    <div class="energy"><i id="energy"></i></div>
+  </div>
+</div>
+
+<div class="game-wrap">
+<canvas id="board" width="720" height="720"></canvas>
+
+<div class="overlay" id="overlay">
+<div class="modal">
+  <div style="color:#42f5e9;letter-spacing:2px">
+    ARCADE · NEON EDITION
+  </div>
+
+  <h2 id="modalTitle">
+    NEON SNAKE<br>
+    <span style="color:#42f5e9">ULTIMATE</span>
+  </h2>
+
+  <p id="modalText">
+    Собирай энергию, проходи порталы
+    и избегай ловушек!
+  </p>
+
+  <div id="startOptions">
+    <label>СЛОЖНОСТЬ</label>
+    <select id="difficulty">
+      <option value="easy">Легко</option>
+      <option value="normal" selected>Норма</option>
+      <option value="hard">Хард</option>
+      <option value="hell">Ад</option>
+    </select>
+
+    <label style="display:block;margin:8px">
+      <input type="checkbox" id="infinite">
+      Бесконечность
+    </label>
+  </div>
+
+  <div class="actions">
+    <button class="primary" id="mainBtn">Играть</button>
+    <button id="muteBtn">Звук: Вкл.</button>
+  </div>
+
+  <div class="records">
+    <h3>ТОП-5 РЕЗУЛЬТАТОВ</h3>
+    <div id="records"></div>
+  </div>
+</div>
+</div>
+</div>
+
+<div class="footer">
+  <span id="status">ГОТОВ К ЗАПУСКУ</span>
+  <span>Neon Snake Ultimate</span>
+</div>
+</main>
+
+<aside class="side">
+<section>
+<h2>Управление</h2>
+
+<div class="controls">
+  <button data-dir="up">▲</button>
+  <button data-dir="left">◀</button>
+  <button data-dir="down">▼</button>
+  <button data-dir="right">▶</button>
+</div>
+
+<div class="actions">
+  <button id="pauseBtn">Ⅱ Пауза</button>
+  <button id="restartBtn">↻ Заново</button>
+</div>
+</section>
+
+<section>
+<h2>Правила</h2>
+<p>
+🟢 Обычная еда: +1<br>
+🟡 Золотая: +5<br>
+🟣 Яд: −1 сегмент<br>
+🌀 Порталы<br>
+💣 Мины и враги
+</p>
+<p>
+Собирай еду быстро, чтобы увеличить
+множитель комбо. Shift ускоряет змейку.
+</p>
+</section>
+
+<section>
+<h2>Клавиши</h2>
+<p>
+↑ ↓ ← → или WASD — движение<br>
+SHIFT — ускорение<br>
+SPACE — пауза<br>
+R — перезапуск
+</p>
+</section>
+</aside>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+const $ = id => document.getElementById(id);
+const canvas = $("board");
+const ctx = canvas.getContext("2d");
+
+const SIZE = 24;
+const CELL = 30;
+const WIDTH = SIZE * CELL;
+
+const SPEED = {
+  easy:175,
+  normal:135,
+  hard:100,
+  hell:72
+};
+
+const LEVELS = [
+  {at:0,mines:1,drones:0,wall:"none"},
+  {at:5,mines:2,drones:0,wall:"cross"},
+  {at:12,mines:3,drones:1,wall:"corners"},
+  {at:20,mines:4,drones:1,wall:"maze"},
+  {at:30,mines:5,drones:2,wall:"arena"}
+];
+
+const DIR = {
+  up:{x:0,y:-1},
+  down:{x:0,y:1},
+  left:{x:-1,y:0},
+  right:{x:1,y:0}
+};
+
+const OPP = {
+  up:"down",
+  down:"up",
+  left:"right",
+  right:"left"
+};
+
+const same = (a,b) => a.x===b.x && a.y===b.y;
+const random = n => Math.floor(Math.random()*n);
+
+class AudioManager {
+  constructor() {
+    this.enabled=true;
+    this.audio=null;
+  }
+
+  play(freq,duration=.1,type="sine") {
+    if(!this.enabled) return;
+
+    try {
+      this.audio ||= new AudioContext();
+
+      if(this.audio.state==="suspended")
+        this.audio.resume();
+
+      const osc=this.audio.createOscillator();
+      const gain=this.audio.createGain();
+
+      osc.type=type;
+      osc.frequency.value=freq;
+
+      gain.gain.setValueAtTime(.04,this.audio.currentTime);
+      gain.gain.exponentialRampToValueAtTime(
+        .001,
+        this.audio.currentTime+duration
+      );
+
+      osc.connect(gain);
+      gain.connect(this.audio.destination);
+
+      osc.start();
+      osc.stop(this.audio.currentTime+duration);
+    } catch(e) {}
+  }
+
+  eat() { this.play(700); }
+  bonus() { this.play(1000,.2,"triangle"); }
+  die() { this.play(130,.4,"sawtooth"); }
+  click() { this.play(420,.05,"square"); }
+}
+
+class Snake {
+  constructor() {
+    this.body=[
+      {x:12,y:12},
+      {x:11,y:12},
+      {x:10,y:12},
+      {x:9,y:12}
+    ];
+
+    this.direction="right";
+    this.next="right";
+    this.grow=0;
+  }
+
+  turn(direction) {
+    if(direction!==OPP[this.direction])
+      this.next=direction;
+  }
+
+  move() {
+    this.direction=this.next;
+
+    const head=this.body[0];
+    const d=DIR[this.direction];
+
+    const next={
+      x:head.x+d.x,
+      y:head.y+d.y
+    };
+
+    this.body.unshift(next);
+
+    if(this.grow>0)
+      this.grow--;
+    else
+      this.body.pop();
+
+    return next;
+  }
+}
+
+class Renderer {
+  constructor() {
+    this.particles=[];
+    this.flash=0;
+    this.shake=0;
+  }
+
+  burst(p,color,count=15) {
+    for(let i=0;i<count;i++) {
+      const angle=Math.random()*Math.PI*2;
+      const speed=1+Math.random()*4;
+
+      this.particles.push({
+        x:(p.x+.5)*CELL,
+        y:(p.y+.5)*CELL,
+        vx:Math.cos(angle)*speed,
+        vy:Math.sin(angle)*speed,
+        life:1,
+        color
+      });
+    }
+  }
+
+  draw(game) {
+    ctx.save();
+
+    if(this.shake>0) {
+      ctx.translate(
+        (Math.random()-.5)*this.shake,
+        (Math.random()-.5)*this.shake
+      );
+      this.shake*=.88;
+    }
+
+    ctx.clearRect(0,0,WIDTH,WIDTH);
+
+    ctx.fillStyle="#081321";
+    ctx.fillRect(0,0,WIDTH,WIDTH);
+
+    // Сетка
+    ctx.strokeStyle="#14263a";
+    ctx.lineWidth=1;
+
+    for(let i=0;i<=SIZE;i++) {
+      ctx.beginPath();
+      ctx.moveTo(i*CELL,0);
+      ctx.lineTo(i*CELL,WIDTH);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(0,i*CELL);
+      ctx.lineTo(WIDTH,i*CELL);
+      ctx.stroke();
+    }
+
+    // Стены
+    ctx.shadowBlur=12;
+    ctx.shadowColor="#ff3d9a";
+    ctx.fillStyle="#421b3a";
+
+    for(const p of game.walls) {
+      ctx.fillRect(
+        p.x*CELL+2,
+        p.y*CELL+2,
+        CELL-4,
+        CELL-4
+      );
+    }
+
+    // Мины
+    for(const p of game.mines) {
+      ctx.fillStyle="#ff5368";
+      ctx.beginPath();
+      ctx.arc(
+        (p.x+.5)*CELL,
+        (p.y+.5)*CELL,
+        9,0,Math.PI*2
+      );
+      ctx.fill();
+    }
+
+    // Дроны
+    for(const p of game.drones) {
+      ctx.fillStyle="#ff8b38";
+      ctx.beginPath();
+      ctx.arc(
+        (p.x+.5)*CELL,
+        (p.y+.5)*CELL,
+        10,0,Math.PI*2
+      );
+      ctx.fill();
+    }
+
+    // Порталы
+    game.portals.forEach((p,i)=>{
+      ctx.strokeStyle=i===0?"#42f5e9":"#a66bff";
+      ctx.shadowColor=ctx.strokeStyle;
+      ctx.lineWidth=3;
+      ctx.beginPath();
+      ctx.arc(
+        (p.x+.5)*CELL,
+        (p.y+.5)*CELL,
+        11,0,Math.PI*2
+      );
+      ctx.stroke();
+    });
+
+    // Еда
+    this.food(game.food.normal,"#8bff8a","●");
+
+    if(game.food.gold)
+      this.food(game.food.gold,"#ffd45c","★");
+
+    if(game.food.poison)
+      this.food(game.food.poison,"#d879ff","☠");
+
+    // Змейка
+    ctx.shadowColor="#42f5e9";
+    ctx.shadowBlur=18;
+
+    game.snake.body.forEach((p,i)=>{
+      ctx.fillStyle=i===0?"#bafffa":"#32d8ce";
+
+      ctx.beginPath();
+      ctx.roundRect(
+        p.x*CELL+3,
+        p.y*CELL+3,
+        CELL-6,
+        CELL-6,
+        8
+      );
+      ctx.fill();
+    });
+
+    // Частицы
+    this.particles=this.particles.filter(p=>p.life>0);
+
+    for(const p of this.particles) {
+      ctx.globalAlpha=p.life;
+      ctx.fillStyle=p.color;
+
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,3,0,Math.PI*2);
+      ctx.fill();
+    }
+
+    ctx.globalAlpha=1;
+
+    if(this.flash>0) {
+      ctx.fillStyle=`rgba(255,212,92,${this.flash*.2})`;
+      ctx.fillRect(0,0,WIDTH,WIDTH);
+      this.flash*=.86;
+    }
+
+    ctx.restore();
+  }
+
+  food(p,color,symbol) {
+    if(!p) return;
+
+    ctx.fillStyle=color;
+    ctx.shadowColor=color;
+    ctx.shadowBlur=20;
+
+    ctx.beginPath();
+    ctx.arc(
+      (p.x+.5)*CELL,
+      (p.y+.5)*CELL,
+      11,0,Math.PI*2
+    );
+    ctx.fill();
+
+    ctx.fillStyle="#091321";
+    ctx.font="bold 12px Arial";
+    ctx.textAlign="center";
+    ctx.textBaseline="middle";
+
+    ctx.fillText(
+      symbol,
+      (p.x+.5)*CELL,
+      (p.y+.5)*CELL
+    );
+  }
+
+  update(dt) {
+    for(const p of this.particles) {
+      p.x+=p.vx*dt*.06;
+      p.y+=p.vy*dt*.06;
+      p.life-=dt/550;
+    }
+  }
+}
+
+class Game {
+  constructor() {
+    this.audio=new AudioManager();
+    this.renderer=new Renderer();
+
+    this.best=Number(localStorage.getItem("nsu_best")||0);
+
+    this.state="menu";
+    this.snake=new Snake();
+
+    this.score=0;
+    this.level=1;
+    this.energy=100;
+    this.time=0;
+
+    this.food={normal:null,gold:null,poison:null};
+    this.walls=[];
+    this.mines=[];
+    this.drones=[];
+    this.portals=[];
+
+    this.combo=1;
+    this.lastEat=0;
+
+    this.boost=false;
+    this.acc=0;
+    this.last=0;
+
+    this.updateHUD();
+    this.renderRecords();
+
+    requestAnimationFrame(t=>this.loop(t));
+  }
+
+  randomFree() {
+    let p;
+    let attempts=0;
+
+    do {
+      p={x:random(SIZE),y:random(SIZE)};
+      attempts++;
+    } while(
+      attempts<500 &&
+      (
+        this.snake.body.some(s=>same(s,p)) ||
+        this.walls.some(w=>same(w,p)) ||
+        this.mines.some(m=>same(m,p)) ||
+        this.portals.some(t=>same(t,p))
+      )
+    );
+
+    return p;
+  }
+
+  start() {
+    this.difficulty=$("difficulty").value;
+    this.infinite=$("infinite").checked;
+
+    this.reset();
+    this.state="playing";
+
+    this.hideOverlay();
+    $("status").textContent="В ИГРЕ";
+
+    this.audio.click();
+  }
+
+  reset() {
+    this.snake=new Snake();
+
+    this.score=0;
+    this.level=1;
+    this.time=0;
+    this.energy=100;
+
+    this.combo=1;
+    this.lastEat=0;
+
+    this.step=SPEED[this.difficulty];
+
+    this.buildLevel();
+    this.spawnFood();
+    this.updateHUD();
+  }
+
+  buildLevel() {
+    const spec=LEVELS[this.level-1];
+
+    this.walls=[];
+    this.mines=[];
+    this.drones=[];
+
+    const add=(x,y)=>{
+      if(x>0&&y>0&&x<23&&y<23)
+        this.walls.push({x,y});
+    };
+
+    if(spec.wall==="cross") {
+      for(let i=5;i<19;i++) {
+        if(i!==11&&i!==12) {
+          add(i,8);
+          add(i,15);
+        }
+      }
+    }
+
+    if(spec.wall==="corners") {
+      for(let i=0;i<4;i++) {
+        for(let j=0;j<4;j++) {
+          add(3+i,3+j);
+          add(17+i,3+j);
+          add(3+i,17+j);
+          add(17+i,17+j);
+        }
+      }
+    }
+
+    if(spec.wall==="maze") {
+      for(let x=4;x<20;x+=4) {
+        for(let y=3;y<21;y++) {
+          if(y%7!==0) add(x,y);
+        }
+      }
+    }
+
+    if(spec.wall==="arena") {
+      for(let i=4;i<20;i++) {
+        add(i,4);
+        add(i,19);
+
+        if(i!==11&&i!==12) {
+          add(4,i);
+          add(19,i);
+        }
+      }
+    }
+
+    this.portals=[
+      {x:2,y:2},
+      {x:21,y:21}
+    ];
+
+    for(let i=0;i<spec.mines;i++)
+      this.mines.push(this.randomFree());
+
+    for(let i=0;i<spec.drones;i++)
+      this.drones.push(this.randomFree());
+  }
+
+  spawnFood() {
+    this.food.normal=this.randomFree();
+
+    this.food.gold=Math.random()<.65
+      ?this.randomFree():null;
+
+    this.food.poison=Math.random()<.45
+      ?this.randomFree():null;
+
+    this.goldUntil=this.time+5000;
+    this.poisonUntil=this.time+6500;
+  }
+
+  eat(points,bonus=false) {
+    if(this.time-this.lastEat<2300)
+      this.combo=Math.min(5,this.combo+1);
+    else
+      this.combo=1;
+
+    this.lastEat=this.time;
+
+    this.score+=points*this.combo;
+
+    this.renderer.burst(
+      this.snake.body[0],
+      bonus?"#ffd45c":"#8bff8a",
+      bonus?24:13
+    );
+
+    if(bonus) {
+      this.renderer.flash=1;
+      this.audio.bonus();
+    } else {
+      this.audio.eat();
+    }
+
+    if(this.score>this.best) {
+      this.best=this.score;
+      localStorage.setItem("nsu_best",this.best);
+    }
+
+    this.updateHUD();
+  }
+
+  tick() {
+    if(this.state!=="playing") return;
+
+    this.time+=this.step;
+
+    if(this.boost&&this.energy>0)
+      this.energy=Math.max(0,this.energy-1.25);
+    else
+      this.energy=Math.min(100,this.energy+.34);
+
+    this.snake.move();
+
+    const head=this.snake.body[0];
+
+    if(this.infinite) {
+      head.x=(head.x+SIZE)%SIZE;
+      head.y=(head.y+SIZE)%SIZE;
+    } else if(
+      head.x<0||head.y<0||
+      head.x>=SIZE||head.y>=SIZE
+    ) {
+      this.die();
+      return;
+    }
+
+    if(
+      this.walls.some(p=>same(p,head)) ||
+      this.mines.some(p=>same(p,head)) ||
+      this.drones.some(p=>same(p,head)) ||
+      this.snake.body.slice(1).some(p=>same(p,head))
+    ) {
+      this.die();
+      return;
+    }
+
+    // Телепортация
+    const portal=this.portals.findIndex(p=>same(p,head));
+
+    if(portal!==-1) {
+      const exit=this.portals[1-portal];
+      head.x=exit.x;
+      head.y=exit.y;
+    }
+
+    let ate=false;
+
+    if(same(head,this.food.normal)) {
+      this.eat(1);
+      this.food.normal=this.randomFree();
+      ate=true;
+    }
+
+    if(
+      this.food.gold &&
+      this.time<this.goldUntil &&
+      same(head,this.food.gold)
+    ) {
+      this.eat(5,true);
+      this.food.gold=null;
+      ate=true;
+    }
+
+    if(
+      this.food.poison &&
+      this.time<this.poisonUntil &&
+      same(head,this.food.poison)
+    ) {
+      this.food.poison=null;
+
+      if(this.snake.body.length>2)
+        this.snake.body.pop();
+
+      this.step*=1.2;
+
+      this.renderer.burst(head,"#d879ff");
+      this.audio.play(230,.2,"sawtooth");
+    }
+
+    if(this.food.gold&&this.time>=this.goldUntil)
+      this.food.gold=null;
+
+    if(this.food.poison&&this.time>=this.poisonUntil)
+      this.food.poison=null;
+
+    // Движение дронов
+    for(const d of this.drones) {
+      if(Math.random()<.55) {
+        const dirs=Object.values(DIR);
+        const v=dirs[random(4)];
+
+        const nx=d.x+v.x;
+        const ny=d.y+v.y;
+
+        if(nx>0&&ny>0&&nx<23&&ny<23) {
+          if(!this.walls.some(w=>w.x===nx&&w.y===ny)) {
+            d.x=nx;
+            d.y=ny;
+          }
+        }
+      }
+    }
+
+    if(ate) {
+      this.snake.grow++;
+
+      if(
+        this.score>=LEVELS[this.level-1].at+5 &&
+        this.level<5
+      ) {
+        this.level++;
+        this.buildLevel();
+        this.renderer.flash=1;
+        this.audio.bonus();
+      }
+
+      if(this.level===5&&this.score>=35) {
+        this.win();
+      }
+    }
+
+    this.updateHUD();
+  }
+
+  die() {
+    this.state="over";
+    this.renderer.shake=13;
+
+    this.renderer.burst(
+      this.snake.body[0],
+      "#ff3d9a",
+      35
+    );
+
+    this.audio.die();
+    $("status").textContent="GAME OVER";
+
+    this.saveRecord();
+
+    this.showEnd(false);
+  }
+
+  win() {
+    this.state="win";
+    this.saveRecord();
+    this.showEnd(true);
+  }
+
+  saveRecord() {
+    let records=[];
+
+    try {
+      records=JSON.parse(
+        localStorage.getItem("nsu_scores")||"[]"
+      );
+    } catch(e) {}
+
+    records.push({
+      score:this.score,
+      level:this.level,
+      date:new Date().toLocaleDateString("ru-RU")
+    });
+
+    records.sort((a,b)=>b.score-a.score);
+
+    localStorage.setItem(
+      "nsu_scores",
+      JSON.stringify(records.slice(0,5))
+    );
+
+    this.renderRecords();
+  }
+
+  renderRecords() {
+    let records=[];
+
+    try {
+      records=JSON.parse(
+        localStorage.getItem("nsu_scores")||"[]"
+      );
+    } catch(e) {}
+
+    $("records").innerHTML=records.slice(0,5).map(
+      (r,i)=>`
+        <div class="record">
+          <span>${i+1}. ${r.date} · ур. ${r.level}</span>
+          <b>${r.score}</b>
+        </div>
+      `
+    ).join("") || "Пока нет результатов!";
+  }
+
+  updateHUD() {
+    $("score").textContent=this.score;
+    $("best").textContent=this.best;
+    $("level").textContent=this.level+" / 5";
+    $("length").textContent=this.snake.body.length;
+    $("energy").style.width=this.energy+"%";
+  }
+
+  showEnd(won) {
+    $("modalTitle").textContent=
+      won?"ПОБЕДА!":"GAME OVER";
+
+    $("modalText").innerHTML=`
+      Счёт: <b>${this.score}</b><br>
+      Уровень: ${this.level} из 5<br>
+      Длина: ${this.snake.body.length}<br>
+      Рекорд: ${this.best}
+    `;
+
+    $("startOptions").style.display="none";
+    $("mainBtn").textContent="Заново";
+    $("overlay").classList.remove("hidden");
+  }
+
+  togglePause() {
+    if(this.state==="playing") {
+      this.state="paused";
+      $("status").textContent="ПАУЗА";
+
+      $("modalTitle").textContent="ПАУЗА";
+      $("modalText").textContent="Нажми продолжить.";
+      $("startOptions").style.display="none";
+      $("mainBtn").textContent="Продолжить";
+
+      $("overlay").classList.remove("hidden");
+    }
+    else if(this.state==="paused") {
+      this.state="playing";
+      $("overlay").classList.add("hidden");
+      $("status").textContent="В ИГРЕ";
+    }
+  }
+
+  restart() {
+    if(this.state==="menu") return;
+
+    this.reset();
+    this.state="playing";
+    $("overlay").classList.add("hidden");
+    $("status").textContent="В ИГРЕ";
+  }
+
+  loop(timestamp) {
+    if(!this.last) this.last=timestamp;
+
+    const dt=Math.min(50,timestamp-this.last);
+    this.last=timestamp;
+
+    if(this.state==="playing") {
+      this.acc+=dt;
+
+      const interval=this.boost&&this.energy>0
+        ?this.step*.58
+        :this.step;
+
+      while(this.acc>=interval) {
+        this.tick();
+        this.acc-=interval;
+
+        if(this.state!=="playing") break;
+      }
+    }
+
+    this.renderer.update(dt);
+    this.renderer.draw(this);
+
+    requestAnimationFrame(t=>this.loop(t));
+  }
+
+  setDirection(d) {
+    if(this.state==="playing")
+      this.snake.turn(d);
+  }
+}
+
+const game=new Game();
+
+// Кнопки
+$("mainBtn").onclick=()=>{
+  if(game.state==="paused") {
+    game.togglePause();
+  } else {
+    game.start();
+  }
+};
+
+$("pauseBtn").onclick=()=>game.togglePause();
+$("restartBtn").onclick=()=>game.restart();
+
+$("muteBtn").onclick=()=>{
+  game.audio.enabled=!game.audio.enabled;
+
+  $("muteBtn").textContent=
+    "Звук: "+(game.audio.enabled?"Вкл.":"Выкл.");
+};
+
+// Клавиатура
+document.addEventListener("keydown",e=>{
+  const k=e.key.toLowerCase();
+
+  const directions={
+    arrowup:"up",w:"up",
+    arrowdown:"down",s:"down",
+    arrowleft:"left",a:"left",
+    arrowright:"right",d:"right"
+  };
+
+  if(directions[k]) {
+    e.preventDefault();
+    game.setDirection(directions[k]);
+  }
+
+  if(k===" ") {
+    e.preventDefault();
+    game.togglePause();
+  }
+
+  if(k==="r")
+    game.restart();
+
+  if(k==="shift")
+    game.boost=true;
+});
+
+document.addEventListener("keyup",e=>{
+  if(e.key==="Shift")
+    game.boost=false;
+});
+
+// Кнопки направления
+document.querySelectorAll("[data-dir]").forEach(button=>{
+  button.onclick=()=>{
+    game.setDirection(button.dataset.dir);
+  };
+});
+
+// Свайпы
+let touchStart=null;
+
+canvas.addEventListener("pointerdown",e=>{
+  touchStart={x:e.clientX,y:e.clientY};
+});
+
+canvas.addEventListener("pointerup",e=>{
+  if(!touchStart) return;
+
+  const dx=e.clientX-touchStart.x;
+  const dy=e.clientY-touchStart.y;
+
+  if(Math.max(Math.abs(dx),Math.abs(dy))>18) {
+    game.setDirection(
+      Math.abs(dx)>Math.abs(dy)
+        ?(dx>0?"right":"left")
+        :(dy>0?"down":"up")
+    );
+  }
+
+  touchStart=null;
+});
+
+// Автоматическая пауза при потере фокуса
+window.addEventListener("blur",()=>{
+  game.boost=false;
+
+  if(game.state==="playing")
+    game.togglePause();
+});
+
+})();
+</script>
+</body>
+</html>
