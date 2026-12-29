@@ -3,13 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Дурак Online</title>
+<title>Дурак Online (2–5 игроков)</title>
 <style>
   :root {
     --bg: #0f172a;
-    --table: #14532d;
-    --table-border: #78350f;
-    --panel: rgba(15, 23, 42, 0.85);
+    --panel: rgba(15, 23, 42, 0.88);
     --text: #f8fafc;
     --text-muted: #94a3b8;
     --accent: #eab308;
@@ -20,13 +18,11 @@
     --card-border: #cbd5e1;
     --card-red: #dc2626;
     --card-black: #0f172a;
-    --shadow: 0 10px 25px rgba(0,0,0,0.4);
+    --shadow: 0 10px 25px rgba(0,0,0,0.45);
   }
   [data-theme="light"] {
     --bg: #e2e8f0;
-    --table: #15803d;
-    --table-border: #92400e;
-    --panel: rgba(255, 255, 255, 0.9);
+    --panel: rgba(255, 255, 255, 0.92);
     --text: #0f172a;
     --text-muted: #475569;
     --shadow: 0 10px 25px rgba(0,0,0,0.15);
@@ -40,10 +36,8 @@
     overflow: hidden;
     display: flex;
     flex-direction: column;
-    transition: background 0.3s, color 0.3s;
   }
 
-  /* Buttons & Inputs */
   button {
     cursor: pointer;
     border: none;
@@ -73,11 +67,10 @@
   }
   input:focus, select:focus { border-color: var(--accent); }
 
-  /* Screens */
   .screen { display: none; width: 100%; height: 100%; flex-direction: column; }
   .screen.active { display: flex; }
+  .hidden { display: none !important; }
 
-  /* Top Controls */
   .top-bar {
     position: fixed;
     top: 10px;
@@ -112,16 +105,24 @@
     backdrop-filter: blur(12px);
     border: 1px solid rgba(148,163,184,0.2);
     border-radius: 20px;
-    padding: 28px;
+    padding: 26px;
     width: 100%;
-    max-width: 440px;
+    max-width: 460px;
     box-shadow: var(--shadow);
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 14px;
   }
-  .lobby-card h1 { text-align: center; font-size: 28px; letter-spacing: 1px; }
+  .lobby-card h1 { text-align: center; font-size: 28px; }
   .lobby-card h1 span { color: var(--accent); }
+  .lobby-copyright {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: -8px;
+  }
+  .lobby-copyright a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  .lobby-copyright a:hover { text-decoration: underline; }
   .form-group { display: flex; flex-direction: column; gap: 6px; }
   .form-group label { font-size: 13px; color: var(--text-muted); font-weight: 600; }
   .segmented { display: flex; background: var(--bg); border-radius: 10px; padding: 4px; gap: 4px; }
@@ -139,38 +140,202 @@
     font-size: 20px;
     letter-spacing: 3px;
   }
+  .waiting-list {
+    background: var(--bg);
+    border-radius: 10px;
+    padding: 10px;
+    font-size: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .waiting-player { display: flex; justify-content: space-between; align-items: center; }
   .status-text { font-size: 13px; color: var(--accent); text-align: center; min-height: 18px; }
-  .hidden { display: none !important; }
 
   /* Game Table */
   #game-screen {
-    position: relative;
     background: radial-gradient(circle at center, #166534 0%, #14532d 70%, #052e16 100%);
     padding: 8px;
+    justify-content: space-between;
   }
-  .hud {
+
+  .opponents-row {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding-right: 90px;
+    z-index: 10;
+  }
+  .opp-seat {
+    background: var(--panel);
+    border: 2px solid transparent;
+    border-radius: 14px;
+    padding: 8px 12px;
+    min-width: 140px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: border-color 0.25s, box-shadow 0.25s;
+  }
+  .opp-seat.active-turn {
+    border-color: var(--accent);
+    box-shadow: 0 0 14px rgba(234,179,8,0.55);
+  }
+  .opp-seat.finished { opacity: 0.6; border-color: var(--success); }
+  .opp-header { display: flex; align-items: center; gap: 8px; }
+  .avatar {
+    font-size: 20px;
+    background: var(--bg);
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .opp-meta { display: flex; flex-direction: column; line-height: 1.15; }
+  .player-name { font-weight: 700; font-size: 13px; }
+  .player-role { font-size: 11px; color: var(--accent); }
+  .opp-bottom { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-muted); }
+  .mini-cards { display: flex; }
+  .mini-cards .card { width: 18px; height: 26px; margin-left: -11px; border-width: 1.5px; border-radius: 3px; }
+  .mini-cards .card:first-child { margin-left: 0; }
+
+  .table-center {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    min-height: 0;
+  }
+  .deck-area {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    z-index: 5;
+  }
+  .deck-stack { position: relative; width: 84px; height: 120px; }
+  .trump-card-under { position: absolute; left: 26px; top: 0; transform: rotate(90deg); z-index: 1; }
+  .deck-back { position: absolute; left: 0; top: 0; z-index: 2; }
+  .deck-count {
+    font-size: 13px;
+    font-weight: 700;
+    background: var(--panel);
+    padding: 3px 10px;
+    border-radius: 10px;
+  }
+  .trump-indicator {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--panel);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    border: 2px solid var(--accent);
+  }
+
+  .battlefield {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 16px 110px;
+    max-width: 920px;
+    min-height: 160px;
+  }
+  .pair { position: relative; width: 92px; height: 136px; }
+  .pair .card.attack-card { position: absolute; top: 0; left: 0; z-index: 1; }
+  .pair .card.defend-card { position: absolute; top: 22px; left: 18px; z-index: 2; transform: rotate(8deg); }
+
+  .card {
+    width: 84px;
+    height: 122px;
+    background: var(--card-bg);
+    border: 2px solid var(--card-border);
+    border-radius: 10px;
+    position: relative;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.35);
+    user-select: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 6px;
+    font-weight: 800;
+    transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s;
+  }
+  .card.red { color: var(--card-red); }
+  .card.black { color: var(--card-black); }
+  .card.back {
+    background: repeating-linear-gradient(45deg, #1e3a8a, #1e3a8a 8px, #2563eb 8px, #2563eb 16px);
+    border: 3px solid #fff;
+  }
+  .card-corner { font-size: 16px; line-height: 1; display: flex; flex-direction: column; align-items: center; width: fit-content; }
+  .card-corner.bottom { align-self: flex-end; transform: rotate(180deg); }
+  .card-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 34px;
+    line-height: 1;
+  }
+  .card.trump-glow { border-color: var(--accent); box-shadow: 0 0 10px rgba(234,179,8,0.65); }
+
+  .player-hand {
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 142px;
+    overflow-x: auto;
+    overflow-y: visible;
+    padding: 20px 12px 6px;
+  }
+  .player-hand .card { margin-left: -20px; cursor: pointer; flex-shrink: 0; }
+  .player-hand .card:first-child { margin-left: 0; }
+  .player-hand .card:hover { transform: translateY(-18px) scale(1.06); z-index: 20; }
+  .player-hand .card.playable { border-color: var(--success); box-shadow: 0 0 12px rgba(34,197,94,0.75); }
+
+  .action-bar {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 6px;
+    z-index: 15;
+    flex-wrap: wrap;
+  }
+  .hud-me {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 6px 12px;
+    padding: 8px 16px;
     background: var(--panel);
     border-radius: 14px;
     margin: 0 auto;
     width: 100%;
-    max-width: 900px;
-    z-index: 10;
+    max-width: 1040px;
     border: 2px solid transparent;
-    transition: border-color 0.3s, box-shadow 0.3s;
   }
-  .hud.active-turn {
-    border-color: var(--accent);
-    box-shadow: 0 0 15px rgba(234,179,8,0.5);
-  }
-  .player-info { display: flex; align-items: center; gap: 10px; }
-  .avatar { font-size: 24px; background: var(--bg); width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-  .player-meta { display: flex; flex-direction: column; }
-  .player-name { font-weight: 700; font-size: 14px; }
-  .player-role { font-size: 12px; color: var(--accent); }
+  .hud-me.active-turn { border-color: var(--accent); box-shadow: 0 0 15px rgba(234,179,8,0.5); }
   .hud-stats { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 600; }
   .timer-badge {
     background: var(--bg);
@@ -183,165 +348,26 @@
   .timer-badge.urgent { color: var(--danger); animation: pulse 1s infinite; }
   @keyframes pulse { 50% { opacity: 0.4; } }
 
-  /* Center Area */
-  .table-center {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    width: 100%;
-    max-width: 1000px;
-    margin: 0 auto;
-    min-height: 0;
-  }
-  .deck-area {
-    position: absolute;
-    left: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    z-index: 5;
-  }
-  .deck-stack { position: relative; width: 70px; height: 100px; }
-  .trump-card-under {
-    position: absolute;
-    left: 22px;
-    top: 0;
-    transform: rotate(90deg);
-    z-index: 1;
-  }
-  .deck-back { position: absolute; left: 0; top: 0; z-index: 2; }
-  .deck-count {
+  .scoreboard-box {
+    position: fixed;
+    right: 12px;
+    top: 58px;
+    width: 190px;
+    background: var(--panel);
+    border: 1px solid rgba(148,163,184,0.25);
+    border-radius: 12px;
+    padding: 8px 10px;
     font-size: 12px;
-    font-weight: 700;
-    background: var(--panel);
-    padding: 2px 8px;
-    border-radius: 10px;
-    z-index: 3;
+    z-index: 30;
   }
-  .trump-indicator {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: var(--panel);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 28px;
-    border: 2px solid var(--accent);
-  }
+  .scoreboard-box h4 { color: var(--accent); margin-bottom: 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .score-row { display: flex; justify-content: space-between; padding: 2px 0; }
+  .score-row.leader { color: var(--success); font-weight: 700; }
 
-  .battlefield {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 14px;
-    padding: 12px 90px;
-    max-width: 780px;
-    min-height: 140px;
-  }
-  .pair {
-    position: relative;
-    width: 76px;
-    height: 112px;
-  }
-  .pair .card.attack-card { position: absolute; top: 0; left: 0; z-index: 1; }
-  .pair .card.defend-card { position: absolute; top: 18px; left: 16px; z-index: 2; transform: rotate(8deg); }
-
-  /* Cards */
-  .card {
-    width: 72px;
-    height: 104px;
-    background: var(--card-bg);
-    border: 1.5px solid var(--card-border);
-    border-radius: 8px;
-    position: relative;
-    box-shadow: 0 3px 8px rgba(0,0,0,0.3);
-    user-select: none;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 5px;
-    font-weight: 800;
-    transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s;
-  }
-  .card.red { color: var(--card-red); }
-  .card.black { color: var(--card-black); }
-  .card.back {
-    background: repeating-linear-gradient(45deg, #1e3a8a, #1e3a8a 8px, #2563eb 8px, #2563eb 16px);
-    border: 3px solid #fff;
-  }
-  .card-corner { font-size: 14px; line-height: 1; display: flex; flex-direction: column; align-items: center; width: fit-content; }
-  .card-corner.bottom { align-self: flex-end; transform: rotate(180deg); }
-  .card-center {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    font-size: 28px;
-    line-height: 1;
-  }
-  .card.trump-glow { border-color: var(--accent); box-shadow: 0 0 8px rgba(234,179,8,0.6); }
-
-  /* Hands */
-  .hand-container {
-    width: 100%;
-    max-width: 960px;
-    margin: 0 auto;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    min-height: 60px;
-    padding: 4px 8px;
-    position: relative;
-  }
-  .opponent-hand .card { width: 48px; height: 70px; margin-left: -26px; }
-  .opponent-hand .card:first-child { margin-left: 0; }
-
-  .player-hand {
-    min-height: 122px;
-    overflow-x: auto;
-    overflow-y: visible;
-    padding-top: 18px;
-    padding-bottom: 6px;
-  }
-  .player-hand .card {
-    margin-left: -18px;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-  .player-hand .card:first-child { margin-left: 0; }
-  .player-hand .card:hover, .player-hand .card.selected {
-    transform: translateY(-16px) scale(1.06);
-    z-index: 20;
-    box-shadow: 0 12px 20px rgba(0,0,0,0.45);
-  }
-  .player-hand .card.playable {
-    border-color: var(--success);
-    box-shadow: 0 0 10px rgba(34,197,94,0.6);
-  }
-
-  /* Action Bar */
-  .action-bar {
-    display: flex;
-    justify-content: center;
-    gap: 10px;
-    padding: 6px;
-    z-index: 15;
-    flex-wrap: wrap;
-  }
-  .action-bar button { padding: 9px 20px; font-size: 14px; }
-
-  /* Side panels (Log & Chat) */
   .floating-tools {
     position: fixed;
     right: 12px;
-    bottom: 140px;
+    bottom: 165px;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -350,10 +376,10 @@
   .drawer {
     position: fixed;
     right: 12px;
-    bottom: 190px;
+    bottom: 215px;
     width: 280px;
     max-width: calc(100vw - 24px);
-    height: 300px;
+    height: 290px;
     background: var(--panel);
     backdrop-filter: blur(10px);
     border: 1px solid rgba(148,163,184,0.3);
@@ -372,34 +398,23 @@
     justify-content: space-between;
     align-items: center;
   }
-  .drawer-body {
-    flex: 1;
-    overflow-y: auto;
-    padding: 8px 12px;
-    font-size: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
+  .drawer-body { flex: 1; overflow-y: auto; padding: 8px 12px; font-size: 12px; display: flex; flex-direction: column; gap: 6px; }
   .quick-phrases { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; border-top: 1px solid rgba(148,163,184,0.2); }
   .quick-phrases button { font-size: 11px; padding: 4px 8px; border-radius: 6px; background: #334155; color: #fff; }
   .chat-input-row { display: flex; gap: 4px; padding: 6px; }
   .chat-input-row input { flex: 1; padding: 6px 8px; font-size: 12px; }
   .chat-input-row button { padding: 6px 10px; font-size: 12px; }
 
-  /* Flying Card Animation */
   .flying-card {
     position: fixed;
     pointer-events: none;
     z-index: 999;
-    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.35s;
+    transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.32s;
   }
-
-  /* Modal */
   .modal-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(0,0,0,0.65);
+    background: rgba(0,0,0,0.68);
     backdrop-filter: blur(4px);
     display: flex;
     align-items: center;
@@ -411,22 +426,21 @@
     background: var(--panel);
     border: 1px solid rgba(148,163,184,0.3);
     border-radius: 20px;
-    padding: 28px;
+    padding: 26px;
     text-align: center;
-    max-width: 360px;
+    max-width: 390px;
     width: 100%;
     box-shadow: var(--shadow);
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
   }
-  .modal h2 { font-size: 26px; }
   .toast {
     position: fixed;
     top: 64px;
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(15,23,42,0.92);
+    background: rgba(15,23,42,0.94);
     color: #fff;
     padding: 8px 18px;
     border-radius: 20px;
@@ -437,16 +451,45 @@
     border: 1px solid var(--accent);
   }
 
-  @media (max-width: 640px) {
-    .battlefield { padding: 8px 8px 8px 80px; gap: 8px; }
+  .copyright-footer {
+    position: fixed;
+    bottom: 6px;
+    left: 12px;
+    font-size: 11px;
+    color: rgba(248, 250, 252, 0.78);
+    z-index: 90;
+    background: rgba(15, 23, 42, 0.52);
+    padding: 3px 8px;
+    border-radius: 8px;
+    backdrop-filter: blur(4px);
+  }
+  .copyright-footer a {
+    color: var(--accent);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .copyright-footer a:hover { text-decoration: underline; }
+
+  /* Mobile layout */
+  @media (max-width: 720px) {
+    .opponents-row { padding-right: 0; gap: 6px; margin-top: 40px; }
+    .opp-seat { min-width: 96px; padding: 5px 8px; }
+    .avatar { width: 26px; height: 26px; font-size: 15px; }
+    .player-name { font-size: 11px; }
+    .scoreboard-box { display: none; }
+    .deck-area { left: 6px; }
+    .deck-stack { width: 52px; height: 76px; }
+    .trump-card-under { left: 16px; }
+    .battlefield { padding: 8px 8px 8px 78px; gap: 8px; }
     .pair { width: 62px; height: 92px; }
-    .card { width: 58px; height: 86px; padding: 3px; }
+    .card { width: 58px; height: 86px; padding: 4px; border-radius: 8px; }
     .card-center { font-size: 22px; }
     .card-corner { font-size: 12px; }
-    .deck-stack { width: 54px; height: 80px; }
-    .deck-area { left: 6px; }
-    .trump-card-under { left: 16px; }
+    .player-hand { min-height: 110px; justify-content: flex-start; padding: 16px 8px 4px; }
     .player-hand .card { margin-left: -14px; }
+    .action-bar button { padding: 9px 14px; font-size: 13px; }
+    .floating-tools { bottom: 135px; right: 8px; }
+    .copyright-footer { font-size: 10px; bottom: 2px; left: 6px; padding: 2px 6px; }
   }
 </style>
 </head>
@@ -461,9 +504,12 @@
 <div id="lobby-screen" class="screen active">
   <div class="lobby-card">
     <h1>🃏 Дурак <span>Online</span></h1>
+    <div class="lobby-copyright">
+      © Дастан Шадыбеков · <a href="https://t.me/dshadybekov" target="_blank" rel="noopener">@dshadybekov</a>
+    </div>
     <div class="form-group">
       <label>Ваше имя</label>
-      <input type="text" id="input-name" value="Игрок" maxlength="16">
+      <input type="text" id="input-name" value="Игрок" maxlength="14">
     </div>
     <div class="form-group">
       <label>Тип игры</label>
@@ -476,7 +522,7 @@
       <label>Режим</label>
       <div class="segmented" id="seg-mode">
         <button data-val="offline" class="active">Офлайн (Бот)</button>
-        <button data-val="online">Онлайн (Друг)</button>
+        <button data-val="online">Онлайн (2–5 игроков)</button>
       </div>
     </div>
 
@@ -491,11 +537,26 @@
     </div>
 
     <div id="online-options" class="form-group hidden">
-      <button id="btn-create-room">Создать комнату</button>
+      <label>Количество игроков в комнате</label>
+      <div class="segmented" id="seg-players">
+        <button data-val="2" class="active">2</button>
+        <button data-val="3">3</button>
+        <button data-val="4">4</button>
+        <button data-val="5">5</button>
+      </div>
+      <button id="btn-create-room" style="margin-top:4px;">Создать комнату</button>
+
       <div id="created-room-box" class="room-code-box hidden">
         <span id="room-code-display">------</span>
         <button class="secondary" id="btn-copy-code" style="padding:4px 10px;font-size:12px;">Копировать</button>
       </div>
+
+      <div id="waiting-room" class="waiting-list hidden">
+        <div style="font-weight:700;color:var(--accent);" id="waiting-title">Игроки (1/2)</div>
+        <div id="waiting-players"></div>
+        <button id="btn-force-start" class="success hidden" style="margin-top:6px;">Начать сейчас</button>
+      </div>
+
       <div style="display:flex;gap:8px;margin-top:6px;">
         <input type="text" id="input-room-code" placeholder="Код (6 символов)" maxlength="6" style="flex:1;text-transform:uppercase;">
         <button id="btn-join-room" class="secondary">Войти</button>
@@ -507,22 +568,12 @@
 
 <!-- GAME -->
 <div id="game-screen" class="screen">
-  <div class="hud" id="hud-opponent">
-    <div class="player-info">
-      <div class="avatar" id="opp-avatar">🤖</div>
-      <div class="player-meta">
-        <span class="player-name" id="opp-name">Бот</span>
-        <span class="player-role" id="opp-role"></span>
-      </div>
-    </div>
-    <div class="hud-stats">
-      <span id="opp-score">Счёт: 0</span>
-      <span id="opp-card-count">🃏 6</span>
-      <span class="timer-badge hidden" id="opp-timer">30</span>
-    </div>
+  <div class="scoreboard-box" id="scoreboard-box">
+    <h4>🏆 Счёт</h4>
+    <div id="scoreboard-rows"></div>
   </div>
 
-  <div class="hand-container opponent-hand" id="opponent-hand"></div>
+  <div class="opponents-row" id="opponents-row"></div>
 
   <div class="table-center">
     <div class="deck-area">
@@ -543,41 +594,36 @@
     <button id="btn-menu" class="secondary" style="padding:8px 14px;font-size:13px;">Меню</button>
   </div>
 
-  <div class="hand-container player-hand" id="player-hand"></div>
+  <div class="player-hand" id="player-hand"></div>
 
-  <div class="hud" id="hud-player">
-    <div class="player-info">
+  <div class="hud-me" id="hud-player">
+    <div class="opp-header">
       <div class="avatar">😎</div>
-      <div class="player-meta">
+      <div class="opp-meta">
         <span class="player-name" id="my-name">Игрок</span>
         <span class="player-role" id="my-role"></span>
       </div>
     </div>
     <div class="hud-stats">
-      <span id="my-score">Счёт: 0</span>
+      <span id="my-score">Побед: 0</span>
       <span id="game-variant-badge" style="color:var(--text-muted);font-size:12px;">Подкидной</span>
       <span class="timer-badge hidden" id="my-timer">30</span>
     </div>
   </div>
 
   <div class="floating-tools">
+    <button class="icon-btn" id="btn-toggle-score" title="Таблица счёта">🏆</button>
     <button class="icon-btn" id="btn-toggle-log" title="Лог ходов">📜</button>
     <button class="icon-btn" id="btn-toggle-chat" title="Чат">💬</button>
   </div>
 
   <div class="drawer hidden" id="log-drawer">
-    <div class="drawer-header">
-      <span>Лог ходов</span>
-      <button class="secondary" id="btn-close-log" style="padding:2px 8px;font-size:11px;">✕</button>
-    </div>
+    <div class="drawer-header"><span>Лог ходов</span><button class="secondary" id="btn-close-log" style="padding:2px 8px;font-size:11px;">✕</button></div>
     <div class="drawer-body" id="log-body"></div>
   </div>
 
   <div class="drawer hidden" id="chat-drawer">
-    <div class="drawer-header">
-      <span>Чат</span>
-      <button class="secondary" id="btn-close-chat" style="padding:2px 8px;font-size:11px;">✕</button>
-    </div>
+    <div class="drawer-header"><span>Чат</span><button class="secondary" id="btn-close-chat" style="padding:2px 8px;font-size:11px;">✕</button></div>
     <div class="drawer-body" id="chat-body"></div>
     <div class="quick-phrases">
       <button data-msg="Привет!">Привет!</button>
@@ -595,14 +641,18 @@
 <!-- RESULT MODAL -->
 <div class="modal-overlay hidden" id="result-modal">
   <div class="modal">
-    <h2 id="result-title">Победа!</h2>
-    <div id="result-desc" style="color:var(--text-muted);"></div>
-    <div id="result-score" style="font-size:18px;font-weight:700;"></div>
+    <h2 id="result-title">Раунд окончен!</h2>
+    <div id="result-desc" style="color:var(--text-muted);font-size:15px;"></div>
+    <div id="result-score" style="text-align:left;background:var(--bg);padding:12px;border-radius:12px;font-size:14px;"></div>
     <div style="display:flex;gap:10px;justify-content:center;">
       <button id="btn-rematch">Реванш</button>
       <button id="btn-result-menu" class="secondary">В меню</button>
     </div>
   </div>
+</div>
+
+<div class="copyright-footer">
+  © Дастан Шадыбеков · <a href="https://t.me/dshadybekov" target="_blank" rel="noopener">@dshadybekov</a>
 </div>
 
 <script>
@@ -613,16 +663,11 @@
   const SUITS = ['♠', '♣', '♥', '♦'];
   const RANKS = ['6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
   const RANK_VALUE = { '6':6, '7':7, '8':8, '9':9, '10':10, 'J':11, 'Q':12, 'K':13, 'A':14 };
+  const AVATARS = ['😎', '🧑', '🦊', '🐯', '🐼'];
   const isRedSuit = (suit) => suit === '♥' || suit === '♦';
 
-  /**
-   * AudioManager — синтез звуков через Web Audio API без внешних файлов
-   */
   class AudioManager {
-    constructor() {
-      this.muted = false;
-      this.ctx = null;
-    }
+    constructor() { this.muted = false; this.ctx = null; }
     init() {
       if (!this.ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
@@ -630,11 +675,8 @@
       }
       if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
     }
-    toggleMute() {
-      this.muted = !this.muted;
-      return this.muted;
-    }
-    playTone(freq, duration, type = 'sine', vol = 0.15, delay = 0) {
+    toggleMute() { this.muted = !this.muted; return this.muted; }
+    playTone(freq, dur, type = 'sine', vol = 0.14, delay = 0) {
       if (this.muted) return;
       this.init();
       if (!this.ctx) return;
@@ -644,11 +686,9 @@
       osc.type = type;
       osc.frequency.setValueAtTime(freq, now);
       gain.gain.setValueAtTime(vol, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-      osc.connect(gain);
-      gain.connect(this.ctx.destination);
-      osc.start(now);
-      osc.stop(now + duration);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + dur);
     }
     click() { this.playTone(600, 0.05, 'triangle', 0.08); }
     cardSlap() {
@@ -656,290 +696,188 @@
       this.init();
       if (!this.ctx) return;
       const now = this.ctx.currentTime;
-      const bufferSize = this.ctx.sampleRate * 0.06;
-      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
-      const noise = this.ctx.createBufferSource();
-      noise.buffer = buffer;
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.value = 1200;
-      const gain = this.ctx.createGain();
-      gain.gain.setValueAtTime(0.25, now);
-      noise.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.ctx.destination);
-      noise.start(now);
+      const len = this.ctx.sampleRate * 0.05;
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.25));
+      const src = this.ctx.createBufferSource(); src.buffer = buf;
+      const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1200;
+      const g = this.ctx.createGain(); g.gain.setValueAtTime(0.24, now);
+      src.connect(f); f.connect(g); g.connect(this.ctx.destination);
+      src.start(now);
     }
     bito() { this.playTone(440, 0.08, 'sine', 0.12, 0); this.playTone(554, 0.12, 'sine', 0.12, 0.08); }
     take() { this.playTone(300, 0.1, 'sawtooth', 0.08, 0); this.playTone(220, 0.16, 'sawtooth', 0.08, 0.09); }
-    win() {
-      [523, 659, 784, 1046].forEach((f, i) => this.playTone(f, 0.18, 'triangle', 0.15, i * 0.11));
-    }
-    lose() {
-      [392, 349, 311, 261].forEach((f, i) => this.playTone(f, 0.22, 'sawtooth', 0.1, i * 0.14));
-    }
+    win() { [523, 659, 784, 1046].forEach((f, i) => this.playTone(f, 0.18, 'triangle', 0.14, i * 0.11)); }
+    lose() { [392, 349, 311, 261].forEach((f, i) => this.playTone(f, 0.22, 'sawtooth', 0.1, i * 0.14)); }
   }
 
-  /**
-   * Deck — 36 карт, перемешивание и выбор козыря
-   */
   class Deck {
-    constructor() {
-      this.cards = [];
-      this.trumpCard = null;
-      this.trumpSuit = null;
-      this.reset();
-    }
+    constructor() { this.cards = []; this.trumpCard = null; this.trumpSuit = null; this.reset(); }
     reset() {
       this.cards = [];
-      for (const suit of SUITS) {
-        for (const rank of RANKS) {
-          this.cards.push({ id: `${rank}${suit}`, suit, rank, value: RANK_VALUE[rank] });
-        }
-      }
-      this.shuffle();
-      this.trumpCard = this.cards[0];
-      this.trumpSuit = this.trumpCard.suit;
-    }
-    shuffle() {
+      for (const suit of SUITS) for (const rank of RANKS) this.cards.push({ id: `${rank}${suit}`, suit, rank, value: RANK_VALUE[rank] });
       for (let i = this.cards.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [this.cards[i], this.cards[j]] = [this.cards[j], this.cards[i]];
       }
+      this.trumpCard = this.cards[0];
+      this.trumpSuit = this.trumpCard.suit;
     }
-    draw() {
-      return this.cards.pop() || null;
-    }
-    static fromState(data) {
-      const d = new Deck();
-      d.cards = data.cards;
-      d.trumpCard = data.trumpCard;
-      d.trumpSuit = data.trumpSuit;
-      return d;
-    }
-    toState() {
-      return { cards: this.cards, trumpCard: this.trumpCard, trumpSuit: this.trumpSuit };
-    }
+    draw() { return this.cards.pop() || null; }
+    static fromState(d) { const x = new Deck(); x.cards = d.cards; x.trumpCard = d.trumpCard; x.trumpSuit = d.trumpSuit; return x; }
+    toState() { return { cards: this.cards, trumpCard: this.trumpCard, trumpSuit: this.trumpSuit }; }
   }
 
-  /**
-   * Player — модель игрока
-   */
   class Player {
-    constructor(id, name, avatar = '😎', isBot = false) {
+    constructor(id, name, avatar, isBot = false) {
       this.id = id;
       this.name = name;
       this.avatar = avatar;
       this.isBot = isBot;
       this.hand = [];
-      this.score = 0;
+      this.wins = 0;
+      this.losses = 0;
+      this.finished = false;
     }
     sortHand(trumpSuit) {
       this.hand.sort((a, b) => {
-        const aT = a.suit === trumpSuit ? 1 : 0;
-        const bT = b.suit === trumpSuit ? 1 : 0;
+        const aT = a.suit === trumpSuit ? 1 : 0, bT = b.suit === trumpSuit ? 1 : 0;
         if (aT !== bT) return aT - bT;
         if (a.value !== b.value) return a.value - b.value;
         return SUITS.indexOf(a.suit) - SUITS.indexOf(b.suit);
       });
     }
-    removeCard(cardId) {
-      const idx = this.hand.findIndex(c => c.id === cardId);
-      if (idx === -1) return null;
-      return this.hand.splice(idx, 1)[0];
+    removeCard(id) {
+      const idx = this.hand.findIndex(c => c.id === id);
+      return idx === -1 ? null : this.hand.splice(idx, 1)[0];
     }
   }
 
-  /**
-   * BotAI — логика бота (easy / medium / hard)
-   */
   class BotAI {
-    constructor(difficulty = 'medium') {
-      this.difficulty = difficulty;
-    }
+    constructor(difficulty = 'medium') { this.difficulty = difficulty; }
     chooseAction(game, botIndex) {
       const bot = game.players[botIndex];
-      const opp = game.players[1 - botIndex];
       const trump = game.deck.trumpSuit;
-      const isAttacker = game.attackerIndex === botIndex;
-
-      if (isAttacker) {
+      if (game.attackerIndex === botIndex) {
         if (game.table.length === 0) {
-          return { type: 'attack', card: this.pickAttackCard(bot.hand, trump) };
+          const sorted = [...bot.hand].sort((a, b) => (a.suit === trump) - (b.suit === trump) || a.value - b.value);
+          return { type: 'attack', card: sorted[0] };
         }
         const throwIns = bot.hand.filter(c => game.canAttackWith(c));
-        if (throwIns.length === 0) return { type: 'bito' };
-        if (this.difficulty === 'easy') {
-          if (Math.random() < 0.4) return { type: 'attack', card: throwIns[0] };
-          return { type: 'bito' };
-        }
+        if (!throwIns.length) return { type: 'bito' };
         const nonTrump = throwIns.filter(c => c.suit !== trump).sort((a, b) => a.value - b.value);
-        if (nonTrump.length > 0) return { type: 'attack', card: nonTrump[0] };
-        if (game.deck.cards.length === 0 && throwIns.length > 0) {
-          return { type: 'attack', card: throwIns.sort((a, b) => a.value - b.value)[0] };
-        }
-        if (this.difficulty === 'hard' && opp.hand.length <= 2 && throwIns[0].value <= 10) {
-          return { type: 'attack', card: throwIns[0] };
-        }
+        if (nonTrump.length) return { type: 'attack', card: nonTrump[0] };
+        if (game.deck.cards.length === 0 && this.difficulty !== 'easy') return { type: 'attack', card: throwIns[0] };
         return { type: 'bito' };
       } else {
-        const undefeated = game.table.filter(p => !p.defend);
-        if (undefeated.length === 0) return { type: 'pass' };
-
+        const undef = game.table.find(p => !p.defend);
+        if (!undef) return { type: 'pass' };
         if (game.variant === 'perevodnoy' && game.canTransferNow(botIndex)) {
-          const transferCard = bot.hand.find(c => game.canTransferWith(c));
-          if (transferCard) {
-            if (this.difficulty !== 'hard' || transferCard.suit !== trump || opp.hand.length <= 3) {
-              return { type: 'transfer', card: transferCard };
-            }
-          }
+          const tr = bot.hand.find(c => game.canTransferWith(c));
+          if (tr) return { type: 'transfer', card: tr };
         }
-
-        const target = undefeated[0].attack;
-        const valid = bot.hand.filter(c => game.canBeat(target, c)).sort((a, b) => {
-          const aT = a.suit === trump ? 1 : 0;
-          const bT = b.suit === trump ? 1 : 0;
-          if (aT !== bT) return aT - bT;
-          return a.value - b.value;
-        });
-
-        if (valid.length === 0) return { type: 'take' };
-        if (this.difficulty === 'easy') {
-          return { type: 'defend', card: valid[Math.floor(Math.random() * valid.length)], attackId: target.id };
-        }
-        if (this.difficulty === 'hard' && game.deck.cards.length > 8 && valid[0].suit === trump && valid[0].value >= 13 && target.suit !== trump && target.value <= 9 && game.table.length <= 2) {
-          return { type: 'take' };
-        }
-        return { type: 'defend', card: valid[0], attackId: target.id };
+        const valid = bot.hand.filter(c => game.canBeat(undef.attack, c))
+          .sort((a, b) => (a.suit === trump) - (b.suit === trump) || a.value - b.value);
+        if (!valid.length) return { type: 'take' };
+        return { type: 'defend', card: valid[0], attackId: undef.attack.id };
       }
-    }
-    pickAttackCard(hand, trump) {
-      const sorted = [...hand].sort((a, b) => {
-        const aT = a.suit === trump ? 1 : 0;
-        const bT = b.suit === trump ? 1 : 0;
-        if (aT !== bT) return aT - bT;
-        return a.value - b.value;
-      });
-      if (this.difficulty === 'easy') {
-        return sorted[Math.floor(Math.random() * Math.min(3, sorted.length))];
-      }
-      const counts = {};
-      sorted.forEach(c => { counts[c.rank] = (counts[c.rank] || 0) + 1; });
-      const pair = sorted.find(c => c.suit !== trump && counts[c.rank] >= 2);
-      return pair || sorted[0];
     }
   }
 
-  /**
-   * Game — сериализуемое ядро правил «Дурака»
-   */
   class Game {
     constructor(variant = 'podkidnoy') {
       this.variant = variant;
       this.deck = new Deck();
-      this.players = [
-        new Player(0, 'Игрок', '😎', false),
-        new Player(1, 'Бот', '🤖', true)
-      ];
+      this.players = [new Player(0, 'Игрок', '😎', false), new Player(1, 'Бот', '🤖', true)];
       this.table = [];
       this.attackerIndex = 0;
       this.defenderIndex = 1;
       this.defenderTaking = false;
       this.status = 'playing';
-      this.winnerIndex = null;
+      this.loserIndex = null;
       this.turnTimer = 30;
       this.log = [];
       this.firstBitoDone = false;
     }
 
+    nextActive(fromIdx) {
+      const n = this.players.length;
+      for (let i = 1; i <= n; i++) {
+        const idx = (fromIdx + i) % n;
+        if (!this.players[idx].finished) return idx;
+      }
+      return fromIdx;
+    }
+
     startNewRound(keepScores = true) {
-      const s0 = keepScores ? this.players[0].score : 0;
-      const s1 = keepScores ? this.players[1].score : 0;
       this.deck.reset();
-      this.players[0].hand = [];
-      this.players[1].hand = [];
-      this.players[0].score = s0;
-      this.players[1].score = s1;
+      this.players.forEach(p => {
+        p.hand = [];
+        p.finished = false;
+        if (!keepScores) { p.wins = 0; p.losses = 0; }
+      });
       this.table = [];
       this.defenderTaking = false;
       this.status = 'playing';
-      this.winnerIndex = null;
+      this.loserIndex = null;
       this.firstBitoDone = false;
       this.log = [];
-
       this.dealCards(0);
       this.determineFirstAttacker();
-      this.addLog(`Новая партия (${this.variant === 'podkidnoy' ? 'Подкидной' : 'Переводной'}). Козырь: ${this.deck.trumpSuit}`);
+      this.addLog(`Новая партия (${this.players.length} игр., ${this.variant === 'podkidnoy' ? 'Подкидной' : 'Переводной'}). Козырь: ${this.deck.trumpSuit}`);
     }
 
     determineFirstAttacker() {
       const trump = this.deck.trumpSuit;
-      const minTrump = (hand) => {
-        const ts = hand.filter(c => c.suit === trump).sort((a, b) => a.value - b.value);
-        return ts.length ? ts[0].value : 99;
-      };
-      const t0 = minTrump(this.players[0].hand);
-      const t1 = minTrump(this.players[1].hand);
-      this.attackerIndex = t0 <= t1 ? 0 : 1;
-      this.defenderIndex = 1 - this.attackerIndex;
-      this.addLog(`Первым ходит ${this.players[this.attackerIndex].name}`);
+      let bestIdx = 0, bestVal = 99;
+      this.players.forEach((p, i) => {
+        const ts = p.hand.filter(c => c.suit === trump).sort((a, b) => a.value - b.value);
+        if (ts.length && ts[0].value < bestVal) { bestVal = ts[0].value; bestIdx = i; }
+      });
+      this.attackerIndex = bestIdx;
+      this.defenderIndex = this.nextActive(bestIdx);
+      this.addLog(`Первым ходит ${this.players[bestIdx].name}`);
     }
 
-    dealCards(startIndex) {
-      const order = [startIndex, 1 - startIndex];
-      for (const idx of order) {
-        const p = this.players[idx];
-        while (p.hand.length < 6 && this.deck.cards.length > 0) {
-          p.hand.push(this.deck.draw());
-        }
+    dealCards(startIdx) {
+      const n = this.players.length;
+      for (let i = 0; i < n; i++) {
+        const p = this.players[(startIdx + i) % n];
+        while (p.hand.length < 6 && this.deck.cards.length > 0) p.hand.push(this.deck.draw());
         p.sortHand(this.deck.trumpSuit);
       }
     }
 
-    canBeat(attackCard, defendCard) {
-      if (defendCard.suit === attackCard.suit && defendCard.value > attackCard.value) return true;
-      if (defendCard.suit === this.deck.trumpSuit && attackCard.suit !== this.deck.trumpSuit) return true;
-      return false;
+    canBeat(atk, def) {
+      return (def.suit === atk.suit && def.value > atk.value) || (def.suit === this.deck.trumpSuit && atk.suit !== this.deck.trumpSuit);
     }
 
     getTableRanks() {
-      const ranks = new Set();
-      this.table.forEach(p => {
-        ranks.add(p.attack.rank);
-        if (p.defend) ranks.add(p.defend.rank);
-      });
-      return ranks;
-    }
-
-    maxAttackCards() {
-      return this.firstBitoDone ? 6 : 5;
+      const s = new Set();
+      this.table.forEach(p => { s.add(p.attack.rank); if (p.defend) s.add(p.defend.rank); });
+      return s;
     }
 
     canAttackWith(card) {
       if (this.status !== 'playing') return false;
-      const defender = this.players[this.defenderIndex];
-      const undefeatedCount = this.table.filter(p => !p.defend).length;
-      if (this.table.length >= this.maxAttackCards()) return false;
-      if (undefeatedCount >= defender.hand.length) return false;
+      const def = this.players[this.defenderIndex];
+      const maxC = this.firstBitoDone ? 6 : 5;
+      const undef = this.table.filter(p => !p.defend).length;
+      if (this.table.length >= maxC || undef >= def.hand.length) return false;
       if (this.table.length === 0) return true;
       return this.getTableRanks().has(card.rank);
     }
 
     canTransferNow(playerIndex) {
-      if (this.variant !== 'perevodnoy') return false;
-      if (playerIndex !== this.defenderIndex) return false;
-      if (this.table.length === 0) return false;
-      if (this.table.some(p => p.defend)) return false;
-      if (this.defenderTaking) return false;
-      const nextHandLen = this.players[this.attackerIndex].hand.length;
-      return nextHandLen >= this.table.length + 1;
+      if (this.variant !== 'perevodnoy' || playerIndex !== this.defenderIndex) return false;
+      if (this.table.length === 0 || this.table.some(p => p.defend) || this.defenderTaking) return false;
+      const nextDef = this.nextActive(this.defenderIndex);
+      return this.players[nextDef].hand.length >= this.table.length + 1;
     }
 
     canTransferWith(card) {
-      if (!this.canTransferNow(this.defenderIndex)) return false;
-      return this.table.every(p => p.attack.rank === card.rank);
+      return this.canTransferNow(this.defenderIndex) && this.table.every(p => p.attack.rank === card.rank);
     }
 
     attack(playerIndex, cardId) {
@@ -950,7 +888,7 @@
       this.table.push({ attack: card, defend: null });
       this.addLog(`${this.players[playerIndex].name} ходит: ${card.rank}${card.suit}`);
       this.turnTimer = 30;
-      this.checkWinCondition();
+      this.checkFinish();
       return true;
     }
 
@@ -958,7 +896,7 @@
       if (playerIndex !== this.defenderIndex || this.defenderTaking) return false;
       const card = this.players[playerIndex].hand.find(c => c.id === cardId);
       if (!card) return false;
-      let pair = attackId
+      const pair = attackId
         ? this.table.find(p => p.attack.id === attackId && !p.defend)
         : this.table.find(p => !p.defend && this.canBeat(p.attack, card));
       if (!pair || !this.canBeat(pair.attack, card)) return false;
@@ -966,7 +904,7 @@
       pair.defend = card;
       this.addLog(`${this.players[playerIndex].name} отбивается: ${card.rank}${card.suit}`);
       this.turnTimer = 30;
-      this.checkWinCondition();
+      this.checkFinish();
       return true;
     }
 
@@ -977,15 +915,15 @@
       this.players[playerIndex].removeCard(cardId);
       this.table.push({ attack: card, defend: null });
       this.addLog(`${this.players[playerIndex].name} переводит: ${card.rank}${card.suit}!`);
-      [this.attackerIndex, this.defenderIndex] = [this.defenderIndex, this.attackerIndex];
+      this.attackerIndex = playerIndex;
+      this.defenderIndex = this.nextActive(playerIndex);
       this.turnTimer = 30;
-      this.checkWinCondition();
+      this.checkFinish();
       return true;
     }
 
     declareTake(playerIndex) {
-      if (playerIndex !== this.defenderIndex || this.table.length === 0) return false;
-      if (!this.table.some(p => !p.defend)) return false;
+      if (playerIndex !== this.defenderIndex || !this.table.some(p => !p.defend)) return false;
       this.defenderTaking = true;
       this.addLog(`${this.players[playerIndex].name} берёт карты`);
       this.turnTimer = 30;
@@ -995,463 +933,344 @@
     finishBito(playerIndex) {
       if (playerIndex !== this.attackerIndex || this.table.length === 0) return false;
       if (this.defenderTaking) {
-        const defender = this.players[this.defenderIndex];
-        this.table.forEach(p => {
-          defender.hand.push(p.attack);
-          if (p.defend) defender.hand.push(p.defend);
-        });
-        defender.sortHand(this.deck.trumpSuit);
+        const def = this.players[this.defenderIndex];
+        this.table.forEach(p => { def.hand.push(p.attack); if (p.defend) def.hand.push(p.defend); });
+        def.sortHand(this.deck.trumpSuit);
         this.table = [];
         this.defenderTaking = false;
         this.dealCards(this.attackerIndex);
-        this.addLog(`${defender.name} забрал карты со стола.`);
+        this.addLog(`${def.name} забрал карты.`);
+        this.attackerIndex = this.nextActive(this.defenderIndex);
+        this.defenderIndex = this.nextActive(this.attackerIndex);
       } else {
         if (this.table.some(p => !p.defend)) return false;
         this.table = [];
         this.firstBitoDone = true;
         this.addLog('Бито!');
-        const oldAttacker = this.attackerIndex;
-        this.dealCards(oldAttacker);
-        [this.attackerIndex, this.defenderIndex] = [this.defenderIndex, this.attackerIndex];
+        const oldAtk = this.attackerIndex;
+        this.dealCards(oldAtk);
+        this.checkFinish();
+        if (this.status === 'playing') {
+          this.attackerIndex = this.players[this.defenderIndex].finished ? this.nextActive(this.defenderIndex) : this.defenderIndex;
+          this.defenderIndex = this.nextActive(this.attackerIndex);
+        }
       }
       this.turnTimer = 30;
-      this.checkWinCondition();
+      this.checkFinish();
       return true;
     }
 
-    checkWinCondition() {
+    checkFinish() {
       if (this.deck.cards.length > 0) return;
-      const p0Empty = this.players[0].hand.length === 0;
-      const p1Empty = this.players[1].hand.length === 0;
-      const tableEmpty = this.table.length === 0;
-      if (p0Empty && p1Empty && tableEmpty) {
+      this.players.forEach(p => {
+        if (!p.finished && p.hand.length === 0 && (this.table.length === 0 || this.table.every(x => x.defend))) {
+          p.finished = true;
+          p.wins += 1;
+          this.addLog(`${p.name} вышел из игры! 🏆`);
+        }
+      });
+      const remaining = this.players.filter(p => !p.finished);
+      if (remaining.length <= 1 && (this.table.length === 0 || this.table.every(x => x.defend))) {
         this.status = 'finished';
-        this.winnerIndex = -1;
-        this.addLog('Ничья!');
-      } else if (p0Empty && (tableEmpty || this.table.every(p => p.defend))) {
-        this.status = 'finished';
-        this.winnerIndex = 0;
-        this.players[0].score += 1;
-        this.addLog(`${this.players[0].name} победил!`);
-      } else if (p1Empty && (tableEmpty || this.table.every(p => p.defend))) {
-        this.status = 'finished';
-        this.winnerIndex = 1;
-        this.players[1].score += 1;
-        this.addLog(`${this.players[1].name} победил!`);
+        if (remaining.length === 1) {
+          this.loserIndex = remaining[0].id;
+          remaining[0].losses += 1;
+          this.addLog(`Дурак: ${remaining[0].name}!`);
+        } else {
+          this.loserIndex = -1;
+          this.addLog('Ничья!');
+        }
       }
     }
 
     addLog(text) {
-      const time = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      this.log.push(`[${time}] ${text}`);
-      if (this.log.length > 50) this.log.shift();
+      const t = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      this.log.push(`[${t}] ${text}`);
+      if (this.log.length > 60) this.log.shift();
     }
 
     toState() {
       return {
         variant: this.variant,
         deck: this.deck.toState(),
-        players: this.players.map(p => ({
-          id: p.id, name: p.name, avatar: p.avatar, isBot: p.isBot, hand: p.hand, score: p.score
-        })),
+        players: this.players.map(p => ({ ...p })),
         table: this.table,
         attackerIndex: this.attackerIndex,
         defenderIndex: this.defenderIndex,
         defenderTaking: this.defenderTaking,
         status: this.status,
-        winnerIndex: this.winnerIndex,
+        loserIndex: this.loserIndex,
         turnTimer: this.turnTimer,
         log: this.log,
         firstBitoDone: this.firstBitoDone
       };
     }
 
-    applyState(state) {
-      this.variant = state.variant;
-      this.deck = Deck.fromState(state.deck);
-      state.players.forEach((sp, i) => {
-        this.players[i].name = sp.name;
-        this.players[i].avatar = sp.avatar;
-        this.players[i].isBot = sp.isBot;
-        this.players[i].hand = sp.hand;
-        this.players[i].score = sp.score;
+    applyState(st) {
+      this.variant = st.variant;
+      this.deck = Deck.fromState(st.deck);
+      this.players = st.players.map(sp => {
+        const p = new Player(sp.id, sp.name, sp.avatar, sp.isBot);
+        p.hand = sp.hand; p.wins = sp.wins; p.losses = sp.losses; p.finished = sp.finished;
+        return p;
       });
-      this.table = state.table;
-      this.attackerIndex = state.attackerIndex;
-      this.defenderIndex = state.defenderIndex;
-      this.defenderTaking = state.defenderTaking;
-      this.status = state.status;
-      this.winnerIndex = state.winnerIndex;
-      this.turnTimer = state.turnTimer;
-      this.log = state.log;
-      this.firstBitoDone = state.firstBitoDone;
+      this.table = st.table;
+      this.attackerIndex = st.attackerIndex;
+      this.defenderIndex = st.defenderIndex;
+      this.defenderTaking = st.defenderTaking;
+      this.status = st.status;
+      this.loserIndex = st.loserIndex;
+      this.turnTimer = st.turnTimer;
+      this.log = st.log;
+      this.firstBitoDone = st.firstBitoDone;
     }
   }
 
-  /**
-   * NetworkManager — WebSocket-клиент с keep-alive ping и автопереподключением
-   */
   class NetworkManager {
     constructor(onEvent) {
       this.ws = null;
       this.isHost = false;
       this.roomCode = '';
+      this.myId = 0;
       this.onEvent = onEvent;
       this.pingTimer = null;
       this.reconnectTimer = null;
+      this.myName = 'Игрок';
+      this.maxPlayers = 2;
     }
-
     generateCode() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let code = '';
-      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
-      return code;
+      const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let r = '';
+      for (let i = 0; i < 6; i++) r += c[Math.floor(Math.random() * c.length)];
+      return r;
     }
-
-    connect(onOpenAction) {
-      if (this.ws) {
-        this.ws.onclose = null;
-        this.ws.close();
-      }
+    connect(onOpen) {
+      if (this.ws) { this.ws.onclose = null; this.ws.close(); }
       this.ws = new WebSocket(WS_SERVER_URL);
-
       this.ws.onopen = () => {
         clearInterval(this.pingTimer);
         this.pingTimer = setInterval(() => {
-          if (this.ws && this.ws.readyState === 1) {
-            this.ws.send(JSON.stringify({ type: 'ping' }));
-          }
+          if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify({ type: 'ping' }));
         }, 25000);
-        if (onOpenAction) onOpenAction();
+        if (onOpen) onOpen();
       };
-
-      this.ws.onmessage = (event) => {
-        const msg = JSON.parse(event.data);
+      this.ws.onmessage = (e) => {
+        const msg = JSON.parse(e.data);
         if (msg.type === 'pong') return;
-        if (msg.type === 'roomCreated') this.onEvent('roomCreated', msg.code);
-        else if (msg.type === 'connected') this.onEvent('connected', { isHost: msg.isHost });
-        else if (msg.type === 'data') this.onEvent('data', msg.payload);
-        else if (msg.type === 'error') this.onEvent('error', msg.message);
-        else if (msg.type === 'peerDisconnected') this.onEvent('disconnected', null);
+        this.onEvent(msg.type, msg);
       };
-
-      this.ws.onerror = () => {
-        this.onEvent('error', 'Ошибка подключения к серверу (возможно, он просыпается — подождите 30 сек).');
-      };
-
+      this.ws.onerror = () => this.onEvent('error', { message: 'Ошибка подключения (сервер просыпается, подождите 30 сек).' });
       this.ws.onclose = () => {
         clearInterval(this.pingTimer);
         if (this.roomCode) {
           this.reconnectTimer = setTimeout(() => {
             this.connect(() => {
-              this.ws.send(JSON.stringify({
-                type: this.isHost ? 'create' : 'join',
-                code: this.roomCode
-              }));
+              this.ws.send(JSON.stringify({ type: 'join', code: this.roomCode, name: this.myName }));
             });
           }, 2500);
         }
       };
     }
-
-    createRoom() {
-      this.isHost = true;
+    createRoom(name, maxPlayers) {
+      this.isHost = true; this.myName = name; this.maxPlayers = maxPlayers;
       this.roomCode = this.generateCode();
-      this.connect(() => {
-        this.ws.send(JSON.stringify({ type: 'create', code: this.roomCode }));
-      });
+      this.connect(() => this.ws.send(JSON.stringify({ type: 'create', code: this.roomCode, name, maxPlayers })));
     }
-
-    joinRoom(code) {
-      this.isHost = false;
+    joinRoom(code, name) {
+      this.isHost = false; this.myName = name;
       this.roomCode = code.toUpperCase();
-      this.connect(() => {
-        this.ws.send(JSON.stringify({ type: 'join', code: this.roomCode }));
-      });
+      this.connect(() => this.ws.send(JSON.stringify({ type: 'join', code: this.roomCode, name })));
     }
-
-    send(payload) {
-      if (this.ws && this.ws.readyState === 1) {
-        this.ws.send(JSON.stringify({ type: 'relay', payload }));
-      }
+    send(payload, to = 'all') {
+      if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify({ type: 'relay', to, payload }));
     }
-
     destroy() {
-      clearInterval(this.pingTimer);
-      clearTimeout(this.reconnectTimer);
+      clearInterval(this.pingTimer); clearTimeout(this.reconnectTimer);
       this.roomCode = '';
-      if (this.ws) {
-        this.ws.onclose = null;
-        this.ws.close();
-        this.ws = null;
-      }
+      if (this.ws) { this.ws.onclose = null; this.ws.close(); this.ws = null; }
     }
   }
 
-  /**
-   * UI — отрисовка стола, карт, анимаций и обработчики событий
-   */
   class UI {
     constructor() {
       this.audio = new AudioManager();
       this.game = new Game('podkidnoy');
       this.bot = new BotAI('medium');
-      this.network = new NetworkManager((evt, payload) => this.handleNetworkEvent(evt, payload));
+      this.network = new NetworkManager((evt, data) => this.handleNet(evt, data));
       this.mode = 'offline';
       this.myIndex = 0;
       this.selectedVariant = 'podkidnoy';
+      this.selectedMaxPlayers = 2;
+      this.lobbyPlayers = [];
       this.timerInterval = null;
       this.botTimeout = null;
-      this.bindElements();
+      this.bindEl();
       this.bindEvents();
     }
 
-    bindElements() {
+    bindEl() {
+      const id = (x) => document.getElementById(x);
       this.el = {
-        lobby: document.getElementById('lobby-screen'),
-        game: document.getElementById('game-screen'),
-        inputName: document.getElementById('input-name'),
-        segVariant: document.getElementById('seg-variant'),
-        segMode: document.getElementById('seg-mode'),
-        offlineOpts: document.getElementById('offline-options'),
-        onlineOpts: document.getElementById('online-options'),
-        diff: document.getElementById('select-difficulty'),
-        btnStartOffline: document.getElementById('btn-start-offline'),
-        btnCreateRoom: document.getElementById('btn-create-room'),
-        createdRoomBox: document.getElementById('created-room-box'),
-        roomCodeDisplay: document.getElementById('room-code-display'),
-        btnCopyCode: document.getElementById('btn-copy-code'),
-        inputRoomCode: document.getElementById('input-room-code'),
-        btnJoinRoom: document.getElementById('btn-join-room'),
-        netStatus: document.getElementById('network-status'),
-        btnTheme: document.getElementById('btn-theme'),
-        btnMute: document.getElementById('btn-mute'),
-        hudOpp: document.getElementById('hud-opponent'),
-        hudMe: document.getElementById('hud-player'),
-        oppName: document.getElementById('opp-name'),
-        oppAvatar: document.getElementById('opp-avatar'),
-        oppRole: document.getElementById('opp-role'),
-        oppScore: document.getElementById('opp-score'),
-        oppCardCount: document.getElementById('opp-card-count'),
-        oppTimer: document.getElementById('opp-timer'),
-        myName: document.getElementById('my-name'),
-        myRole: document.getElementById('my-role'),
-        myScore: document.getElementById('my-score'),
-        myTimer: document.getElementById('my-timer'),
-        variantBadge: document.getElementById('game-variant-badge'),
-        oppHand: document.getElementById('opponent-hand'),
-        myHand: document.getElementById('player-hand'),
-        battlefield: document.getElementById('battlefield'),
-        deckStack: document.getElementById('deck-stack'),
-        trumpCardEl: document.getElementById('trump-card-el'),
-        deckBackEl: document.getElementById('deck-back-el'),
-        deckCount: document.getElementById('deck-count'),
-        trumpIndicator: document.getElementById('trump-indicator'),
-        btnBito: document.getElementById('btn-bito'),
-        btnTake: document.getElementById('btn-take'),
-        btnPass: document.getElementById('btn-pass'),
-        btnMenu: document.getElementById('btn-menu'),
-        logDrawer: document.getElementById('log-drawer'),
-        logBody: document.getElementById('log-body'),
-        chatDrawer: document.getElementById('chat-drawer'),
-        chatBody: document.getElementById('chat-body'),
-        chatInput: document.getElementById('chat-input'),
-        resultModal: document.getElementById('result-modal'),
-        resultTitle: document.getElementById('result-title'),
-        resultDesc: document.getElementById('result-desc'),
-        resultScore: document.getElementById('result-score'),
-        btnRematch: document.getElementById('btn-rematch'),
-        btnResultMenu: document.getElementById('btn-result-menu')
+        lobby: id('lobby-screen'), game: id('game-screen'),
+        name: id('input-name'), segVariant: id('seg-variant'), segMode: id('seg-mode'), segPlayers: id('seg-players'),
+        offlineOpts: id('offline-options'), onlineOpts: id('online-options'), diff: id('select-difficulty'),
+        btnStartOffline: id('btn-start-offline'), btnCreateRoom: id('btn-create-room'),
+        createdBox: id('created-room-box'), roomCode: id('room-code-display'), btnCopy: id('btn-copy-code'),
+        waitRoom: id('waiting-room'), waitTitle: id('waiting-title'), waitPlayers: id('waiting-players'),
+        btnForceStart: id('btn-force-start'), inputCode: id('input-room-code'), btnJoin: id('btn-join-room'),
+        netStatus: id('network-status'), btnTheme: id('btn-theme'), btnMute: id('btn-mute'),
+        oppRow: id('opponents-row'), scoreboard: id('scoreboard-box'), scoreRows: id('scoreboard-rows'),
+        deckStack: id('deck-stack'), trumpEl: id('trump-card-el'), deckBack: id('deck-back-el'),
+        deckCount: id('deck-count'), trumpInd: id('trump-indicator'), battlefield: id('battlefield'),
+        myHand: id('player-hand'), hudMe: id('hud-player'), myName: id('my-name'), myRole: id('my-role'),
+        myScore: id('my-score'), varBadge: id('game-variant-badge'), myTimer: id('my-timer'),
+        btnBito: id('btn-bito'), btnTake: id('btn-take'), btnPass: id('btn-pass'), btnMenu: id('btn-menu'),
+        logDrawer: id('log-drawer'), logBody: id('log-body'), chatDrawer: id('chat-drawer'),
+        chatBody: id('chat-body'), chatInput: id('chat-input'),
+        modal: id('result-modal'), resTitle: id('result-title'), resDesc: id('result-desc'),
+        resScore: id('result-score'), btnRematch: id('btn-rematch'), btnResMenu: id('btn-result-menu')
       };
     }
 
     bindEvents() {
       this.el.btnTheme.onclick = () => {
         this.audio.click();
-        const isLight = document.body.getAttribute('data-theme') === 'light';
-        document.body.setAttribute('data-theme', isLight ? 'dark' : 'light');
+        document.body.setAttribute('data-theme', document.body.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
       };
-      this.el.btnMute.onclick = () => {
-        const muted = this.audio.toggleMute();
-        this.el.btnMute.textContent = muted ? '🔇' : '🔊';
-      };
+      this.el.btnMute.onclick = () => { this.el.btnMute.textContent = this.audio.toggleMute() ? '🔇' : '🔊'; };
 
-      this.el.segVariant.querySelectorAll('button').forEach(btn => {
-        btn.onclick = () => {
+      const setupSeg = (el, cb) => el.querySelectorAll('button').forEach(b => {
+        b.onclick = () => {
           this.audio.click();
-          this.el.segVariant.querySelectorAll('button').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          this.selectedVariant = btn.dataset.val;
+          el.querySelectorAll('button').forEach(x => x.classList.remove('active'));
+          b.classList.add('active'); cb(b.dataset.val);
         };
       });
-      this.el.segMode.querySelectorAll('button').forEach(btn => {
-        btn.onclick = () => {
-          this.audio.click();
-          this.el.segMode.querySelectorAll('button').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          this.mode = btn.dataset.val;
-          this.el.offlineOpts.classList.toggle('hidden', this.mode !== 'offline');
-          this.el.onlineOpts.classList.toggle('hidden', this.mode !== 'online');
-        };
+      setupSeg(this.el.segVariant, v => { this.selectedVariant = v; });
+      setupSeg(this.el.segPlayers, v => { this.selectedMaxPlayers = Number(v); });
+      setupSeg(this.el.segMode, v => {
+        this.mode = v;
+        this.el.offlineOpts.classList.toggle('hidden', v !== 'offline');
+        this.el.onlineOpts.classList.toggle('hidden', v !== 'online');
       });
 
-      this.el.btnStartOffline.onclick = () => {
-        this.audio.click();
-        this.startOffline();
-      };
+      this.el.btnStartOffline.onclick = () => { this.audio.click(); this.startOffline(); };
       this.el.btnCreateRoom.onclick = () => {
         this.audio.click();
         this.el.netStatus.textContent = 'Создание комнаты...';
-        this.network.createRoom();
+        this.network.createRoom(this.el.name.value.trim() || 'Хост', this.selectedMaxPlayers);
       };
-      this.el.btnCopyCode.onclick = () => {
-        navigator.clipboard.writeText(this.el.roomCodeDisplay.textContent);
-        this.showToast('Код скопирован!');
-      };
-      this.el.btnJoinRoom.onclick = () => {
-        const code = this.el.inputRoomCode.value.trim().toUpperCase();
+      this.el.btnCopy.onclick = () => { navigator.clipboard.writeText(this.el.roomCode.textContent); this.showToast('Код скопирован!'); };
+      this.el.btnJoin.onclick = () => {
+        const code = this.el.inputCode.value.trim().toUpperCase();
         if (code.length < 4) return this.showToast('Введите код комнаты');
         this.audio.click();
         this.el.netStatus.textContent = 'Подключение...';
-        this.network.joinRoom(code);
+        this.network.joinRoom(code, this.el.name.value.trim() || 'Игрок');
       };
+      this.el.btnForceStart.onclick = () => { if (this.network.isHost && this.lobbyPlayers.length >= 2) this.startOnlineHostGame(); };
 
       this.el.btnBito.onclick = () => this.onAction('bito');
       this.el.btnTake.onclick = () => this.onAction('take');
       this.el.btnPass.onclick = () => this.onAction('bito');
       this.el.btnMenu.onclick = () => this.goToLobby();
-      this.el.btnResultMenu.onclick = () => this.goToLobby();
+      this.el.btnResMenu.onclick = () => this.goToLobby();
       this.el.btnRematch.onclick = () => {
         this.audio.click();
-        this.el.resultModal.classList.add('hidden');
+        this.el.modal.classList.add('hidden');
         if (this.mode === 'offline') {
-          this.game.startNewRound(true);
-          this.render();
-          this.scheduleBotIfNeeded();
+          this.game.startNewRound(true); this.render(); this.scheduleBotIfNeeded();
         } else if (this.network.isHost) {
-          this.game.startNewRound(true);
-          this.syncState();
-          this.render();
+          this.game.startNewRound(true); this.syncState(); this.render();
         } else {
-          this.network.send({ type: 'rematchRequest' });
-          this.showToast('Запрос реванша отправлен');
+          this.network.send({ type: 'rematchRequest' }, 'host');
+          this.showToast('Запрос реванша отправлен хосту');
         }
       };
 
-      document.getElementById('btn-toggle-log').onclick = () => {
-        this.el.logDrawer.classList.toggle('hidden');
-        this.el.chatDrawer.classList.add('hidden');
+      document.getElementById('btn-toggle-score').onclick = () => {
+        this.el.scoreboard.style.display = this.el.scoreboard.style.display === 'block' ? 'none' : 'block';
       };
+      document.getElementById('btn-toggle-log').onclick = () => { this.el.logDrawer.classList.toggle('hidden'); this.el.chatDrawer.classList.add('hidden'); };
       document.getElementById('btn-close-log').onclick = () => this.el.logDrawer.classList.add('hidden');
-      document.getElementById('btn-toggle-chat').onclick = () => {
-        this.el.chatDrawer.classList.toggle('hidden');
-        this.el.logDrawer.classList.add('hidden');
-      };
+      document.getElementById('btn-toggle-chat').onclick = () => { this.el.chatDrawer.classList.toggle('hidden'); this.el.logDrawer.classList.add('hidden'); };
       document.getElementById('btn-close-chat').onclick = () => this.el.chatDrawer.classList.add('hidden');
-
-      document.querySelectorAll('.quick-phrases button').forEach(b => {
-        b.onclick = () => this.sendChatMessage(b.dataset.msg);
-      });
-      document.getElementById('btn-send-chat').onclick = () => {
-        this.sendChatMessage(this.el.chatInput.value.trim());
-        this.el.chatInput.value = '';
-      };
-      this.el.chatInput.addEventListener('keydown', e => {
-        if (e.key === 'Enter') {
-          this.sendChatMessage(this.el.chatInput.value.trim());
-          this.el.chatInput.value = '';
-        }
-      });
+      document.querySelectorAll('.quick-phrases button').forEach(b => b.onclick = () => this.sendChat(b.dataset.msg));
+      document.getElementById('btn-send-chat').onclick = () => { this.sendChat(this.el.chatInput.value.trim()); this.el.chatInput.value = ''; };
+      this.el.chatInput.addEventListener('keydown', e => { if (e.key === 'Enter') { this.sendChat(this.el.chatInput.value.trim()); this.el.chatInput.value = ''; } });
     }
 
     startOffline() {
-      this.mode = 'offline';
-      this.myIndex = 0;
-      const diff = this.el.diff.value;
-      this.bot = new BotAI(diff);
+      this.mode = 'offline'; this.myIndex = 0;
+      this.bot = new BotAI(this.el.diff.value);
       this.game = new Game(this.selectedVariant);
-      this.game.players[0].name = this.el.inputName.value.trim() || 'Игрок';
-      this.game.players[1].name = `Бот (${diff === 'easy' ? 'Легко' : diff === 'medium' ? 'Средне' : 'Сложно'})`;
-      this.game.players[1].avatar = '🤖';
-      this.game.players[1].isBot = true;
+      this.game.players = [
+        new Player(0, this.el.name.value.trim() || 'Игрок', '😎', false),
+        new Player(1, `Бот (${this.el.diff.value})`, '🤖', true)
+      ];
       this.game.startNewRound(false);
-      this.showScreen('game');
-      this.render();
-      this.startTimerLoop();
-      this.scheduleBotIfNeeded();
+      this.showScreen('game'); this.render(); this.startTimerLoop(); this.scheduleBotIfNeeded();
     }
 
-    handleNetworkEvent(evt, payload) {
+    startOnlineHostGame() {
+      this.mode = 'online'; this.myIndex = 0;
+      this.game = new Game(this.selectedVariant);
+      this.game.players = this.lobbyPlayers.map((lp, idx) => new Player(idx, lp.name, AVATARS[idx % AVATARS.length], false));
+      this.game.startNewRound(false);
+      this.network.send({ type: 'start', state: this.game.toState() });
+      this.showScreen('game'); this.render(); this.startTimerLoop();
+    }
+
+    handleNet(evt, data) {
       if (evt === 'roomCreated') {
-        this.el.createdRoomBox.classList.remove('hidden');
-        this.el.roomCodeDisplay.textContent = payload;
-        this.el.netStatus.textContent = 'Ожидание друга...';
+        this.myIndex = 0;
+        this.el.createdBox.classList.remove('hidden');
+        this.el.roomCode.textContent = data.code;
+        this.el.waitRoom.classList.remove('hidden');
+        this.el.netStatus.textContent = 'Отправьте код друзьям!';
+      } else if (evt === 'joined') {
+        this.myIndex = data.playerId;
+        this.el.waitRoom.classList.remove('hidden');
+        this.el.netStatus.textContent = 'В комнате. Ждём остальных...';
+      } else if (evt === 'lobbyUpdate') {
+        this.lobbyPlayers = data.players;
+        this.el.waitTitle.textContent = `Игроки (${data.players.length}/${data.maxPlayers})`;
+        this.el.waitPlayers.innerHTML = data.players.map((p, i) =>
+          `<div class="waiting-player"><span>${AVATARS[i % AVATARS.length]} ${p.name}</span><span>${i === 0 ? 'Хост' : 'Готов'}</span></div>`
+        ).join('');
+        this.el.btnForceStart.classList.toggle('hidden', !(this.network.isHost && data.players.length >= 2));
+      } else if (evt === 'roomFull' && this.network.isHost) {
+        this.showToast('Все собрались! Начинаем...');
+        setTimeout(() => this.startOnlineHostGame(), 800);
       } else if (evt === 'error') {
-        this.el.netStatus.textContent = payload;
-        this.showToast(payload);
-      } else if (evt === 'connected') {
-        this.mode = 'online';
-        this.el.netStatus.textContent = 'Подключено!';
-        const myName = this.el.inputName.value.trim() || 'Игрок';
-        if (payload.isHost) {
-          this.myIndex = 0;
-          this.game = new Game(this.selectedVariant);
-          this.game.players[0].name = myName;
-          this.game.players[1].name = 'Друг';
-          this.game.players[1].avatar = '🧑';
-          this.game.players[1].isBot = false;
-          this.game.startNewRound(false);
-          this.network.send({ type: 'start', state: this.game.toState() });
-          this.showScreen('game');
-          this.render();
-          this.startTimerLoop();
-        } else {
-          this.myIndex = 1;
-          this.network.send({ type: 'joinInfo', name: myName });
-        }
+        this.el.netStatus.textContent = data.message;
+        this.showToast(data.message);
       } else if (evt === 'data') {
-        this.handleNetworkData(payload);
-      } else if (evt === 'disconnected') {
-        this.showToast('Соединение потеряно. Попытка переподключения...');
-      }
-    }
-
-    handleNetworkData(msg) {
-      if (msg.type === 'joinInfo' && this.network.isHost) {
-        this.game.players[1].name = msg.name;
-        this.syncState();
-        this.render();
-      } else if (msg.type === 'start' || msg.type === 'state') {
-        this.game.applyState(msg.state);
-        if (!this.el.game.classList.contains('active')) {
-          this.showScreen('game');
-          this.startTimerLoop();
+        const msg = data.payload;
+        if (msg.type === 'start' || msg.type === 'state') {
+          this.game.applyState(msg.state);
+          if (!this.el.game.classList.contains('active')) { this.mode = 'online'; this.showScreen('game'); this.startTimerLoop(); }
+          this.el.modal.classList.toggle('hidden', this.game.status !== 'finished');
+          this.render();
+        } else if (msg.type === 'action' && this.network.isHost) {
+          this.executeAction(msg.playerId, msg.action, msg.cardId, msg.attackId);
+          this.syncState();
+        } else if (msg.type === 'chat') {
+          this.appendChat(msg.sender, msg.text);
+        } else if (msg.type === 'rematchRequest' && this.network.isHost) {
+          this.game.startNewRound(true); this.el.modal.classList.add('hidden'); this.syncState(); this.render();
         }
-        this.el.resultModal.classList.toggle('hidden', this.game.status !== 'finished');
-        this.render();
-      } else if (msg.type === 'action' && this.network.isHost) {
-        this.executeAction(1, msg.action, msg.cardId, msg.attackId);
-        this.syncState();
-      } else if (msg.type === 'chat') {
-        this.appendChat(msg.sender, msg.text);
-      } else if (msg.type === 'rematchRequest' && this.network.isHost) {
-        this.game.startNewRound(true);
-        this.el.resultModal.classList.add('hidden');
-        this.syncState();
-        this.render();
+      } else if (evt === 'peerDisconnected') {
+        this.showToast('Один из игроков временно отключился...');
       }
     }
 
-    syncState() {
-      if (this.mode === 'online' && this.network.isHost) {
-        this.network.send({ type: 'state', state: this.game.toState() });
-      }
-    }
+    syncState() { if (this.mode === 'online' && this.network.isHost) this.network.send({ type: 'state', state: this.game.toState() }); }
 
     onAction(action, cardId = null, attackId = null) {
       if (this.game.status !== 'playing') return;
       if (this.mode === 'online' && !this.network.isHost) {
-        this.network.send({ type: 'action', action, cardId, attackId });
+        this.network.send({ type: 'action', playerId: this.myIndex, action, cardId, attackId }, 'host');
         return;
       }
       if (this.executeAction(this.myIndex, action, cardId, attackId)) {
@@ -1460,24 +1279,13 @@
       }
     }
 
-    executeAction(playerIndex, action, cardId = null, attackId = null) {
+    executeAction(pIdx, action, cardId = null, attackId = null) {
       let ok = false;
-      if (action === 'attack') {
-        ok = this.game.attack(playerIndex, cardId);
-        if (ok) this.audio.cardSlap();
-      } else if (action === 'defend') {
-        ok = this.game.defend(playerIndex, cardId, attackId);
-        if (ok) this.audio.cardSlap();
-      } else if (action === 'transfer') {
-        ok = this.game.transfer(playerIndex, cardId);
-        if (ok) { this.audio.cardSlap(); this.showToast('Перевод!'); }
-      } else if (action === 'take') {
-        ok = this.game.declareTake(playerIndex);
-        if (ok) this.audio.take();
-      } else if (action === 'bito') {
-        ok = this.game.finishBito(playerIndex);
-        if (ok) this.audio.bito();
-      }
+      if (action === 'attack') { ok = this.game.attack(pIdx, cardId); if (ok) this.audio.cardSlap(); }
+      else if (action === 'defend') { ok = this.game.defend(pIdx, cardId, attackId); if (ok) this.audio.cardSlap(); }
+      else if (action === 'transfer') { ok = this.game.transfer(pIdx, cardId); if (ok) { this.audio.cardSlap(); this.showToast('Перевод!'); } }
+      else if (action === 'take') { ok = this.game.declareTake(pIdx); if (ok) this.audio.take(); }
+      else if (action === 'bito') { ok = this.game.finishBito(pIdx); if (ok) this.audio.bito(); }
       if (ok) this.render();
       return ok;
     }
@@ -1488,144 +1296,107 @@
       const isBotTurn = (this.game.attackerIndex === 1 && (this.game.table.length === 0 || this.game.table.every(p => p.defend) || this.game.defenderTaking))
                      || (this.game.defenderIndex === 1 && this.game.table.some(p => !p.defend) && !this.game.defenderTaking);
       if (!isBotTurn) return;
-
-      const delay = 800 + Math.random() * 700;
       this.botTimeout = setTimeout(() => {
-        if (this.game.status !== 'playing') return;
-        const move = this.bot.chooseAction(this.game, 1);
-        if (move.type === 'attack') this.executeAction(1, 'attack', move.card.id);
-        else if (move.type === 'defend') this.executeAction(1, 'defend', move.card.id, move.attackId);
-        else if (move.type === 'transfer') this.executeAction(1, 'transfer', move.card.id);
-        else if (move.type === 'take') this.executeAction(1, 'take');
-        else if (move.type === 'bito') this.executeAction(1, 'bito');
+        const m = this.bot.chooseAction(this.game, 1);
+        if (m.type === 'attack') this.executeAction(1, 'attack', m.card.id);
+        else if (m.type === 'defend') this.executeAction(1, 'defend', m.card.id, m.attackId);
+        else if (m.type === 'transfer') this.executeAction(1, 'transfer', m.card.id);
+        else if (m.type === 'take') this.executeAction(1, 'take');
+        else if (m.type === 'bito') this.executeAction(1, 'bito');
         this.scheduleBotIfNeeded();
-      }, delay);
+      }, 900 + Math.random() * 500);
     }
 
     startTimerLoop() {
       clearInterval(this.timerInterval);
       this.timerInterval = setInterval(() => {
         if (this.game.status !== 'playing') return;
-        if (this.mode === 'offline' && !this.network.isHost) {
-          this.el.myTimer.classList.add('hidden');
-          this.el.oppTimer.classList.add('hidden');
-          return;
-        }
         this.game.turnTimer = Math.max(0, this.game.turnTimer - 1);
-        const isMyTurn = this.isPlayerActive(this.myIndex);
-        this.el.myTimer.classList.toggle('hidden', !isMyTurn);
-        this.el.oppTimer.classList.toggle('hidden', isMyTurn);
-        const activeTimer = isMyTurn ? this.el.myTimer : this.el.oppTimer;
-        activeTimer.textContent = this.game.turnTimer;
-        activeTimer.classList.toggle('urgent', this.game.turnTimer <= 7);
-
+        const myTurn = this.isPlayerActive(this.myIndex);
+        this.el.myTimer.classList.toggle('hidden', !myTurn);
+        this.el.myTimer.textContent = this.game.turnTimer;
+        this.el.myTimer.classList.toggle('urgent', this.game.turnTimer <= 7);
         if (this.game.turnTimer === 0 && (this.mode === 'offline' || this.network.isHost)) {
-          const activeIdx = this.game.table.some(p => !p.defend) && !this.game.defenderTaking
-            ? this.game.defenderIndex : this.game.attackerIndex;
-          if (activeIdx === this.game.defenderIndex) this.executeAction(activeIdx, 'take');
-          else this.executeAction(activeIdx, 'bito');
+          const activeIdx = this.game.table.some(p => !p.defend) && !this.game.defenderTaking ? this.game.defenderIndex : this.game.attackerIndex;
+          this.executeAction(activeIdx, activeIdx === this.game.defenderIndex ? 'take' : 'bito');
           this.syncState();
         }
       }, 1000);
     }
 
     isPlayerActive(idx) {
-      if (this.game.status !== 'playing') return false;
-      const undefeated = this.game.table.some(p => !p.defend);
+      if (this.game.status !== 'playing' || this.game.players[idx]?.finished) return false;
       if (this.game.defenderTaking) return idx === this.game.attackerIndex;
-      if (undefeated) return idx === this.game.defenderIndex;
-      return idx === this.game.attackerIndex;
+      return this.game.table.some(p => !p.defend) ? idx === this.game.defenderIndex : idx === this.game.attackerIndex;
     }
 
-    createCardEl(card, extraClass = '') {
+    createCardEl(card, extra = '') {
       const div = document.createElement('div');
-      const color = isRedSuit(card.suit) ? 'red' : 'black';
-      const isTrump = card.suit === this.game.deck.trumpSuit ? 'trump-glow' : '';
-      div.className = `card ${color} ${isTrump} ${extraClass}`.trim();
-      div.innerHTML = `
-        <div class="card-corner"><span>${card.rank}</span><span>${card.suit}</span></div>
-        <div class="card-center">${card.suit}</div>
-        <div class="card-corner bottom"><span>${card.rank}</span><span>${card.suit}</span></div>
-      `;
+      div.className = `card ${isRedSuit(card.suit) ? 'red' : 'black'} ${card.suit === this.game.deck.trumpSuit ? 'trump-glow' : ''} ${extra}`.trim();
+      div.innerHTML = `<div class="card-corner"><span>${card.rank}</span><span>${card.suit}</span></div><div class="card-center">${card.suit}</div><div class="card-corner bottom"><span>${card.rank}</span><span>${card.suit}</span></div>`;
       return div;
     }
 
-    animateCardFlight(fromEl, toEl, card) {
-      if (!fromEl || !toEl) return;
-      const r1 = fromEl.getBoundingClientRect();
-      const r2 = toEl.getBoundingClientRect();
-      const ghost = this.createCardEl(card, 'flying-card');
-      ghost.style.left = `${r1.left}px`;
-      ghost.style.top = `${r1.top}px`;
-      document.body.appendChild(ghost);
-      requestAnimationFrame(() => {
-        ghost.style.transform = `translate(${r2.left - r1.left}px, ${r2.top - r1.top}px)`;
-        ghost.style.opacity = '0.2';
-      });
-      setTimeout(() => ghost.remove(), 360);
-    }
-
     render() {
-      const me = this.game.players[this.myIndex];
-      const opp = this.game.players[1 - this.myIndex];
-
+      const me = this.game.players[this.myIndex] || this.game.players[0];
       this.el.myName.textContent = me.name;
-      this.el.oppName.textContent = opp.name;
-      this.el.oppAvatar.textContent = opp.avatar;
-      this.el.myScore.textContent = `Счёт: ${me.score}`;
-      this.el.oppScore.textContent = `Счёт: ${opp.score}`;
-      this.el.oppCardCount.textContent = `🃏 ${opp.hand.length}`;
-      this.el.variantBadge.textContent = this.game.variant === 'podkidnoy' ? 'Подкидной' : 'Переводной';
+      this.el.myScore.textContent = `Побед: ${me.wins} | Пораж.: ${me.losses}`;
+      this.el.varBadge.textContent = this.game.variant === 'podkidnoy' ? 'Подкидной' : 'Переводной';
+      this.el.myRole.textContent = me.finished ? 'Вышел 🏆' : (this.game.attackerIndex === this.myIndex ? 'Атака' : (this.game.defenderIndex === this.myIndex ? (this.game.defenderTaking ? 'Берёт...' : 'Защита') : 'Ждёт'));
+      this.el.hudMe.classList.toggle('active-turn', this.isPlayerActive(this.myIndex));
 
-      const myActive = this.isPlayerActive(this.myIndex);
-      const oppActive = this.isPlayerActive(1 - this.myIndex);
-      this.el.hudMe.classList.toggle('active-turn', myActive);
-      this.el.hudOpp.classList.toggle('active-turn', oppActive);
+      const sorted = [...this.game.players].sort((a, b) => b.wins - a.wins || a.losses - b.losses);
+      const topWins = sorted[0]?.wins || 0;
+      this.el.scoreRows.innerHTML = sorted.map(p =>
+        `<div class="score-row ${p.wins > 0 && p.wins === topWins ? 'leader' : ''}"><span>${p.name}</span><span>${p.wins}В / ${p.losses}П</span></div>`
+      ).join('');
 
-      this.el.myRole.textContent = this.game.attackerIndex === this.myIndex ? 'Атака' : (this.game.defenderTaking ? 'Берёт...' : 'Защита');
-      this.el.oppRole.textContent = this.game.attackerIndex === (1 - this.myIndex) ? 'Атака' : (this.game.defenderTaking ? 'Берёт...' : 'Защита');
+      this.el.oppRow.innerHTML = '';
+      this.game.players.forEach((p, idx) => {
+        if (idx === this.myIndex) return;
+        const role = p.finished ? 'Вышел 🏆' : (this.game.attackerIndex === idx ? 'Атака' : (this.game.defenderIndex === idx ? (this.game.defenderTaking ? 'Берёт...' : 'Защита') : 'Ждёт'));
+        const seat = document.createElement('div');
+        seat.className = `opp-seat ${this.isPlayerActive(idx) ? 'active-turn' : ''} ${p.finished ? 'finished' : ''}`;
+        const backs = '<div class="card back"></div>'.repeat(Math.min(6, p.hand.length));
+        seat.innerHTML = `
+          <div class="opp-header">
+            <div class="avatar">${p.avatar}</div>
+            <div class="opp-meta"><span class="player-name">${p.name}</span><span class="player-role">${role}</span></div>
+          </div>
+          <div class="opp-bottom"><div class="mini-cards">${backs}</div><span>🃏 ${p.hand.length}</span></div>
+        `;
+        this.el.oppRow.appendChild(seat);
+      });
 
       const deckLen = this.game.deck.cards.length;
       this.el.deckCount.textContent = deckLen;
       this.el.deckStack.classList.toggle('hidden', deckLen === 0);
-      this.el.trumpIndicator.classList.toggle('hidden', deckLen > 0);
-      this.el.trumpIndicator.textContent = this.game.deck.trumpSuit;
-      this.el.trumpIndicator.style.color = isRedSuit(this.game.deck.trumpSuit) ? '#ef4444' : '#f8fafc';
-      this.el.trumpCardEl.innerHTML = '';
-      if (this.game.deck.trumpCard && deckLen > 0) {
-        this.el.trumpCardEl.appendChild(this.createCardEl(this.game.deck.trumpCard));
-      }
-      this.el.deckBackEl.classList.toggle('hidden', deckLen <= 1);
-
-      this.el.oppHand.innerHTML = '';
-      for (let i = 0; i < opp.hand.length; i++) {
-        const back = document.createElement('div');
-        back.className = 'card back';
-        this.el.oppHand.appendChild(back);
-      }
+      this.el.trumpInd.classList.toggle('hidden', deckLen > 0);
+      this.el.trumpInd.textContent = this.game.deck.trumpSuit;
+      this.el.trumpInd.style.color = isRedSuit(this.game.deck.trumpSuit) ? '#ef4444' : '#f8fafc';
+      this.el.trumpEl.innerHTML = '';
+      if (this.game.deck.trumpCard && deckLen > 0) this.el.trumpEl.appendChild(this.createCardEl(this.game.deck.trumpCard));
+      this.el.deckBack.classList.toggle('hidden', deckLen <= 1);
 
       this.el.battlefield.innerHTML = '';
       this.game.table.forEach(pair => {
-        const pEl = document.createElement('div');
-        pEl.className = 'pair';
+        const pEl = document.createElement('div'); pEl.className = 'pair';
         pEl.appendChild(this.createCardEl(pair.attack, 'attack-card'));
-        if (pair.defend) {
-          pEl.appendChild(this.createCardEl(pair.defend, 'defend-card'));
-        }
+        if (pair.defend) pEl.appendChild(this.createCardEl(pair.defend, 'defend-card'));
         this.el.battlefield.appendChild(pEl);
       });
 
       this.el.myHand.innerHTML = '';
-      const isAttacker = this.game.attackerIndex === this.myIndex;
+      const isAtk = this.game.attackerIndex === this.myIndex;
+      const isDef = this.game.defenderIndex === this.myIndex;
       me.hand.forEach(card => {
-        const canAtk = isAttacker && this.game.canAttackWith(card);
-        const canTrf = !isAttacker && this.game.canTransferWith(card);
-        const canDef = !isAttacker && !this.game.defenderTaking && this.game.table.some(p => !p.defend && this.game.canBeat(p.attack, card));
+        const canAtk = isAtk && this.game.canAttackWith(card);
+        const canTrf = isDef && this.game.canTransferWith(card);
+        const canDef = isDef && !this.game.defenderTaking && this.game.table.some(p => !p.defend && this.game.canBeat(p.attack, card));
         const playable = (canAtk || canDef || canTrf) && this.game.status === 'playing';
         const cEl = this.createCardEl(card, playable ? 'playable' : '');
         cEl.onclick = () => {
           if (!playable) return;
-          this.animateCardFlight(cEl, this.el.battlefield, card);
           if (canAtk) this.onAction('attack', card.id);
           else if (canTrf) this.onAction('transfer', card.id);
           else if (canDef) this.onAction('defend', card.id);
@@ -1633,8 +1404,8 @@
         this.el.myHand.appendChild(cEl);
       });
 
-      const canBito = isAttacker && this.game.table.length > 0 && (this.game.defenderTaking || this.game.table.every(p => p.defend));
-      const canTake = !isAttacker && !this.game.defenderTaking && this.game.table.some(p => !p.defend);
+      const canBito = isAtk && this.game.table.length > 0 && (this.game.defenderTaking || this.game.table.every(p => p.defend));
+      const canTake = isDef && !this.game.defenderTaking && this.game.table.some(p => !p.defend);
       this.el.btnBito.classList.toggle('hidden', !canBito || this.game.defenderTaking);
       this.el.btnPass.classList.toggle('hidden', !(canBito && this.game.defenderTaking));
       this.el.btnTake.classList.toggle('hidden', !canTake);
@@ -1643,61 +1414,49 @@
       this.el.logBody.scrollTop = this.el.logBody.scrollHeight;
 
       if (this.game.status === 'finished') {
-        this.el.resultModal.classList.remove('hidden');
-        if (this.game.winnerIndex === -1) {
-          this.el.resultTitle.textContent = 'Ничья!';
-          this.el.resultDesc.textContent = 'Карты закончились одновременно.';
-        } else if (this.game.winnerIndex === this.myIndex) {
-          this.el.resultTitle.textContent = 'Победа! 🎉';
-          this.el.resultDesc.textContent = 'Вы избавились от всех карт первым!';
-          this.audio.win();
+        this.el.modal.classList.remove('hidden');
+        if (this.game.loserIndex === -1) {
+          this.el.resTitle.textContent = 'Ничья!';
+          this.el.resDesc.textContent = 'Все вышли одновременно.';
         } else {
-          this.el.resultTitle.textContent = 'Поражение';
-          this.el.resultDesc.textContent = `${opp.name} оказался быстрее.`;
-          this.audio.lose();
+          const loser = this.game.players[this.game.loserIndex];
+          this.el.resTitle.textContent = this.game.loserIndex === this.myIndex ? 'Вы проиграли 😅' : 'Победа! 🎉';
+          this.el.resDesc.textContent = `В дураках остался: ${loser.name}`;
+          if (this.game.loserIndex === this.myIndex) this.audio.lose(); else this.audio.win();
         }
-        this.el.resultScore.textContent = `${me.name} ${me.score} : ${opp.score} ${opp.name}`;
+        this.el.resScore.innerHTML = sorted.map(p => `<div class="score-row"><span>${p.name}</span><strong>${p.wins} побед / ${p.losses} пораж.</strong></div>`).join('');
       }
     }
 
-    sendChatMessage(text) {
+    sendChat(text) {
       if (!text) return;
-      const sender = this.game.players[this.myIndex].name;
+      const sender = this.game.players[this.myIndex]?.name || this.el.name.value;
       this.appendChat(sender, text);
-      if (this.mode === 'online') {
-        this.network.send({ type: 'chat', sender, text });
-      }
+      if (this.mode === 'online') this.network.send({ type: 'chat', sender, text });
     }
-
-    appendChat(sender, text) {
-      const div = document.createElement('div');
-      div.innerHTML = `<strong>${sender}:</strong> ${text.replace(/</g, '&lt;')}`;
-      this.el.chatBody.appendChild(div);
+    appendChat(s, t) {
+      const d = document.createElement('div');
+      d.innerHTML = `<strong>${s}:</strong> ${t.replace(/</g, '&lt;')}`;
+      this.el.chatBody.appendChild(d);
       this.el.chatBody.scrollTop = this.el.chatBody.scrollHeight;
     }
-
     showScreen(name) {
       this.el.lobby.classList.toggle('active', name === 'lobby');
       this.el.game.classList.toggle('active', name === 'game');
     }
-
     goToLobby() {
       this.audio.click();
-      clearInterval(this.timerInterval);
-      clearTimeout(this.botTimeout);
+      clearInterval(this.timerInterval); clearTimeout(this.botTimeout);
       this.network.destroy();
-      this.el.resultModal.classList.add('hidden');
-      this.el.createdRoomBox.classList.add('hidden');
+      this.el.modal.classList.add('hidden');
+      this.el.createdBox.classList.add('hidden');
+      this.el.waitRoom.classList.add('hidden');
       this.el.netStatus.textContent = '';
       this.showScreen('lobby');
     }
-
     showToast(text) {
-      const t = document.createElement('div');
-      t.className = 'toast';
-      t.textContent = text;
-      document.body.appendChild(t);
-      setTimeout(() => t.remove(), 2200);
+      const t = document.createElement('div'); t.className = 'toast'; t.textContent = text;
+      document.body.appendChild(t); setTimeout(() => t.remove(), 2200);
     }
   }
 
