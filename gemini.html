@@ -3,504 +3,605 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Neon Snake Ultimate</title>
+<title>Дурак Online</title>
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
 <style>
   :root {
-    --bg: #070914;
-    --panel: rgba(12, 17, 36, 0.88);
-    --border: rgba(0, 243, 255, 0.35);
-    --neon-cyan: #00f3ff;
-    --neon-pink: #ff007f;
-    --neon-green: #00ff88;
-    --neon-gold: #ffd700;
-    --neon-purple: #b026ff;
-    --text: #eef6ff;
-    --muted: #8aa0c2;
+    --bg: #0f172a;
+    --table: #14532d;
+    --table-border: #78350f;
+    --panel: rgba(15, 23, 42, 0.85);
+    --text: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent: #eab308;
+    --accent-hover: #ca8a04;
+    --danger: #ef4444;
+    --success: #22c55e;
+    --card-bg: #ffffff;
+    --card-border: #cbd5e1;
+    --card-red: #dc2626;
+    --card-black: #0f172a;
+    --shadow: 0 10px 25px rgba(0,0,0,0.4);
   }
-
-  * {
-    box-sizing: border-box;
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-tap-highlight-color: transparent;
+  [data-theme="light"] {
+    --bg: #e2e8f0;
+    --table: #15803d;
+    --table-border: #92400e;
+    --panel: rgba(255, 255, 255, 0.9);
+    --text: #0f172a;
+    --text-muted: #475569;
+    --shadow: 0 10px 25px rgba(0,0,0,0.15);
   }
-
-  html, body {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    height: 100%;
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100dvh;
     overflow: hidden;
-    background: radial-gradient(circle at 50% 35%, #111834 0%, var(--bg) 70%);
-    color: var(--text);
-    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
+    transition: background 0.3s, color 0.3s;
   }
 
-  #app {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    max-width: 900px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 12px 12px;
-    gap: 8px;
-  }
-
-  /* HUD Bar */
-  .hud {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 8px 12px;
-    box-shadow: 0 0 18px rgba(0, 243, 255, 0.12);
-    z-index: 5;
-  }
-
-  .hud-stats {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-    font-size: 13px;
-  }
-
-  .stat {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.15;
-  }
-
-  .stat-label {
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--muted);
-  }
-
-  .stat-val {
-    font-weight: 700;
-    font-size: 15px;
-    color: var(--neon-cyan);
-    text-shadow: 0 0 8px rgba(0, 243, 255, 0.5);
-  }
-
-  .stat-val.gold { color: var(--neon-gold); text-shadow: 0 0 8px rgba(255, 215, 0, 0.5); }
-  .stat-val.pink { color: var(--neon-pink); text-shadow: 0 0 8px rgba(255, 0, 127, 0.5); }
-  .stat-val.green { color: var(--neon-green); text-shadow: 0 0 8px rgba(0, 255, 136, 0.5); }
-
-  .boost-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    min-width: 90px;
-  }
-
-  .boost-bar {
-    width: 100%;
-    height: 8px;
-    background: rgba(255, 255, 255, 0.08);
-    border-radius: 99px;
-    overflow: hidden;
-    border: 1px solid rgba(0, 243, 255, 0.25);
-  }
-
-  .boost-fill {
-    height: 100%;
-    width: 100%;
-    background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple));
-    box-shadow: 0 0 10px var(--neon-cyan);
-    transition: width 0.05s linear;
-  }
-
-  .hud-actions {
-    display: flex;
-    gap: 6px;
-  }
-
-  .icon-btn {
-    background: rgba(0, 243, 255, 0.08);
-    border: 1px solid var(--border);
-    color: var(--text);
-    border-radius: 8px;
-    padding: 6px 10px;
-    font-size: 14px;
+  /* Buttons & Inputs */
+  button {
     cursor: pointer;
-    transition: 0.15s;
-  }
-
-  .icon-btn:hover, .icon-btn:active {
-    background: rgba(0, 243, 255, 0.22);
-    box-shadow: 0 0 10px rgba(0, 243, 255, 0.35);
-  }
-
-  /* Canvas Stage */
-  .stage {
-    position: relative;
-    flex: 1;
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 0;
-  }
-
-  canvas {
-    background: #050711;
-    border: 2px solid var(--neon-cyan);
-    border-radius: 10px;
-    box-shadow: 0 0 28px rgba(0, 243, 255, 0.22), inset 0 0 24px rgba(0, 243, 255, 0.08);
-    touch-action: none;
-    display: block;
-  }
-
-  .flash-overlay {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    border-radius: 10px;
-    opacity: 0;
-    background: radial-gradient(circle, rgba(255, 215, 0, 0.45), transparent 70%);
-    transition: opacity 0.25s ease-out;
-  }
-
-  /* Overlays */
-  .overlay {
-    position: absolute;
-    inset: 0;
-    background: rgba(5, 7, 18, 0.88);
-    backdrop-filter: blur(6px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 20;
-    padding: 16px;
-  }
-
-  .overlay.hidden { display: none; }
-
-  .modal {
-    width: 100%;
-    max-width: 440px;
-    max-height: 92vh;
-    overflow-y: auto;
-    background: linear-gradient(160deg, rgba(16, 23, 48, 0.96), rgba(8, 11, 24, 0.98));
-    border: 1px solid var(--neon-cyan);
-    border-radius: 16px;
-    padding: 22px 20px;
-    text-align: center;
-    box-shadow: 0 0 35px rgba(0, 243, 255, 0.25);
-  }
-
-  h1.title {
-    margin: 0 0 6px;
-    font-size: 28px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    background: linear-gradient(90deg, var(--neon-cyan), var(--neon-pink));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    text-shadow: 0 0 20px rgba(0, 243, 255, 0.25);
-  }
-
-  .subtitle {
-    margin: 0 0 16px;
-    font-size: 13px;
-    color: var(--muted);
-  }
-
-  .section-label {
-    text-align: left;
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--muted);
-    margin: 12px 0 6px;
-  }
-
-  .diff-grid {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
-  }
-
-  .diff-btn {
-    padding: 8px 4px;
-    border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    background: rgba(255, 255, 255, 0.04);
-    color: var(--text);
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: 0.15s;
-  }
-
-  .diff-btn.active {
-    border-color: var(--neon-cyan);
-    background: rgba(0, 243, 255, 0.18);
-    color: var(--neon-cyan);
-    box-shadow: 0 0 12px rgba(0, 243, 255, 0.35);
-  }
-
-  .toggle-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 10px;
-    padding: 10px 12px;
-    margin-top: 12px;
-    font-size: 13px;
-    cursor: pointer;
-  }
-
-  .toggle-row input {
-    width: 18px;
-    height: 18px;
-    accent-color: var(--neon-cyan);
-    cursor: pointer;
-  }
-
-  .primary-btn {
-    width: 100%;
-    margin-top: 16px;
-    padding: 12px 16px;
-    font-size: 16px;
-    font-weight: 800;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     border: none;
     border-radius: 10px;
-    cursor: pointer;
-    color: #050711;
-    background: linear-gradient(90deg, var(--neon-cyan), var(--neon-green));
-    box-shadow: 0 0 20px rgba(0, 243, 255, 0.4);
-    transition: transform 0.12s, box-shadow 0.15s;
-  }
-
-  .primary-btn:hover { box-shadow: 0 0 28px rgba(0, 255, 136, 0.6); }
-  .primary-btn:active { transform: scale(0.98); }
-
-  .secondary-btn {
-    width: 100%;
-    margin-top: 8px;
-    padding: 10px 16px;
-    font-size: 14px;
+    padding: 10px 18px;
+    font-size: 15px;
     font-weight: 600;
-    border: 1px solid var(--border);
+    transition: transform 0.1s, background 0.2s, opacity 0.2s;
+    background: var(--accent);
+    color: #0f172a;
+  }
+  button:hover:not(:disabled) { background: var(--accent-hover); transform: translateY(-1px); }
+  button:active:not(:disabled) { transform: scale(0.97); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.secondary { background: #334155; color: #f8fafc; }
+  button.secondary:hover:not(:disabled) { background: #475569; }
+  button.danger { background: var(--danger); color: #fff; }
+  button.success { background: var(--success); color: #fff; }
+  input, select {
+    padding: 10px 14px;
     border-radius: 10px;
-    cursor: pointer;
+    border: 1px solid #475569;
+    background: var(--bg);
     color: var(--text);
-    background: rgba(255, 255, 255, 0.05);
+    font-size: 15px;
+    outline: none;
   }
+  input:focus, select:focus { border-color: var(--accent); }
 
-  .secondary-btn:hover { background: rgba(0, 243, 255, 0.14); }
+  /* Screens */
+  .screen { display: none; width: 100%; height: 100%; flex-direction: column; }
+  .screen.active { display: flex; }
 
-  .leaderboard {
-    margin-top: 14px;
-    background: rgba(0, 0, 0, 0.35);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 10px;
-    padding: 8px 12px;
-    text-align: left;
-  }
-
-  .lb-row {
+  /* Top Controls */
+  .top-bar {
+    position: fixed;
+    top: 10px;
+    right: 12px;
+    z-index: 100;
     display: flex;
-    justify-content: space-between;
-    font-size: 12px;
-    padding: 4px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  }
-  .lb-row:last-child { border-bottom: none; }
-  .lb-rank { color: var(--neon-gold); font-weight: 700; width: 24px; }
-  .lb-meta { color: var(--muted); }
-  .lb-score { color: var(--neon-cyan); font-weight: 700; }
-
-  .stats-box {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
     gap: 8px;
-    margin: 14px 0;
+  }
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid rgba(148,163,184,0.3);
   }
 
-  .s-card {
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+  /* Lobby */
+  #lobby-screen {
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    overflow-y: auto;
+  }
+  .lobby-card {
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(148,163,184,0.2);
+    border-radius: 20px;
+    padding: 28px;
+    width: 100%;
+    max-width: 440px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .lobby-card h1 { text-align: center; font-size: 28px; letter-spacing: 1px; }
+  .lobby-card h1 span { color: var(--accent); }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group label { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+  .segmented { display: flex; background: var(--bg); border-radius: 10px; padding: 4px; gap: 4px; }
+  .segmented button { flex: 1; background: transparent; color: var(--text-muted); padding: 8px; font-size: 14px; }
+  .segmented button.active { background: var(--accent); color: #0f172a; }
+  .room-code-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg);
+    padding: 10px 14px;
     border-radius: 10px;
-    padding: 10px;
+    border: 1px dashed var(--accent);
+    font-family: monospace;
+    font-size: 20px;
+    letter-spacing: 3px;
+  }
+  .status-text { font-size: 13px; color: var(--accent); text-align: center; min-height: 18px; }
+  .hidden { display: none !important; }
+
+  /* Game Table */
+  #game-screen {
+    position: relative;
+    background: radial-gradient(circle at center, #166534 0%, #14532d 70%, #052e16 100%);
+    padding: 8px;
+  }
+  .hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 12px;
+    background: var(--panel);
+    border-radius: 14px;
+    margin: 0 auto;
+    width: 100%;
+    max-width: 900px;
+    z-index: 10;
+    border: 2px solid transparent;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .hud.active-turn {
+    border-color: var(--accent);
+    box-shadow: 0 0 15px rgba(234,179,8,0.5);
+  }
+  .player-info { display: flex; align-items: center; gap: 10px; }
+  .avatar { font-size: 24px; background: var(--bg); width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .player-meta { display: flex; flex-direction: column; }
+  .player-name { font-weight: 700; font-size: 14px; }
+  .player-role { font-size: 12px; color: var(--accent); }
+  .hud-stats { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 600; }
+  .timer-badge {
+    background: var(--bg);
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-family: monospace;
+    font-size: 14px;
+    color: var(--accent);
+  }
+  .timer-badge.urgent { color: var(--danger); animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: 0.4; } }
+
+  /* Center Area */
+  .table-center {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    width: 100%;
+    max-width: 1000px;
+    margin: 0 auto;
+    min-height: 0;
+  }
+  .deck-area {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    z-index: 5;
+  }
+  .deck-stack { position: relative; width: 70px; height: 100px; }
+  .trump-card-under {
+    position: absolute;
+    left: 22px;
+    top: 0;
+    transform: rotate(90deg);
+    z-index: 1;
+  }
+  .deck-back { position: absolute; left: 0; top: 0; z-index: 2; }
+  .deck-count {
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--panel);
+    padding: 2px 8px;
+    border-radius: 10px;
+    z-index: 3;
+  }
+  .trump-indicator {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--panel);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    border: 2px solid var(--accent);
   }
 
-  .s-card .lbl { font-size: 11px; color: var(--muted); }
-  .s-card .val { font-size: 20px; font-weight: 800; color: var(--neon-cyan); }
+  .battlefield {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 12px 90px;
+    max-width: 780px;
+    min-height: 140px;
+  }
+  .pair {
+    position: relative;
+    width: 76px;
+    height: 112px;
+  }
+  .pair .card.attack-card { position: absolute; top: 0; left: 0; z-index: 1; }
+  .pair .card.defend-card { position: absolute; top: 18px; left: 16px; z-index: 2; transform: rotate(8deg); }
 
-  .legend {
+  /* Cards */
+  .card {
+    width: 72px;
+    height: 104px;
+    background: var(--card-bg);
+    border: 1.5px solid var(--card-border);
+    border-radius: 8px;
+    position: relative;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.3);
+    user-select: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 5px;
+    font-weight: 800;
+    transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s;
+  }
+  .card.red { color: var(--card-red); }
+  .card.black { color: var(--card-black); }
+  .card.back {
+    background: repeating-linear-gradient(45deg, #1e3a8a, #1e3a8a 8px, #2563eb 8px, #2563eb 16px);
+    border: 3px solid #fff;
+  }
+  .card-corner { font-size: 14px; line-height: 1; display: flex; flex-direction: column; align-items: center; width: fit-content; }
+  .card-corner.bottom { align-self: flex-end; transform: rotate(180deg); }
+  .card-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 28px;
+    line-height: 1;
+  }
+  .card.trump-glow { border-color: var(--accent); box-shadow: 0 0 8px rgba(234,179,8,0.6); }
+
+  /* Hands */
+  .hand-container {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 60px;
+    padding: 4px 8px;
+    position: relative;
+  }
+  .opponent-hand .card { width: 48px; height: 70px; margin-left: -26px; }
+  .opponent-hand .card:first-child { margin-left: 0; }
+
+  .player-hand {
+    min-height: 122px;
+    overflow-x: auto;
+    overflow-y: visible;
+    padding-top: 18px;
+    padding-bottom: 6px;
+  }
+  .player-hand .card {
+    margin-left: -18px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .player-hand .card:first-child { margin-left: 0; }
+  .player-hand .card:hover, .player-hand .card.selected {
+    transform: translateY(-16px) scale(1.06);
+    z-index: 20;
+    box-shadow: 0 12px 20px rgba(0,0,0,0.45);
+  }
+  .player-hand .card.playable {
+    border-color: var(--success);
+    box-shadow: 0 0 10px rgba(34,197,94,0.6);
+  }
+
+  /* Action Bar */
+  .action-bar {
     display: flex;
     justify-content: center;
     gap: 10px;
+    padding: 6px;
+    z-index: 15;
     flex-wrap: wrap;
-    margin-top: 10px;
-    font-size: 11px;
-    color: var(--muted);
+  }
+  .action-bar button { padding: 9px 20px; font-size: 14px; }
+
+  /* Side panels (Log & Chat) */
+  .floating-tools {
+    position: fixed;
+    right: 12px;
+    bottom: 140px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 40;
+  }
+  .drawer {
+    position: fixed;
+    right: 12px;
+    bottom: 190px;
+    width: 280px;
+    max-width: calc(100vw - 24px);
+    height: 300px;
+    background: var(--panel);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(148,163,184,0.3);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    z-index: 50;
+    box-shadow: var(--shadow);
+  }
+  .drawer-header {
+    padding: 8px 12px;
+    font-weight: 700;
+    font-size: 13px;
+    border-bottom: 1px solid rgba(148,163,184,0.2);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 12px;
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .quick-phrases { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; border-top: 1px solid rgba(148,163,184,0.2); }
+  .quick-phrases button { font-size: 11px; padding: 4px 8px; border-radius: 6px; background: #334155; color: #fff; }
+  .chat-input-row { display: flex; gap: 4px; padding: 6px; }
+  .chat-input-row input { flex: 1; padding: 6px 8px; font-size: 12px; }
+  .chat-input-row button { padding: 6px 10px; font-size: 12px; }
+
+  /* Flying Card Animation */
+  .flying-card {
+    position: fixed;
+    pointer-events: none;
+    z-index: 999;
+    transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.35s;
   }
 
-  /* Footer */
-  .footer {
-    width: 100%;
+  /* Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.65);
+    backdrop-filter: blur(4px);
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    font-size: 11px;
-    color: var(--muted);
-    padding: 0 4px;
-    gap: 8px;
+    justify-content: center;
+    z-index: 200;
+    padding: 16px;
+  }
+  .modal {
+    background: var(--panel);
+    border: 1px solid rgba(148,163,184,0.3);
+    border-radius: 20px;
+    padding: 28px;
+    text-align: center;
+    max-width: 360px;
+    width: 100%;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .modal h2 { font-size: 26px; }
+  .toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(15,23,42,0.92);
+    color: #fff;
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 300;
+    pointer-events: none;
+    border: 1px solid var(--accent);
   }
 
-  .footer a {
-    color: var(--neon-cyan);
-    text-decoration: none;
-  }
-
-  .mobile-boost {
-    display: none;
-    padding: 6px 14px;
-    border-radius: 99px;
-    border: 1px solid var(--neon-cyan);
-    background: rgba(0, 243, 255, 0.14);
-    color: var(--neon-cyan);
-    font-weight: 700;
-    font-size: 12px;
-  }
-
-  @media (max-width: 768px) {
-    .hud-stats { gap: 8px; }
-    .stat-val { font-size: 14px; }
-    .mobile-boost { display: inline-flex; align-items: center; gap: 4px; }
-    .desktop-hint { display: none; }
+  @media (max-width: 640px) {
+    .battlefield { padding: 8px 8px 8px 80px; gap: 8px; }
+    .pair { width: 62px; height: 92px; }
+    .card { width: 58px; height: 86px; padding: 3px; }
+    .card-center { font-size: 22px; }
+    .card-corner { font-size: 12px; }
+    .deck-stack { width: 54px; height: 80px; }
+    .deck-area { left: 6px; }
+    .trump-card-under { left: 16px; }
+    .player-hand .card { margin-left: -14px; }
   }
 </style>
 </head>
 <body>
-<div id="app">
-  <!-- HUD -->
-  <header class="hud">
+
+<div class="top-bar">
+  <button class="icon-btn" id="btn-theme" title="Сменить тему">🌓</button>
+  <button class="icon-btn" id="btn-mute" title="Звук">🔊</button>
+</div>
+
+<!-- LOBBY -->
+<div id="lobby-screen" class="screen active">
+  <div class="lobby-card">
+    <h1>🃏 Дурак <span>Online</span></h1>
+    <div class="form-group">
+      <label>Ваше имя</label>
+      <input type="text" id="input-name" value="Игрок" maxlength="16">
+    </div>
+    <div class="form-group">
+      <label>Тип игры</label>
+      <div class="segmented" id="seg-variant">
+        <button data-val="podkidnoy" class="active">Подкидной</button>
+        <button data-val="perevodnoy">Переводной</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Режим</label>
+      <div class="segmented" id="seg-mode">
+        <button data-val="offline" class="active">Офлайн (Бот)</button>
+        <button data-val="online">Онлайн (Друг)</button>
+      </div>
+    </div>
+
+    <div id="offline-options" class="form-group">
+      <label>Сложность бота</label>
+      <select id="select-difficulty">
+        <option value="easy">Легко</option>
+        <option value="medium" selected>Средне</option>
+        <option value="hard">Сложно</option>
+      </select>
+      <button id="btn-start-offline" style="margin-top:8px;">Начать игру</button>
+    </div>
+
+    <div id="online-options" class="form-group hidden">
+      <button id="btn-create-room">Создать комнату</button>
+      <div id="created-room-box" class="room-code-box hidden">
+        <span id="room-code-display">------</span>
+        <button class="secondary" id="btn-copy-code" style="padding:4px 10px;font-size:12px;">Копировать</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:6px;">
+        <input type="text" id="input-room-code" placeholder="Код (6 символов)" maxlength="6" style="flex:1;text-transform:uppercase;">
+        <button id="btn-join-room" class="secondary">Войти</button>
+      </div>
+      <div class="status-text" id="network-status"></div>
+    </div>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="game-screen" class="screen">
+  <div class="hud" id="hud-opponent">
+    <div class="player-info">
+      <div class="avatar" id="opp-avatar">🤖</div>
+      <div class="player-meta">
+        <span class="player-name" id="opp-name">Бот</span>
+        <span class="player-role" id="opp-role"></span>
+      </div>
+    </div>
     <div class="hud-stats">
-      <div class="stat">
-        <span class="stat-label">Счёт</span>
-        <span class="stat-val" id="hudScore">0</span>
-      </div>
-      <div class="stat">
-        <span class="stat-label">Рекорд</span>
-        <span class="stat-val gold" id="hudBest">0</span>
-      </div>
-      <div class="stat">
-        <span class="stat-label">Уровень</span>
-        <span class="stat-val green" id="hudLevel">1/5</span>
-      </div>
-      <div class="stat">
-        <span class="stat-label">Длина</span>
-        <span class="stat-val" id="hudLength">3</span>
-      </div>
-      <div class="stat">
-        <span class="stat-label">Комбо</span>
-        <span class="stat-val pink" id="hudCombo">×1</span>
-      </div>
-      <div class="boost-wrap">
-        <span class="stat-label">Ускорение (Shift)</span>
-        <div class="boost-bar"><div class="boost-fill" id="boostFill"></div></div>
-      </div>
-    </div>
-    <div class="hud-actions">
-      <button class="icon-btn" id="btnPause" title="Пауза (Space)">⏸</button>
-      <button class="icon-btn" id="btnRestart" title="Рестарт (R)">↻</button>
-      <button class="icon-btn" id="btnMute" title="Звук">🔊</button>
-    </div>
-  </header>
-
-  <!-- Canvas Stage -->
-  <main class="stage" id="stage">
-    <canvas id="gameCanvas"></canvas>
-    <div class="flash-overlay" id="flashOverlay"></div>
-  </main>
-
-  <!-- Footer -->
-  <footer class="footer">
-    <span class="desktop-hint">WASD / Стрелки • Shift — ускорение • Space — пауза • R — рестарт</span>
-    <button class="mobile-boost" id="btnMobileBoost">⚡ Буст</button>
-    <span>© Дастан Шадыбеков • <a href="https://t.me/dshadybekov" target="_blank" rel="noopener">@dshadybekov</a></span>
-  </footer>
-
-  <!-- Start Screen -->
-  <div class="overlay" id="startOverlay">
-    <div class="modal">
-      <h1 class="title">Neon Snake Ultimate</h1>
-      <p class="subtitle">Сложная неоновая змейка с порталами, врагами и комбо</p>
-
-      <div class="section-label">Сложность</div>
-      <div class="diff-grid" id="diffGrid">
-        <button class="diff-btn" data-diff="easy">Легко</button>
-        <button class="diff-btn active" data-diff="normal">Норма</button>
-        <button class="diff-btn" data-diff="hard">Хард</button>
-        <button class="diff-btn" data-diff="hell">Ад</button>
-      </div>
-
-      <label class="toggle-row">
-        <span>Режим «Бесконечность» (сквозь стены)</span>
-        <input type="checkbox" id="infinityToggle">
-      </label>
-
-      <button class="primary-btn" id="btnStart">Играть</button>
-
-      <div class="legend">
-        <span>🟢 +1</span>
-        <span>🟡 +5 (5с)</span>
-        <span>🟣 Яд (-1)</span>
-        <span>🌀 Порталы</span>
-        <span>💣 Мина / Враг</span>
-      </div>
-
-      <div class="section-label">Топ-5 рекордов</div>
-      <div class="leaderboard" id="leaderboard"></div>
+      <span id="opp-score">Счёт: 0</span>
+      <span id="opp-card-count">🃏 6</span>
+      <span class="timer-badge hidden" id="opp-timer">30</span>
     </div>
   </div>
 
-  <!-- Pause Screen -->
-  <div class="overlay hidden" id="pauseOverlay">
-    <div class="modal">
-      <h1 class="title">Пауза</h1>
-      <p class="subtitle">Нажмите Пробел или кнопку ниже, чтобы продолжить</p>
-      <button class="primary-btn" id="btnResume">Продолжить</button>
-      <button class="secondary-btn" id="btnPauseMenu">В меню</button>
+  <div class="hand-container opponent-hand" id="opponent-hand"></div>
+
+  <div class="table-center">
+    <div class="deck-area">
+      <div class="deck-stack" id="deck-stack">
+        <div class="trump-card-under" id="trump-card-el"></div>
+        <div class="card back deck-back" id="deck-back-el"></div>
+      </div>
+      <div class="deck-count" id="deck-count">24</div>
+      <div class="trump-indicator hidden" id="trump-indicator">♠</div>
+    </div>
+    <div class="battlefield" id="battlefield"></div>
+  </div>
+
+  <div class="action-bar" id="action-bar">
+    <button id="btn-bito" class="success hidden">Бито</button>
+    <button id="btn-take" class="danger hidden">Взять</button>
+    <button id="btn-pass" class="secondary hidden">Пас</button>
+    <button id="btn-menu" class="secondary" style="padding:8px 14px;font-size:13px;">Меню</button>
+  </div>
+
+  <div class="hand-container player-hand" id="player-hand"></div>
+
+  <div class="hud" id="hud-player">
+    <div class="player-info">
+      <div class="avatar">😎</div>
+      <div class="player-meta">
+        <span class="player-name" id="my-name">Игрок</span>
+        <span class="player-role" id="my-role"></span>
+      </div>
+    </div>
+    <div class="hud-stats">
+      <span id="my-score">Счёт: 0</span>
+      <span id="game-variant-badge" style="color:var(--text-muted);font-size:12px;">Подкидной</span>
+      <span class="timer-badge hidden" id="my-timer">30</span>
     </div>
   </div>
 
-  <!-- Game Over / Victory Screen -->
-  <div class="overlay hidden" id="endOverlay">
-    <div class="modal">
-      <h1 class="title" id="endTitle">Игра окончена</h1>
-      <p class="subtitle" id="endSubtitle">Вы столкнулись с препятствием</p>
-      <div class="stats-box">
-        <div class="s-card"><div class="lbl">Счёт</div><div class="val" id="endScore">0</div></div>
-        <div class="s-card"><div class="lbl">Рекорд</div><div class="val" id="endBest" style="color:var(--neon-gold)">0</div></div>
-        <div class="s-card"><div class="lbl">Уровень</div><div class="val" id="endLevel" style="color:var(--neon-green)">1</div></div>
-        <div class="s-card"><div class="lbl">Макс. длина</div><div class="val" id="endLength">3</div></div>
-      </div>
-      <button class="primary-btn" id="btnRetry">Заново</button>
-      <button class="secondary-btn" id="btnMenu">В меню</button>
+  <div class="floating-tools">
+    <button class="icon-btn" id="btn-toggle-log" title="Лог ходов">📜</button>
+    <button class="icon-btn" id="btn-toggle-chat" title="Чат">💬</button>
+  </div>
+
+  <div class="drawer hidden" id="log-drawer">
+    <div class="drawer-header">
+      <span>Лог ходов</span>
+      <button class="secondary" id="btn-close-log" style="padding:2px 8px;font-size:11px;">✕</button>
+    </div>
+    <div class="drawer-body" id="log-body"></div>
+  </div>
+
+  <div class="drawer hidden" id="chat-drawer">
+    <div class="drawer-header">
+      <span>Чат</span>
+      <button class="secondary" id="btn-close-chat" style="padding:2px 8px;font-size:11px;">✕</button>
+    </div>
+    <div class="drawer-body" id="chat-body"></div>
+    <div class="quick-phrases">
+      <button data-msg="Привет!">Привет!</button>
+      <button data-msg="Хороший ход!">Хороший ход!</button>
+      <button data-msg="Думаю...">Думаю...</button>
+      <button data-msg="Реванш?">Реванш?</button>
+    </div>
+    <div class="chat-input-row">
+      <input type="text" id="chat-input" placeholder="Сообщение..." maxlength="100">
+      <button id="btn-send-chat">➤</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESULT MODAL -->
+<div class="modal-overlay hidden" id="result-modal">
+  <div class="modal">
+    <h2 id="result-title">Победа!</h2>
+    <div id="result-desc" style="color:var(--text-muted);"></div>
+    <div id="result-score" style="font-size:18px;font-weight:700;"></div>
+    <div style="display:flex;gap:10px;justify-content:center;">
+      <button id="btn-rematch">Реванш</button>
+      <button id="btn-result-menu" class="secondary">В меню</button>
     </div>
   </div>
 </div>
@@ -509,1013 +610,1099 @@
 (() => {
   'use strict';
 
-  /**
-   * Конфигурация игры и уровней сложности
-   */
-  const GRID_SIZE = 24;
-  const LEVEL_TARGET_STEP = 12; // Очков для перехода на следующий уровень
-  const MAX_LEVEL = 5;
-  const STORAGE_KEY = 'neon_snake_ultimate_scores_v1';
-
-  const DIFFICULTIES = {
-    easy:   { label: 'Легко', baseSpeed: 6.2, speedInc: 0.7, scoreMult: 1.0 },
-    normal: { label: 'Норма', baseSpeed: 8.2, speedInc: 0.9, scoreMult: 1.2 },
-    hard:   { label: 'Хард',  baseSpeed: 10.5, speedInc: 1.1, scoreMult: 1.5 },
-    hell:   { label: 'Ад',    baseSpeed: 13.0, speedInc: 1.3, scoreMult: 2.0 }
-  };
+  const SUITS = ['♠', '♣', '♥', '♦'];
+  const RANKS = ['6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+  const RANK_VALUE = { '6':6, '7':7, '8':8, '9':9, '10':10, 'J':11, 'Q':12, 'K':13, 'A':14 };
+  const isRedSuit = (suit) => suit === '♥' || suit === '♦';
 
   /**
-   * Карты препятствий, мин и движущихся врагов для 5 уровней
-   */
-  const LEVELS = [
-    {
-      name: 'Сектор 1',
-      walls: [],
-      mines: [{ x: 6, y: 6 }, { x: 17, y: 17 }],
-      enemies: [],
-      portals: [{ x: 2, y: 11 }, { x: 21, y: 12 }]
-    },
-    {
-      name: 'Сектор 2',
-      walls: [
-        { x: 7, y: 7 }, { x: 8, y: 7 }, { x: 9, y: 7 }, { x: 7, y: 8 }, { x: 7, y: 9 },
-        { x: 16, y: 16 }, { x: 15, y: 16 }, { x: 14, y: 16 }, { x: 16, y: 15 }, { x: 16, y: 14 }
-      ],
-      mines: [{ x: 18, y: 5 }, { x: 5, y: 18 }],
-      enemies: [{ x: 4, y: 12, vx: 1, vy: 0, min: 3, max: 20 }],
-      portals: [{ x: 1, y: 2 }, { x: 22, y: 21 }]
-    },
-    {
-      name: 'Сектор 3',
-      walls: [
-        { x: 11, y: 5 }, { x: 12, y: 5 }, { x: 11, y: 6 }, { x: 12, y: 6 },
-        { x: 11, y: 17 }, { x: 12, y: 17 }, { x: 11, y: 18 }, { x: 12, y: 18 },
-        { x: 5, y: 11 }, { x: 5, y: 12 }, { x: 18, y: 11 }, { x: 18, y: 12 }
-      ],
-      mines: [{ x: 3, y: 3 }, { x: 20, y: 3 }, { x: 3, y: 20 }, { x: 20, y: 20 }],
-      enemies: [
-        { x: 8, y: 9, vx: 1, vy: 0, min: 4, max: 19 },
-        { x: 15, y: 14, vx: -1, vy: 0, min: 4, max: 19 }
-      ],
-      portals: [{ x: 2, y: 12 }, { x: 21, y: 11 }]
-    },
-    {
-      name: 'Сектор 4',
-      walls: [
-        { x: 6, y: 4 }, { x: 6, y: 5 }, { x: 6, y: 6 }, { x: 6, y: 7 }, { x: 6, y: 8 },
-        { x: 17, y: 4 }, { x: 17, y: 5 }, { x: 17, y: 6 }, { x: 17, y: 7 }, { x: 17, y: 8 },
-        { x: 6, y: 15 }, { x: 6, y: 16 }, { x: 6, y: 17 }, { x: 6, y: 18 }, { x: 6, y: 19 },
-        { x: 17, y: 15 }, { x: 17, y: 16 }, { x: 17, y: 17 }, { x: 17, y: 18 }, { x: 17, y: 19 }
-      ],
-      mines: [{ x: 12, y: 12 }, { x: 11, y: 12 }],
-      enemies: [
-        { x: 10, y: 6, vx: 0, vy: 1, min: 2, max: 21 },
-        { x: 13, y: 18, vx: 0, vy: -1, min: 2, max: 21 }
-      ],
-      portals: [{ x: 3, y: 11 }, { x: 20, y: 12 }]
-    },
-    {
-      name: 'Сектор 5 — Ядро',
-      walls: [
-        { x: 8, y: 8 }, { x: 9, y: 8 }, { x: 10, y: 8 }, { x: 13, y: 8 }, { x: 14, y: 8 }, { x: 15, y: 8 },
-        { x: 8, y: 15 }, { x: 9, y: 15 }, { x: 10, y: 15 }, { x: 13, y: 15 }, { x: 14, y: 15 }, { x: 15, y: 15 },
-        { x: 4, y: 4 }, { x: 19, y: 4 }, { x: 4, y: 19 }, { x: 19, y: 19 }
-      ],
-      mines: [{ x: 12, y: 3 }, { x: 11, y: 20 }, { x: 3, y: 12 }, { x: 20, y: 11 }],
-      enemies: [
-        { x: 5, y: 6, vx: 1, vy: 0, min: 2, max: 21 },
-        { x: 18, y: 17, vx: -1, vy: 0, min: 2, max: 21 },
-        { x: 12, y: 10, vx: 1, vy: 0, min: 9, max: 14 }
-      ],
-      portals: [{ x: 1, y: 1 }, { x: 22, y: 22 }]
-    }
-  ];
-
-  /**
-   * Синтезатор звуков на Web Audio API (без внешних файлов)
+   * AudioManager — синтез звуков через Web Audio API без внешних файлов
    */
   class AudioManager {
     constructor() {
-      this.ctx = null;
       this.muted = false;
+      this.ctx = null;
     }
-
-    unlock() {
+    init() {
       if (!this.ctx) {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (AudioCtx) this.ctx = new AudioCtx();
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
       }
-      if (this.ctx && this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
-      }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
     }
-
     toggleMute() {
       this.muted = !this.muted;
       return this.muted;
     }
-
-    tone(freq, dur, type = 'sine', vol = 0.12, slide = null) {
-      if (this.muted || !this.ctx) return;
-      const now = this.ctx.currentTime;
+    playTone(freq, duration, type = 'sine', vol = 0.15, delay = 0) {
+      if (this.muted) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime + delay;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = type;
       osc.frequency.setValueAtTime(freq, now);
-      if (slide) osc.frequency.exponentialRampToValueAtTime(slide, now + dur);
       gain.gain.setValueAtTime(vol, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
       osc.connect(gain);
       gain.connect(this.ctx.destination);
       osc.start(now);
-      osc.stop(now + dur);
+      osc.stop(now + duration);
     }
-
-    playEat() { this.tone(520, 0.09, 'triangle', 0.14, 880); }
-    playBonus() {
-      this.tone(660, 0.1, 'sine', 0.15, 990);
-      setTimeout(() => this.tone(990, 0.18, 'triangle', 0.15, 1320), 65);
+    click() { this.playTone(600, 0.05, 'triangle', 0.08); }
+    cardSlap() {
+      if (this.muted) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const bufferSize = this.ctx.sampleRate * 0.06;
+      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 1200;
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.25, now);
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+      noise.start(now);
     }
-    playPoison() { this.tone(240, 0.22, 'sawtooth', 0.12, 95); }
-    playPortal() { this.tone(360, 0.16, 'sine', 0.12, 1100); }
-    playLevelUp() {
-      this.tone(440, 0.1, 'triangle', 0.12);
-      setTimeout(() => this.tone(554, 0.1, 'triangle', 0.12), 90);
-      setTimeout(() => this.tone(659, 0.22, 'triangle', 0.14), 180);
+    bito() { this.playTone(440, 0.08, 'sine', 0.12, 0); this.playTone(554, 0.12, 'sine', 0.12, 0.08); }
+    take() { this.playTone(300, 0.1, 'sawtooth', 0.08, 0); this.playTone(220, 0.16, 'sawtooth', 0.08, 0.09); }
+    win() {
+      [523, 659, 784, 1046].forEach((f, i) => this.playTone(f, 0.18, 'triangle', 0.15, i * 0.11));
     }
-    playDie() { this.tone(180, 0.45, 'sawtooth', 0.18, 42); }
-    playClick() { this.tone(720, 0.04, 'square', 0.05); }
-  }
-
-  /**
-   * Система управления (клавиатура + свайпы + буст)
-   */
-  class Input {
-    constructor(canvas, callbacks) {
-      this.callbacks = callbacks;
-      this.boostHeld = false;
-      this.touchStart = null;
-
-      window.addEventListener('keydown', (e) => {
-        const key = e.key.toLowerCase();
-        if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) {
-          e.preventDefault();
-        }
-        if (e.key === 'Shift') this.boostHeld = true;
-        if (key === 'arrowup' || key === 'w') this.callbacks.onDir(0, -1);
-        else if (key === 'arrowdown' || key === 's') this.callbacks.onDir(0, 1);
-        else if (key === 'arrowleft' || key === 'a') this.callbacks.onDir(-1, 0);
-        else if (key === 'arrowright' || key === 'd') this.callbacks.onDir(1, 0);
-        else if (key === ' ') this.callbacks.onPause();
-        else if (key === 'r') this.callbacks.onRestart();
-      });
-
-      window.addEventListener('keyup', (e) => {
-        if (e.key === 'Shift') this.boostHeld = false;
-      });
-
-      canvas.addEventListener('touchstart', (e) => {
-        if (e.touches.length === 1) {
-          this.touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-        }
-      }, { passive: true });
-
-      canvas.addEventListener('touchmove', (e) => {
-        if (!this.touchStart || e.touches.length !== 1) return;
-        const dx = e.touches[0].clientX - this.touchStart.x;
-        const dy = e.touches[0].clientY - this.touchStart.y;
-        const threshold = 22;
-        if (Math.abs(dx) > threshold || Math.abs(dy) > threshold) {
-          if (Math.abs(dx) > Math.abs(dy)) {
-            this.callbacks.onDir(dx > 0 ? 1 : -1, 0);
-          } else {
-            this.callbacks.onDir(0, dy > 0 ? 1 : -1);
-          }
-          this.touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-        }
-      }, { passive: true });
-
-      canvas.addEventListener('touchend', () => {
-        this.touchStart = null;
-      }, { passive: true });
+    lose() {
+      [392, 349, 311, 261].forEach((f, i) => this.playTone(f, 0.22, 'sawtooth', 0.1, i * 0.14));
     }
   }
 
   /**
-   * Модель змейки с историей позиций для плавной интерполяции
+   * Deck — 36 карт, перемешивание и выбор козыря
    */
-  class Snake {
+  class Deck {
     constructor() {
+      this.cards = [];
+      this.trumpCard = null;
+      this.trumpSuit = null;
       this.reset();
     }
-
     reset() {
-      this.segments = [
-        { x: 12, y: 12 },
-        { x: 11, y: 12 },
-        { x: 10, y: 12 }
-      ];
-      this.prevSegments = this.segments.map((s) => ({ ...s }));
-      this.dir = { x: 1, y: 0 };
-      this.nextDir = { x: 1, y: 0 };
-      this.pendingGrowth = 0;
-      this.maxLength = 3;
-      this.portalCooldown = 0;
-    }
-
-    setDirection(dx, dy) {
-      // Запрет разворота на 180 градусов относительно текущего направления
-      if (dx === -this.dir.x && dy === -this.dir.y) return;
-      this.nextDir = { x: dx, y: dy };
-    }
-
-    step(infinityMode) {
-      this.prevSegments = this.segments.map((s) => ({ ...s }));
-      this.dir = { ...this.nextDir };
-      if (this.portalCooldown > 0) this.portalCooldown--;
-
-      const head = {
-        x: this.segments[0].x + this.dir.x,
-        y: this.segments[0].y + this.dir.y
-      };
-
-      if (infinityMode) {
-        if (head.x < 0) head.x = GRID_SIZE - 1;
-        else if (head.x >= GRID_SIZE) head.x = 0;
-        if (head.y < 0) head.y = GRID_SIZE - 1;
-        else if (head.y >= GRID_SIZE) head.y = 0;
+      this.cards = [];
+      for (const suit of SUITS) {
+        for (const rank of RANKS) {
+          this.cards.push({ id: `${rank}${suit}`, suit, rank, value: RANK_VALUE[rank] });
+        }
       }
+      this.shuffle();
+      this.trumpCard = this.cards[0]; // нижняя карта колоды
+      this.trumpSuit = this.trumpCard.suit;
+    }
+    shuffle() {
+      for (let i = this.cards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [this.cards[i], this.cards[j]] = [this.cards[j], this.cards[i]];
+      }
+    }
+    draw() {
+      return this.cards.pop() || null;
+    }
+    static fromState(data) {
+      const d = new Deck();
+      d.cards = data.cards;
+      d.trumpCard = data.trumpCard;
+      d.trumpSuit = data.trumpSuit;
+      return d;
+    }
+    toState() {
+      return { cards: this.cards, trumpCard: this.trumpCard, trumpSuit: this.trumpSuit };
+    }
+  }
 
-      this.segments.unshift(head);
-      if (this.pendingGrowth > 0) {
-        this.pendingGrowth--;
+  /**
+   * Player — модель игрока
+   */
+  class Player {
+    constructor(id, name, avatar = '😎', isBot = false) {
+      this.id = id;
+      this.name = name;
+      this.avatar = avatar;
+      this.isBot = isBot;
+      this.hand = [];
+      this.score = 0;
+    }
+    sortHand(trumpSuit) {
+      this.hand.sort((a, b) => {
+        const aT = a.suit === trumpSuit ? 1 : 0;
+        const bT = b.suit === trumpSuit ? 1 : 0;
+        if (aT !== bT) return aT - bT;
+        if (a.value !== b.value) return a.value - b.value;
+        return SUITS.indexOf(a.suit) - SUITS.indexOf(b.suit);
+      });
+    }
+    removeCard(cardId) {
+      const idx = this.hand.findIndex(c => c.id === cardId);
+      if (idx === -1) return null;
+      return this.hand.splice(idx, 1)[0];
+    }
+  }
+
+  /**
+   * BotAI — логика бота (easy / medium / hard)
+   */
+  class BotAI {
+    constructor(difficulty = 'medium') {
+      this.difficulty = difficulty;
+    }
+    chooseAction(game, botIndex) {
+      const bot = game.players[botIndex];
+      const opp = game.players[1 - botIndex];
+      const trump = game.deck.trumpSuit;
+      const isAttacker = game.attackerIndex === botIndex;
+
+      if (isAttacker) {
+        if (game.table.length === 0) {
+          return { type: 'attack', card: this.pickAttackCard(bot.hand, trump) };
+        }
+        // Если соперник уже объявил «беру», можно докинуть (осторожно в сложном)
+        const throwIns = bot.hand.filter(c => game.canAttackWith(c));
+        if (throwIns.length === 0) return { type: 'bito' };
+        if (this.difficulty === 'easy') {
+          if (Math.random() < 0.4) return { type: 'attack', card: throwIns[0] };
+          return { type: 'bito' };
+        }
+        // Средний и сложный: не тратим козыри, если карт в колоде много
+        const nonTrump = throwIns.filter(c => c.suit !== trump).sort((a, b) => a.value - b.value);
+        if (nonTrump.length > 0) return { type: 'attack', card: nonTrump[0] };
+        if (game.deck.cards.length === 0 && throwIns.length > 0) {
+          return { type: 'attack', card: throwIns.sort((a, b) => a.value - b.value)[0] };
+        }
+        if (this.difficulty === 'hard' && opp.hand.length <= 2 && throwIns[0].value <= 10) {
+          return { type: 'attack', card: throwIns[0] };
+        }
+        return { type: 'bito' };
       } else {
-        this.segments.pop();
-      }
-      if (this.segments.length > this.maxLength) {
-        this.maxLength = this.segments.length;
-      }
-      return head;
-    }
+        // Защита или перевод
+        const undefeated = game.table.filter(p => !p.defend);
+        if (undefeated.length === 0) return { type: 'pass' };
 
-    shrink() {
-      if (this.segments.length > 2) {
-        this.segments.pop();
-      }
-    }
-
-    teleport(x, y) {
-      this.segments[0].x = x;
-      this.segments[0].y = y;
-      this.prevSegments[0].x = x;
-      this.prevSegments[0].y = y;
-      this.portalCooldown = 2;
-    }
-  }
-
-  /**
-   * Менеджер еды (обычная, золотая с таймером, ядовитая)
-   */
-  class Food {
-    constructor() {
-      this.normal = null;
-      this.golden = null;
-      this.poison = null;
-      this.goldenTimer = 0;
-    }
-
-    reset() {
-      this.normal = null;
-      this.golden = null;
-      this.poison = null;
-      this.goldenTimer = 0;
-    }
-
-    update(dt, spawnFn) {
-      if (this.golden) {
-        this.goldenTimer -= dt;
-        if (this.goldenTimer <= 0) {
-          this.golden = null;
+        // Проверяем возможность перевода (если все карты не побиты)
+        if (game.variant === 'perevodnoy' && game.canTransferNow(botIndex)) {
+          const transferCard = bot.hand.find(c => game.canTransferWith(c));
+          if (transferCard) {
+            if (this.difficulty !== 'hard' || transferCard.suit !== trump || opp.hand.length <= 3) {
+              return { type: 'transfer', card: transferCard };
+            }
+          }
         }
-      } else if (Math.random() < dt * 0.22) {
-        this.golden = spawnFn();
-        this.goldenTimer = 5.0; // Исчезает через 5 секунд
-      }
 
-      if (!this.poison && Math.random() < dt * 0.12) {
-        this.poison = spawnFn();
-      }
-    }
-  }
-
-  /**
-   * Система неоновых частиц
-   */
-  class ParticleSystem {
-    constructor() {
-      this.items = [];
-    }
-
-    clear() {
-      this.items.length = 0;
-    }
-
-    burst(x, y, color, count = 14) {
-      for (let i = 0; i < count; i++) {
-        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
-        const speed = 1.5 + Math.random() * 4.5;
-        this.items.push({
-          x,
-          y,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed,
-          life: 1,
-          decay: 1.8 + Math.random() * 1.4,
-          size: 2 + Math.random() * 3.5,
-          color
+        const target = undefeated[0].attack;
+        const valid = bot.hand.filter(c => game.canBeat(target, c)).sort((a, b) => {
+          const aT = a.suit === trump ? 1 : 0;
+          const bT = b.suit === trump ? 1 : 0;
+          if (aT !== bT) return aT - bT;
+          return a.value - b.value;
         });
+
+        if (valid.length === 0) return { type: 'take' };
+        if (this.difficulty === 'easy') {
+          return { type: 'defend', card: valid[Math.floor(Math.random() * valid.length)], attackId: target.id };
+        }
+        // На сложном не бьём мелкую карту тузом-козырем, если колода полная
+        if (this.difficulty === 'hard' && game.deck.cards.length > 8 && valid[0].suit === trump && valid[0].value >= 13 && target.suit !== trump && target.value <= 9 && game.table.length <= 2) {
+          return { type: 'take' };
+        }
+        return { type: 'defend', card: valid[0], attackId: target.id };
       }
     }
-
-    update(dt) {
-      for (let i = this.items.length - 1; i >= 0; i--) {
-        const p = this.items[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.life -= p.decay * dt;
-        if (p.life <= 0) this.items.splice(i, 1);
+    pickAttackCard(hand, trump) {
+      const sorted = [...hand].sort((a, b) => {
+        const aT = a.suit === trump ? 1 : 0;
+        const bT = b.suit === trump ? 1 : 0;
+        if (aT !== bT) return aT - bT;
+        return a.value - b.value;
+      });
+      if (this.difficulty === 'easy') {
+        return sorted[Math.floor(Math.random() * Math.min(3, sorted.length))];
       }
+      // На среднем и сложном предпочитаем парные некозырные карты
+      const counts = {};
+      sorted.forEach(c => { counts[c.rank] = (counts[c.rank] || 0) + 1; });
+      const pair = sorted.find(c => c.suit !== trump && counts[c.rank] >= 2);
+      return pair || sorted[0];
     }
   }
 
   /**
-   * Рендерер игрового поля на Canvas 2D
-   */
-  class Renderer {
-    constructor(canvas, stage) {
-      this.canvas = canvas;
-      this.ctx = canvas.getContext('2d');
-      this.stage = stage;
-      this.size = 480;
-      this.cell = 20;
-      this.shakeTime = 0;
-      this.shakeMag = 0;
-      this.resize();
-      window.addEventListener('resize', () => this.resize());
-    }
-
-    resize() {
-      const rect = this.stage.getBoundingClientRect();
-      const side = Math.max(240, Math.min(rect.width - 8, rect.height - 8, 620));
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      this.size = Math.floor(side / GRID_SIZE) * GRID_SIZE;
-      this.cell = this.size / GRID_SIZE;
-      this.canvas.style.width = `${this.size}px`;
-      this.canvas.style.height = `${this.size}px`;
-      this.canvas.width = this.size * dpr;
-      this.canvas.height = this.size * dpr;
-      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    triggerShake(mag = 8, dur = 0.35) {
-      this.shakeMag = mag;
-      this.shakeTime = dur;
-    }
-
-    draw(state, alpha, dt) {
-      const ctx = this.ctx;
-      const c = this.cell;
-      ctx.save();
-
-      if (this.shakeTime > 0) {
-        this.shakeTime -= dt;
-        const sx = (Math.random() - 0.5) * this.shakeMag * 2;
-        const sy = (Math.random() - 0.5) * this.shakeMag * 2;
-        ctx.translate(sx, sy);
-      }
-
-      // Фон
-      ctx.fillStyle = '#050711';
-      ctx.fillRect(0, 0, this.size, this.size);
-
-      // Сетка
-      ctx.strokeStyle = 'rgba(0, 243, 255, 0.06)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (let i = 1; i < GRID_SIZE; i++) {
-        const pos = i * c;
-        ctx.moveTo(pos, 0); ctx.lineTo(pos, this.size);
-        ctx.moveTo(0, pos); ctx.lineTo(this.size, pos);
-      }
-      ctx.stroke();
-
-      // Порталы
-      const t = performance.now() * 0.004;
-      state.portals.forEach((p, idx) => {
-        const cx = (p.x + 0.5) * c;
-        const cy = (p.y + 0.5) * c;
-        ctx.save();
-        ctx.shadowBlur = 16;
-        ctx.shadowColor = idx === 0 ? '#00f3ff' : '#b026ff';
-        ctx.strokeStyle = idx === 0 ? '#00f3ff' : '#b026ff';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.arc(cx, cy, c * (0.35 + Math.sin(t) * 0.05), 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(cx, cy, c * 0.18, t, t + Math.PI * 1.3);
-        ctx.stroke();
-        ctx.restore();
-      });
-
-      // Стены-препятствия
-      ctx.save();
-      ctx.shadowBlur = 10;
-      ctx.shadowColor = '#2d7dff';
-      ctx.fillStyle = '#18346e';
-      ctx.strokeStyle = '#4da6ff';
-      ctx.lineWidth = 1.5;
-      state.walls.forEach((w) => {
-        const px = w.x * c + 1;
-        const py = w.y * c + 1;
-        ctx.fillRect(px, py, c - 2, c - 2);
-        ctx.strokeRect(px, py, c - 2, c - 2);
-      });
-      ctx.restore();
-
-      // Мины
-      state.mines.forEach((m) => {
-        const cx = (m.x + 0.5) * c;
-        const cy = (m.y + 0.5) * c;
-        ctx.save();
-        ctx.shadowBlur = 12;
-        ctx.shadowColor = '#ff2a5f';
-        ctx.fillStyle = '#ff2a5f';
-        ctx.beginPath();
-        ctx.arc(cx, cy, c * 0.28, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#ff8fa3';
-        ctx.lineWidth = 2;
-        for (let a = 0; a < 4; a++) {
-          const ang = (Math.PI / 4) * a;
-          ctx.beginPath();
-          ctx.moveTo(cx + Math.cos(ang) * c * 0.18, cy + Math.sin(ang) * c * 0.18);
-          ctx.lineTo(cx + Math.cos(ang) * c * 0.42, cy + Math.sin(ang) * c * 0.42);
-          ctx.stroke();
-        }
-        ctx.restore();
-      });
-
-      // Движущиеся враги
-      state.enemies.forEach((e) => {
-        const cx = (e.x + 0.5) * c;
-        const cy = (e.y + 0.5) * c;
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(t * 1.4);
-        ctx.shadowBlur = 14;
-        ctx.shadowColor = '#ff5500';
-        ctx.fillStyle = '#ff5500';
-        const r = c * 0.34;
-        ctx.fillRect(-r, -r, r * 2, r * 2);
-        ctx.fillStyle = '#fff0b3';
-        ctx.fillRect(-r * 0.4, -r * 0.4, r * 0.8, r * 0.8);
-        ctx.restore();
-      });
-
-      // Еда: обычная
-      if (state.food.normal) {
-        this.drawOrb(state.food.normal.x, state.food.normal.y, '#00ff88', 0.32 + Math.sin(t * 1.5) * 0.04);
-      }
-      // Еда: золотая с индикатором таймера
-      if (state.food.golden) {
-        const g = state.food.golden;
-        this.drawOrb(g.x, g.y, '#ffd700', 0.36 + Math.sin(t * 3) * 0.05);
-        const cx = (g.x + 0.5) * c;
-        const cy = (g.y + 0.5) * c;
-        ctx.save();
-        ctx.strokeStyle = '#ffd700';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(cx, cy, c * 0.46, -Math.PI / 2, -Math.PI / 2 + (state.food.goldenTimer / 5) * Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      }
-      // Еда: ядовитая
-      if (state.food.poison) {
-        this.drawOrb(state.food.poison.x, state.food.poison.y, '#b026ff', 0.3);
-      }
-
-      // Змейка с плавной интерполяцией
-      const snake = state.snake;
-      ctx.save();
-      for (let i = snake.segments.length - 1; i >= 0; i--) {
-        const curr = snake.segments[i];
-        const prev = snake.prevSegments[i] || curr;
-        // Не интерполируем через границу поля при телепортации/бесконечности
-        const jump = Math.abs(curr.x - prev.x) > 1.5 || Math.abs(curr.y - prev.y) > 1.5;
-        const ix = jump ? curr.x : prev.x + (curr.x - prev.x) * alpha;
-        const iy = jump ? curr.y : prev.y + (curr.y - prev.y) * alpha;
-
-        const isHead = i === 0;
-        const cx = (ix + 0.5) * c;
-        const cy = (iy + 0.5) * c;
-        const radius = isHead ? c * 0.44 : c * Math.max(0.28, 0.4 - i * 0.004);
-
-        ctx.shadowBlur = isHead ? 18 : 10;
-        ctx.shadowColor = isHead ? '#00f3ff' : '#00b8ff';
-        ctx.fillStyle = isHead ? '#00f3ff' : (i % 2 === 0 ? '#00c8ff' : '#0088ff');
-        ctx.beginPath();
-        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (isHead) {
-          ctx.shadowBlur = 0;
-          ctx.fillStyle = '#050711';
-          const ex = snake.dir.x * c * 0.14;
-          const ey = snake.dir.y * c * 0.14;
-          const px = -snake.dir.y * c * 0.14;
-          const py = snake.dir.x * c * 0.14;
-          ctx.beginPath();
-          ctx.arc(cx + ex + px, cy + ey + py, c * 0.07, 0, Math.PI * 2);
-          ctx.arc(cx + ex - px, cy + ey - py, c * 0.07, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-      ctx.restore();
-
-      // Частицы
-      state.particles.items.forEach((p) => {
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, p.life);
-        ctx.fillStyle = p.color;
-        ctx.shadowBlur = 8;
-        ctx.shadowColor = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      });
-
-      ctx.restore();
-    }
-
-    drawOrb(gx, gy, color, rRatio) {
-      const ctx = this.ctx;
-      const cx = (gx + 0.5) * this.cell;
-      const cy = (gy + 0.5) * this.cell;
-      ctx.save();
-      ctx.shadowBlur = 16;
-      ctx.shadowColor = color;
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.arc(cx, cy, this.cell * rRatio, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.globalAlpha = 0.7;
-      ctx.beginPath();
-      ctx.arc(cx - this.cell * 0.09, cy - this.cell * 0.09, this.cell * rRatio * 0.3, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-  }
-
-  /**
-   * Основной класс игры
+   * Game — сериализуемое ядро правил «Дурака»
    */
   class Game {
-    constructor() {
-      this.canvas = document.getElementById('gameCanvas');
-      this.stage = document.getElementById('stage');
-      this.flashEl = document.getElementById('flashOverlay');
-
-      this.audio = new AudioManager();
-      this.renderer = new Renderer(this.canvas, this.stage);
-      this.snake = new Snake();
-      this.food = new Food();
-      this.particles = new ParticleSystem();
-
-      this.mode = 'menu'; // menu | playing | paused | gameover | victory
-      this.difficultyKey = 'normal';
-      this.infinityMode = false;
-
-      this.score = 0;
-      this.level = 1;
-      this.boost = 100;
-      this.combo = 1;
-      this.comboTimer = 0;
-      this.slowTimer = 0;
-
-      this.walls = [];
-      this.mines = [];
-      this.enemies = [];
-      this.portals = [];
-
-      this.accumulator = 0;
-      this.enemyAccum = 0;
-      this.lastTime = performance.now();
-
-      this.scores = this.loadScores();
-      this.bindUI();
-
-      this.input = new Input(this.canvas, {
-        onDir: (dx, dy) => {
-          if (this.mode === 'playing') this.snake.setDirection(dx, dy);
-        },
-        onPause: () => {
-          if (this.mode === 'playing') this.pause();
-          else if (this.mode === 'paused') this.resume();
-        },
-        onRestart: () => {
-          if (this.mode !== 'menu') this.start();
-        }
-      });
-
-      this.renderLeaderboard();
-      this.updateHUD();
-      requestAnimationFrame((t) => this.loop(t));
+    constructor(variant = 'podkidnoy') {
+      this.variant = variant;
+      this.deck = new Deck();
+      this.players = [
+        new Player(0, 'Игрок', '😎', false),
+        new Player(1, 'Бот', '🤖', true)
+      ];
+      this.table = []; // [{ attack, defend }]
+      this.attackerIndex = 0;
+      this.defenderIndex = 1;
+      this.defenderTaking = false;
+      this.status = 'playing'; // playing | finished
+      this.winnerIndex = null; // 0, 1, or -1 (draw)
+      this.turnTimer = 30;
+      this.log = [];
+      this.firstBitoDone = false;
     }
 
-    bindUI() {
-      // Выбор сложности
-      document.querySelectorAll('.diff-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          this.audio.unlock();
-          this.audio.playClick();
-          document.querySelectorAll('.diff-btn').forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
-          this.difficultyKey = btn.dataset.diff;
-        });
-      });
+    startNewRound(keepScores = true) {
+      const s0 = keepScores ? this.players[0].score : 0;
+      const s1 = keepScores ? this.players[1].score : 0;
+      this.deck.reset();
+      this.players[0].hand = [];
+      this.players[1].hand = [];
+      this.players[0].score = s0;
+      this.players[1].score = s1;
+      this.table = [];
+      this.defenderTaking = false;
+      this.status = 'playing';
+      this.winnerIndex = null;
+      this.firstBitoDone = false;
+      this.log = [];
 
-      document.getElementById('infinityToggle').addEventListener('change', (e) => {
-        this.audio.unlock();
-        this.audio.playClick();
-        this.infinityMode = e.target.checked;
-      });
-
-      document.getElementById('btnStart').addEventListener('click', () => this.start());
-      document.getElementById('btnRetry').addEventListener('click', () => this.start());
-      document.getElementById('btnResume').addEventListener('click', () => this.resume());
-      document.getElementById('btnPause').addEventListener('click', () => {
-        if (this.mode === 'playing') this.pause();
-        else if (this.mode === 'paused') this.resume();
-      });
-      document.getElementById('btnRestart').addEventListener('click', () => {
-        if (this.mode !== 'menu') this.start();
-      });
-      document.getElementById('btnPauseMenu').addEventListener('click', () => this.toMenu());
-      document.getElementById('btnMenu').addEventListener('click', () => this.toMenu());
-
-      document.getElementById('btnMute').addEventListener('click', (e) => {
-        this.audio.unlock();
-        const muted = this.audio.toggleMute();
-        e.target.textContent = muted ? '🔇' : '🔊';
-      });
-
-      const mobileBoost = document.getElementById('btnMobileBoost');
-      mobileBoost.addEventListener('touchstart', (e) => { e.preventDefault(); this.input.boostHeld = true; }, { passive: false });
-      mobileBoost.addEventListener('touchend', () => { this.input.boostHeld = false; });
-      mobileBoost.addEventListener('mousedown', () => { this.input.boostHeld = true; });
-      mobileBoost.addEventListener('mouseup', () => { this.input.boostHeld = false; });
+      this.dealCards(0);
+      this.determineFirstAttacker();
+      this.addLog(`Новая партия (${this.variant === 'podkidnoy' ? 'Подкидной' : 'Переводной'}). Козырь: ${this.deck.trumpSuit}`);
     }
 
-    loadScores() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return [];
-      }
-    }
-
-    saveScore(score) {
-      if (score <= 0) return;
-      const entry = {
-        score,
-        diff: DIFFICULTIES[this.difficultyKey].label,
-        level: this.level,
-        inf: this.infinityMode
+    determineFirstAttacker() {
+      const trump = this.deck.trumpSuit;
+      const minTrump = (hand) => {
+        const ts = hand.filter(c => c.suit === trump).sort((a, b) => a.value - b.value);
+        return ts.length ? ts[0].value : 99;
       };
-      this.scores.push(entry);
-      this.scores.sort((a, b) => b.score - a.score);
-      this.scores = this.scores.slice(0, 5);
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(this.scores));
-      } catch {}
+      const t0 = minTrump(this.players[0].hand);
+      const t1 = minTrump(this.players[1].hand);
+      this.attackerIndex = t0 <= t1 ? 0 : 1;
+      this.defenderIndex = 1 - this.attackerIndex;
+      this.addLog(`Первым ходит ${this.players[this.attackerIndex].name}`);
     }
 
-    getBestScore() {
-      return this.scores.length ? this.scores[0].score : 0;
-    }
-
-    renderLeaderboard() {
-      const box = document.getElementById('leaderboard');
-      if (!this.scores.length) {
-        box.innerHTML = '<div class="lb-row"><span class="lb-meta">Рекордов пока нет</span></div>';
-        return;
+    dealCards(startIndex) {
+      const order = [startIndex, 1 - startIndex];
+      for (const idx of order) {
+        const p = this.players[idx];
+        while (p.hand.length < 6 && this.deck.cards.length > 0) {
+          p.hand.push(this.deck.draw());
+        }
+        p.sortHand(this.deck.trumpSuit);
       }
-      box.innerHTML = this.scores.map((s, idx) => `
-        <div class="lb-row">
-          <span class="lb-rank">#${idx + 1}</span>
-          <span class="lb-meta">${s.diff} • Ур.${s.level}${s.inf ? ' • ∞' : ''}</span>
-          <span class="lb-score">${s.score}</span>
-        </div>
-      `).join('');
     }
 
-    loadLevel(levelNum) {
-      const cfg = LEVELS[Math.min(levelNum - 1, LEVELS.length - 1)];
-      this.walls = cfg.walls.map((w) => ({ ...w }));
-      this.mines = cfg.mines.map((m) => ({ ...m }));
-      this.enemies = cfg.enemies.map((e) => ({ ...e }));
-      this.portals = cfg.portals.map((p) => ({ ...p }));
-    }
-
-    start() {
-      this.audio.unlock();
-      this.audio.playClick();
-      this.mode = 'playing';
-      this.score = 0;
-      this.level = 1;
-      this.boost = 100;
-      this.combo = 1;
-      this.comboTimer = 0;
-      this.slowTimer = 0;
-      this.accumulator = 0;
-      this.enemyAccum = 0;
-
-      this.snake.reset();
-      this.food.reset();
-      this.particles.clear();
-      this.loadLevel(this.level);
-      this.food.normal = this.findFreeCell();
-
-      this.setOverlays({ start: false, pause: false, end: false });
-      this.updateHUD();
-    }
-
-    pause() {
-      this.mode = 'paused';
-      this.setOverlays({ pause: true });
-    }
-
-    resume() {
-      this.mode = 'playing';
-      this.lastTime = performance.now();
-      this.setOverlays({ pause: false });
-    }
-
-    toMenu() {
-      this.mode = 'menu';
-      this.renderLeaderboard();
-      this.setOverlays({ start: true, pause: false, end: false });
-    }
-
-    setOverlays({ start = false, pause = false, end = false }) {
-      document.getElementById('startOverlay').classList.toggle('hidden', !start);
-      document.getElementById('pauseOverlay').classList.toggle('hidden', !pause);
-      document.getElementById('endOverlay').classList.toggle('hidden', !end);
-    }
-
-    triggerFlash() {
-      this.flashEl.style.opacity = '1';
-      setTimeout(() => { this.flashEl.style.opacity = '0'; }, 120);
-    }
-
-    isOccupied(x, y) {
-      if (this.snake.segments.some((s) => s.x === x && s.y === y)) return true;
-      if (this.walls.some((w) => w.x === x && w.y === y)) return true;
-      if (this.mines.some((m) => m.x === x && m.y === y)) return true;
-      if (this.portals.some((p) => p.x === x && p.y === y)) return true;
-      if (this.enemies.some((e) => e.x === x && e.y === y)) return true;
-      if (this.food.normal && this.food.normal.x === x && this.food.normal.y === y) return true;
-      if (this.food.golden && this.food.golden.x === x && this.food.golden.y === y) return true;
-      if (this.food.poison && this.food.poison.x === x && this.food.poison.y === y) return true;
+    canBeat(attackCard, defendCard) {
+      if (defendCard.suit === attackCard.suit && defendCard.value > attackCard.value) return true;
+      if (defendCard.suit === this.deck.trumpSuit && attackCard.suit !== this.deck.trumpSuit) return true;
       return false;
     }
 
-    findFreeCell() {
-      for (let i = 0; i < 200; i++) {
-        const x = Math.floor(Math.random() * GRID_SIZE);
-        const y = Math.floor(Math.random() * GRID_SIZE);
-        if (!this.isOccupied(x, y)) return { x, y };
+    getTableRanks() {
+      const ranks = new Set();
+      this.table.forEach(p => {
+        ranks.add(p.attack.rank);
+        if (p.defend) ranks.add(p.defend.rank);
+      });
+      return ranks;
+    }
+
+    maxAttackCards() {
+      return this.firstBitoDone ? 6 : 5;
+    }
+
+    canAttackWith(card) {
+      if (this.status !== 'playing') return false;
+      const defender = this.players[this.defenderIndex];
+      const undefeatedCount = this.table.filter(p => !p.defend).length;
+      if (this.table.length >= this.maxAttackCards()) return false;
+      if (undefeatedCount >= defender.hand.length) return false;
+      if (this.table.length === 0) return true;
+      return this.getTableRanks().has(card.rank);
+    }
+
+    canTransferNow(playerIndex) {
+      if (this.variant !== 'perevodnoy') return false;
+      if (playerIndex !== this.defenderIndex) return false;
+      if (this.table.length === 0) return false;
+      if (this.table.some(p => p.defend)) return false;
+      if (this.defenderTaking) return false;
+      const nextHandLen = this.players[this.attackerIndex].hand.length;
+      return nextHandLen >= this.table.length + 1;
+    }
+
+    canTransferWith(card) {
+      if (!this.canTransferNow(this.defenderIndex)) return false;
+      return this.table.every(p => p.attack.rank === card.rank);
+    }
+
+    attack(playerIndex, cardId) {
+      if (playerIndex !== this.attackerIndex) return false;
+      const card = this.players[playerIndex].hand.find(c => c.id === cardId);
+      if (!card || !this.canAttackWith(card)) return false;
+      this.players[playerIndex].removeCard(cardId);
+      this.table.push({ attack: card, defend: null });
+      this.addLog(`${this.players[playerIndex].name} ходит: ${card.rank}${card.suit}`);
+      this.turnTimer = 30;
+      this.checkWinCondition();
+      return true;
+    }
+
+    defend(playerIndex, cardId, attackId = null) {
+      if (playerIndex !== this.defenderIndex || this.defenderTaking) return false;
+      const card = this.players[playerIndex].hand.find(c => c.id === cardId);
+      if (!card) return false;
+      let pair = attackId
+        ? this.table.find(p => p.attack.id === attackId && !p.defend)
+        : this.table.find(p => !p.defend && this.canBeat(p.attack, card));
+      if (!pair || !this.canBeat(pair.attack, card)) return false;
+      this.players[playerIndex].removeCard(cardId);
+      pair.defend = card;
+      this.addLog(`${this.players[playerIndex].name} отбивается: ${card.rank}${card.suit}`);
+      this.turnTimer = 30;
+      this.checkWinCondition();
+      return true;
+    }
+
+    transfer(playerIndex, cardId) {
+      if (!this.canTransferNow(playerIndex)) return false;
+      const card = this.players[playerIndex].hand.find(c => c.id === cardId);
+      if (!card || !this.canTransferWith(card)) return false;
+      this.players[playerIndex].removeCard(cardId);
+      this.table.push({ attack: card, defend: null });
+      this.addLog(`${this.players[playerIndex].name} переводит: ${card.rank}${card.suit}!`);
+      [this.attackerIndex, this.defenderIndex] = [this.defenderIndex, this.attackerIndex];
+      this.turnTimer = 30;
+      this.checkWinCondition();
+      return true;
+    }
+
+    declareTake(playerIndex) {
+      if (playerIndex !== this.defenderIndex || this.table.length === 0) return false;
+      if (!this.table.some(p => !p.defend)) return false;
+      this.defenderTaking = true;
+      this.addLog(`${this.players[playerIndex].name} берёт карты`);
+      this.turnTimer = 30;
+      return true;
+    }
+
+    finishBito(playerIndex) {
+      if (playerIndex !== this.attackerIndex || this.table.length === 0) return false;
+      if (this.defenderTaking) {
+        // Атакующий завершил подкидывание, защищающийся забирает всё
+        const defender = this.players[this.defenderIndex];
+        this.table.forEach(p => {
+          defender.hand.push(p.attack);
+          if (p.defend) defender.hand.push(p.defend);
+        });
+        defender.sortHand(this.deck.trumpSuit);
+        this.table = [];
+        this.defenderTaking = false;
+        this.dealCards(this.attackerIndex);
+        this.addLog(`${defender.name} забрал карты со стола.`);
+      } else {
+        if (this.table.some(p => !p.defend)) return false;
+        this.table = [];
+        this.firstBitoDone = true;
+        this.addLog('Бито!');
+        const oldAttacker = this.attackerIndex;
+        this.dealCards(oldAttacker);
+        [this.attackerIndex, this.defenderIndex] = [this.defenderIndex, this.attackerIndex];
       }
-      return { x: 0, y: 0 };
+      this.turnTimer = 30;
+      this.checkWinCondition();
+      return true;
     }
 
-    getCurrentSpeed() {
-      const diff = DIFFICULTIES[this.difficultyKey];
-      let spd = diff.baseSpeed + (this.level - 1) * diff.speedInc;
-      if (this.slowTimer > 0) spd *= 0.65;
-      if (this.input.boostHeld && this.boost > 5) spd *= 1.65;
-      return spd;
+    checkWinCondition() {
+      if (this.deck.cards.length > 0) return;
+      const p0Empty = this.players[0].hand.length === 0;
+      const p1Empty = this.players[1].hand.length === 0;
+      const tableEmpty = this.table.length === 0;
+      if (p0Empty && p1Empty && tableEmpty) {
+        this.status = 'finished';
+        this.winnerIndex = -1;
+        this.addLog('Ничья!');
+      } else if (p0Empty && (tableEmpty || this.table.every(p => p.defend))) {
+        this.status = 'finished';
+        this.winnerIndex = 0;
+        this.players[0].score += 1;
+        this.addLog(`${this.players[0].name} победил!`);
+      } else if (p1Empty && (tableEmpty || this.table.every(p => p.defend))) {
+        this.status = 'finished';
+        this.winnerIndex = 1;
+        this.players[1].score += 1;
+        this.addLog(`${this.players[1].name} победил!`);
+      }
     }
 
-    updateEnemies() {
-      this.enemies.forEach((e) => {
-        e.x += e.vx;
-        e.y += e.vy;
-        if (e.vx !== 0) {
-          if (e.x >= e.max || e.x <= e.min) e.vx *= -1;
+    addLog(text) {
+      const time = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      this.log.push(`[${time}] ${text}`);
+      if (this.log.length > 50) this.log.shift();
+    }
+
+    toState() {
+      return {
+        variant: this.variant,
+        deck: this.deck.toState(),
+        players: this.players.map(p => ({
+          id: p.id, name: p.name, avatar: p.avatar, isBot: p.isBot, hand: p.hand, score: p.score
+        })),
+        table: this.table,
+        attackerIndex: this.attackerIndex,
+        defenderIndex: this.defenderIndex,
+        defenderTaking: this.defenderTaking,
+        status: this.status,
+        winnerIndex: this.winnerIndex,
+        turnTimer: this.turnTimer,
+        log: this.log,
+        firstBitoDone: this.firstBitoDone
+      };
+    }
+
+    applyState(state) {
+      this.variant = state.variant;
+      this.deck = Deck.fromState(state.deck);
+      state.players.forEach((sp, i) => {
+        this.players[i].name = sp.name;
+        this.players[i].avatar = sp.avatar;
+        this.players[i].isBot = sp.isBot;
+        this.players[i].hand = sp.hand;
+        this.players[i].score = sp.score;
+      });
+      this.table = state.table;
+      this.attackerIndex = state.attackerIndex;
+      this.defenderIndex = state.defenderIndex;
+      this.defenderTaking = state.defenderTaking;
+      this.status = state.status;
+      this.winnerIndex = state.winnerIndex;
+      this.turnTimer = state.turnTimer;
+      this.log = state.log;
+      this.firstBitoDone = state.firstBitoDone;
+    }
+  }
+
+  /**
+   * NetworkManager — WebRTC через PeerJS (код комнаты 6 символов)
+   */
+  class NetworkManager {
+    constructor(onEvent) {
+      this.peer = null;
+      this.conn = null;
+      this.isHost = false;
+      this.roomCode = '';
+      this.onEvent = onEvent;
+    }
+    generateCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+    createRoom() {
+      if (typeof Peer === 'undefined') {
+        this.onEvent('error', 'PeerJS не загрузился. Проверьте интернет.');
+        return;
+      }
+      this.isHost = true;
+      this.roomCode = this.generateCode();
+      this.peer = new Peer('durak-online-' + this.roomCode);
+      this.peer.on('open', () => {
+        this.onEvent('roomCreated', this.roomCode);
+      });
+      this.peer.on('connection', (conn) => {
+        this.conn = conn;
+        this.setupConn();
+      });
+      this.peer.on('error', () => {
+        this.onEvent('error', 'Ошибка сети или код занят.');
+      });
+    }
+    joinRoom(code) {
+      if (typeof Peer === 'undefined') {
+        this.onEvent('error', 'PeerJS не загрузился.');
+        return;
+      }
+      this.isHost = false;
+      this.roomCode = code.toUpperCase();
+      this.peer = new Peer();
+      this.peer.on('open', () => {
+        this.conn = this.peer.connect('durak-online-' + this.roomCode);
+        this.setupConn();
+      });
+      this.peer.on('error', () => {
+        this.onEvent('error', 'Не удалось найти комнату.');
+      });
+    }
+    setupConn() {
+      this.conn.on('open', () => {
+        this.onEvent('connected', { isHost: this.isHost });
+      });
+      this.conn.on('data', (data) => {
+        this.onEvent('data', data);
+      });
+      this.conn.on('close', () => {
+        this.onEvent('disconnected', null);
+        // Попытка переподключения для клиента
+        if (!this.isHost && this.roomCode) {
+          setTimeout(() => {
+            if (this.peer && !this.peer.destroyed) {
+              this.conn = this.peer.connect('durak-online-' + this.roomCode);
+              this.setupConn();
+            }
+          }, 2500);
         }
-        if (e.vy !== 0) {
-          if (e.y >= e.max || e.y <= e.min) e.vy *= -1;
+      });
+    }
+    send(payload) {
+      if (this.conn && this.conn.open) {
+        this.conn.send(payload);
+      }
+    }
+    destroy() {
+      if (this.conn) this.conn.close();
+      if (this.peer) this.peer.destroy();
+      this.conn = null;
+      this.peer = null;
+      this.roomCode = '';
+    }
+  }
+
+  /**
+   * UI — отрисовка стола, карт, анимаций и обработчики событий
+   */
+  class UI {
+    constructor() {
+      this.audio = new AudioManager();
+      this.game = new Game('podkidnoy');
+      this.bot = new BotAI('medium');
+      this.network = new NetworkManager((evt, payload) => this.handleNetworkEvent(evt, payload));
+      this.mode = 'offline'; // offline | online
+      this.myIndex = 0;
+      this.selectedVariant = 'podkidnoy';
+      this.timerInterval = null;
+      this.botTimeout = null;
+      this.bindElements();
+      this.bindEvents();
+    }
+
+    bindElements() {
+      this.el = {
+        lobby: document.getElementById('lobby-screen'),
+        game: document.getElementById('game-screen'),
+        inputName: document.getElementById('input-name'),
+        segVariant: document.getElementById('seg-variant'),
+        segMode: document.getElementById('seg-mode'),
+        offlineOpts: document.getElementById('offline-options'),
+        onlineOpts: document.getElementById('online-options'),
+        diff: document.getElementById('select-difficulty'),
+        btnStartOffline: document.getElementById('btn-start-offline'),
+        btnCreateRoom: document.getElementById('btn-create-room'),
+        createdRoomBox: document.getElementById('created-room-box'),
+        roomCodeDisplay: document.getElementById('room-code-display'),
+        btnCopyCode: document.getElementById('btn-copy-code'),
+        inputRoomCode: document.getElementById('input-room-code'),
+        btnJoinRoom: document.getElementById('btn-join-room'),
+        netStatus: document.getElementById('network-status'),
+        btnTheme: document.getElementById('btn-theme'),
+        btnMute: document.getElementById('btn-mute'),
+        hudOpp: document.getElementById('hud-opponent'),
+        hudMe: document.getElementById('hud-player'),
+        oppName: document.getElementById('opp-name'),
+        oppAvatar: document.getElementById('opp-avatar'),
+        oppRole: document.getElementById('opp-role'),
+        oppScore: document.getElementById('opp-score'),
+        oppCardCount: document.getElementById('opp-card-count'),
+        oppTimer: document.getElementById('opp-timer'),
+        myName: document.getElementById('my-name'),
+        myRole: document.getElementById('my-role'),
+        myScore: document.getElementById('my-score'),
+        myTimer: document.getElementById('my-timer'),
+        variantBadge: document.getElementById('game-variant-badge'),
+        oppHand: document.getElementById('opponent-hand'),
+        myHand: document.getElementById('player-hand'),
+        battlefield: document.getElementById('battlefield'),
+        deckStack: document.getElementById('deck-stack'),
+        trumpCardEl: document.getElementById('trump-card-el'),
+        deckBackEl: document.getElementById('deck-back-el'),
+        deckCount: document.getElementById('deck-count'),
+        trumpIndicator: document.getElementById('trump-indicator'),
+        btnBito: document.getElementById('btn-bito'),
+        btnTake: document.getElementById('btn-take'),
+        btnPass: document.getElementById('btn-pass'),
+        btnMenu: document.getElementById('btn-menu'),
+        logDrawer: document.getElementById('log-drawer'),
+        logBody: document.getElementById('log-body'),
+        chatDrawer: document.getElementById('chat-drawer'),
+        chatBody: document.getElementById('chat-body'),
+        chatInput: document.getElementById('chat-input'),
+        resultModal: document.getElementById('result-modal'),
+        resultTitle: document.getElementById('result-title'),
+        resultDesc: document.getElementById('result-desc'),
+        resultScore: document.getElementById('result-score'),
+        btnRematch: document.getElementById('btn-rematch'),
+        btnResultMenu: document.getElementById('btn-result-menu')
+      };
+    }
+
+    bindEvents() {
+      this.el.btnTheme.onclick = () => {
+        this.audio.click();
+        const isLight = document.body.getAttribute('data-theme') === 'light';
+        document.body.setAttribute('data-theme', isLight ? 'dark' : 'light');
+      };
+      this.el.btnMute.onclick = () => {
+        const muted = this.audio.toggleMute();
+        this.el.btnMute.textContent = muted ? '🔇' : '🔊';
+      };
+
+      this.el.segVariant.querySelectorAll('button').forEach(btn => {
+        btn.onclick = () => {
+          this.audio.click();
+          this.el.segVariant.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          this.selectedVariant = btn.dataset.val;
+        };
+      });
+      this.el.segMode.querySelectorAll('button').forEach(btn => {
+        btn.onclick = () => {
+          this.audio.click();
+          this.el.segMode.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          this.mode = btn.dataset.val;
+          this.el.offlineOpts.classList.toggle('hidden', this.mode !== 'offline');
+          this.el.onlineOpts.classList.toggle('hidden', this.mode !== 'online');
+        };
+      });
+
+      this.el.btnStartOffline.onclick = () => {
+        this.audio.click();
+        this.startOffline();
+      };
+      this.el.btnCreateRoom.onclick = () => {
+        this.audio.click();
+        this.el.netStatus.textContent = 'Создание комнаты...';
+        this.network.createRoom();
+      };
+      this.el.btnCopyCode.onclick = () => {
+        navigator.clipboard.writeText(this.el.roomCodeDisplay.textContent);
+        this.showToast('Код скопирован!');
+      };
+      this.el.btnJoinRoom.onclick = () => {
+        const code = this.el.inputRoomCode.value.trim().toUpperCase();
+        if (code.length < 4) return this.showToast('Введите код комнаты');
+        this.audio.click();
+        this.el.netStatus.textContent = 'Подключение...';
+        this.network.joinRoom(code);
+      };
+
+      this.el.btnBito.onclick = () => this.onAction('bito');
+      this.el.btnTake.onclick = () => this.onAction('take');
+      this.el.btnPass.onclick = () => this.onAction('bito');
+      this.el.btnMenu.onclick = () => this.goToLobby();
+      this.el.btnResultMenu.onclick = () => this.goToLobby();
+      this.el.btnRematch.onclick = () => {
+        this.audio.click();
+        this.el.resultModal.classList.add('hidden');
+        if (this.mode === 'offline') {
+          this.game.startNewRound(true);
+          this.render();
+          this.scheduleBotIfNeeded();
+        } else if (this.network.isHost) {
+          this.game.startNewRound(true);
+          this.syncState();
+          this.render();
+        } else {
+          this.network.send({ type: 'rematchRequest' });
+          this.showToast('Запрос реванша отправлен');
+        }
+      };
+
+      // Drawers
+      document.getElementById('btn-toggle-log').onclick = () => {
+        this.el.logDrawer.classList.toggle('hidden');
+        this.el.chatDrawer.classList.add('hidden');
+      };
+      document.getElementById('btn-close-log').onclick = () => this.el.logDrawer.classList.add('hidden');
+      document.getElementById('btn-toggle-chat').onclick = () => {
+        this.el.chatDrawer.classList.toggle('hidden');
+        this.el.logDrawer.classList.add('hidden');
+      };
+      document.getElementById('btn-close-chat').onclick = () => this.el.chatDrawer.classList.add('hidden');
+
+      document.querySelectorAll('.quick-phrases button').forEach(b => {
+        b.onclick = () => this.sendChatMessage(b.dataset.msg);
+      });
+      document.getElementById('btn-send-chat').onclick = () => {
+        this.sendChatMessage(this.el.chatInput.value.trim());
+        this.el.chatInput.value = '';
+      };
+      this.el.chatInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          this.sendChatMessage(this.el.chatInput.value.trim());
+          this.el.chatInput.value = '';
         }
       });
     }
 
-    stepLogic() {
-      const head = this.snake.step(this.infinityMode);
+    startOffline() {
+      this.mode = 'offline';
+      this.myIndex = 0;
+      const diff = this.el.diff.value;
+      this.bot = new BotAI(diff);
+      this.game = new Game(this.selectedVariant);
+      this.game.players[0].name = this.el.inputName.value.trim() || 'Игрок';
+      this.game.players[1].name = `Бот (${diff === 'easy' ? 'Легко' : diff === 'medium' ? 'Средне' : 'Сложно'})`;
+      this.game.players[1].avatar = '🤖';
+      this.game.players[1].isBot = true;
+      this.game.startNewRound(false);
+      this.showScreen('game');
+      this.render();
+      this.startTimerLoop();
+      this.scheduleBotIfNeeded();
+    }
 
-      // Столкновение со стеной поля
-      if (!this.infinityMode && (head.x < 0 || head.x >= GRID_SIZE || head.y < 0 || head.y >= GRID_SIZE)) {
-        this.endGame(false, 'Вы врезались в границу поля');
+    handleNetworkEvent(evt, payload) {
+      if (evt === 'roomCreated') {
+        this.el.createdRoomBox.classList.remove('hidden');
+        this.el.roomCodeDisplay.textContent = payload;
+        this.el.netStatus.textContent = 'Ожидание друга...';
+      } else if (evt === 'error') {
+        this.el.netStatus.textContent = payload;
+        this.showToast(payload);
+      } else if (evt === 'connected') {
+        this.mode = 'online';
+        this.el.netStatus.textContent = 'Подключено!';
+        const myName = this.el.inputName.value.trim() || 'Игрок';
+        if (payload.isHost) {
+          this.myIndex = 0;
+          this.game = new Game(this.selectedVariant);
+          this.game.players[0].name = myName;
+          this.game.players[1].name = 'Друг';
+          this.game.players[1].avatar = '🧑';
+          this.game.players[1].isBot = false;
+          this.game.startNewRound(false);
+          this.network.send({ type: 'start', state: this.game.toState() });
+          this.showScreen('game');
+          this.render();
+          this.startTimerLoop();
+        } else {
+          this.myIndex = 1;
+          this.network.send({ type: 'joinInfo', name: myName });
+        }
+      } else if (evt === 'data') {
+        this.handleNetworkData(payload);
+      } else if (evt === 'disconnected') {
+        this.showToast('Соединение потеряно. Попытка переподключения...');
+      }
+    }
+
+    handleNetworkData(msg) {
+      if (msg.type === 'joinInfo' && this.network.isHost) {
+        this.game.players[1].name = msg.name;
+        this.syncState();
+        this.render();
+      } else if (msg.type === 'start' || msg.type === 'state') {
+        this.game.applyState(msg.state);
+        if (!this.el.game.classList.contains('active')) {
+          this.showScreen('game');
+          this.startTimerLoop();
+        }
+        this.el.resultModal.classList.toggle('hidden', this.game.status !== 'finished');
+        this.render();
+      } else if (msg.type === 'action' && this.network.isHost) {
+        this.executeAction(1, msg.action, msg.cardId, msg.attackId);
+        this.syncState();
+      } else if (msg.type === 'chat') {
+        this.appendChat(msg.sender, msg.text);
+      } else if (msg.type === 'rematchRequest' && this.network.isHost) {
+        this.game.startNewRound(true);
+        this.el.resultModal.classList.add('hidden');
+        this.syncState();
+        this.render();
+      }
+    }
+
+    syncState() {
+      if (this.mode === 'online' && this.network.isHost) {
+        this.network.send({ type: 'state', state: this.game.toState() });
+      }
+    }
+
+    onAction(action, cardId = null, attackId = null) {
+      if (this.game.status !== 'playing') return;
+      if (this.mode === 'online' && !this.network.isHost) {
+        this.network.send({ type: 'action', action, cardId, attackId });
         return;
       }
-
-      // Порталы
-      if (this.snake.portalCooldown === 0) {
-        const pIdx = this.portals.findIndex((p) => p.x === head.x && p.y === head.y);
-        if (pIdx !== -1) {
-          const target = this.portals[pIdx === 0 ? 1 : 0];
-          this.snake.teleport(target.x, target.y);
-          this.audio.playPortal();
-          this.particles.burst((target.x + 0.5) * this.renderer.cell, (target.y + 0.5) * this.renderer.cell, '#00f3ff', 12);
-        }
+      if (this.executeAction(this.myIndex, action, cardId, attackId)) {
+        this.syncState();
+        this.scheduleBotIfNeeded();
       }
+    }
 
-      // Столкновение с собой
-      for (let i = 1; i < this.snake.segments.length; i++) {
-        if (this.snake.segments[i].x === head.x && this.snake.segments[i].y === head.y) {
-          this.endGame(false, 'Вы укусили собственный хвост');
+    executeAction(playerIndex, action, cardId = null, attackId = null) {
+      let ok = false;
+      if (action === 'attack') {
+        ok = this.game.attack(playerIndex, cardId);
+        if (ok) this.audio.cardSlap();
+      } else if (action === 'defend') {
+        ok = this.game.defend(playerIndex, cardId, attackId);
+        if (ok) this.audio.cardSlap();
+      } else if (action === 'transfer') {
+        ok = this.game.transfer(playerIndex, cardId);
+        if (ok) { this.audio.cardSlap(); this.showToast('Перевод!'); }
+      } else if (action === 'take') {
+        ok = this.game.declareTake(playerIndex);
+        if (ok) this.audio.take();
+      } else if (action === 'bito') {
+        ok = this.game.finishBito(playerIndex);
+        if (ok) this.audio.bito();
+      }
+      if (ok) this.render();
+      return ok;
+    }
+
+    scheduleBotIfNeeded() {
+      if (this.mode !== 'offline' || this.game.status !== 'playing') return;
+      clearTimeout(this.botTimeout);
+      const isBotTurn = (this.game.attackerIndex === 1 && (this.game.table.length === 0 || this.game.table.every(p => p.defend) || this.game.defenderTaking))
+                     || (this.game.defenderIndex === 1 && this.game.table.some(p => !p.defend) && !this.game.defenderTaking);
+      if (!isBotTurn) return;
+
+      const delay = 800 + Math.random() * 700;
+      this.botTimeout = setTimeout(() => {
+        if (this.game.status !== 'playing') return;
+        const move = this.bot.chooseAction(this.game, 1);
+        if (move.type === 'attack') this.executeAction(1, 'attack', move.card.id);
+        else if (move.type === 'defend') this.executeAction(1, 'defend', move.card.id, move.attackId);
+        else if (move.type === 'transfer') this.executeAction(1, 'transfer', move.card.id);
+        else if (move.type === 'take') this.executeAction(1, 'take');
+        else if (move.type === 'bito') this.executeAction(1, 'bito');
+        this.scheduleBotIfNeeded();
+      }, delay);
+    }
+
+    startTimerLoop() {
+      clearInterval(this.timerInterval);
+      this.timerInterval = setInterval(() => {
+        if (this.game.status !== 'playing') return;
+        if (this.mode === 'offline' && !this.network.isHost) {
+          this.el.myTimer.classList.add('hidden');
+          this.el.oppTimer.classList.add('hidden');
           return;
         }
-      }
+        this.game.turnTimer = Math.max(0, this.game.turnTimer - 1);
+        const isMyTurn = this.isPlayerActive(this.myIndex);
+        this.el.myTimer.classList.toggle('hidden', !isMyTurn);
+        this.el.oppTimer.classList.toggle('hidden', isMyTurn);
+        const activeTimer = isMyTurn ? this.el.myTimer : this.el.oppTimer;
+        activeTimer.textContent = this.game.turnTimer;
+        activeTimer.classList.toggle('urgent', this.game.turnTimer <= 7);
 
-      // Препятствия, мины и враги
-      if (this.walls.some((w) => w.x === head.x && w.y === head.y)) {
-        this.endGame(false, 'Столкновение с препятствием');
-        return;
-      }
-      if (this.mines.some((m) => m.x === head.x && m.y === head.y)) {
-        this.endGame(false, 'Подрыв на мине!');
-        return;
-      }
-      if (this.enemies.some((e) => e.x === head.x && e.y === head.y)) {
-        this.endGame(false, 'Столкновение с врагом');
-        return;
-      }
-
-      // Поедание обычной еды
-      if (this.food.normal && head.x === this.food.normal.x && head.y === this.food.normal.y) {
-        this.handleEat(1, '#00ff88', false);
-        this.food.normal = this.findFreeCell();
-      }
-
-      // Поедание золотой еды
-      if (this.food.golden && head.x === this.food.golden.x && head.y === this.food.golden.y) {
-        this.handleEat(5, '#ffd700', true);
-        this.food.golden = null;
-      }
-
-      // Поедание ядовитой еды
-      if (this.food.poison && head.x === this.food.poison.x && head.y === this.food.poison.y) {
-        this.audio.playPoison();
-        this.snake.shrink();
-        this.slowTimer = 3.5;
-        this.combo = 1;
-        this.particles.burst((head.x + 0.5) * this.renderer.cell, (head.y + 0.5) * this.renderer.cell, '#b026ff', 14);
-        this.food.poison = null;
-      }
-
-      this.updateHUD();
-    }
-
-    handleEat(basePoints, color, isBonus) {
-      const head = this.snake.segments[0];
-      if (this.comboTimer > 0) this.combo = Math.min(5, this.combo + 1);
-      else this.combo = 1;
-      this.comboTimer = 3.8;
-
-      const gained = Math.round(basePoints * this.combo * DIFFICULTIES[this.difficultyKey].scoreMult);
-      this.score += gained;
-      this.snake.pendingGrowth += isBonus ? 2 : 1;
-
-      this.particles.burst((head.x + 0.5) * this.renderer.cell, (head.y + 0.5) * this.renderer.cell, color, isBonus ? 24 : 14);
-      if (isBonus) {
-        this.audio.playBonus();
-        this.triggerFlash();
-      } else {
-        this.audio.playEat();
-      }
-
-      // Прогрессия уровней
-      const nextLevelThreshold = this.level * LEVEL_TARGET_STEP;
-      if (this.score >= nextLevelThreshold) {
-        if (this.level < MAX_LEVEL) {
-          this.level++;
-          this.loadLevel(this.level);
-          this.audio.playLevelUp();
-          this.triggerFlash();
-        } else if (!this.infinityMode && this.score >= MAX_LEVEL * LEVEL_TARGET_STEP) {
-          this.endGame(true, 'Поздравляем! Вы прошли все 5 секторов!');
+        if (this.game.turnTimer === 0 && (this.mode === 'offline' || this.network.isHost)) {
+          const activeIdx = this.game.table.some(p => !p.defend) && !this.game.defenderTaking
+            ? this.game.defenderIndex : this.game.attackerIndex;
+          if (activeIdx === this.game.defenderIndex) this.executeAction(activeIdx, 'take');
+          else this.executeAction(activeIdx, 'bito');
+          this.syncState();
         }
+      }, 1000);
+    }
+
+    isPlayerActive(idx) {
+      if (this.game.status !== 'playing') return false;
+      const undefeated = this.game.table.some(p => !p.defend);
+      if (this.game.defenderTaking) return idx === this.game.attackerIndex;
+      if (undefeated) return idx === this.game.defenderIndex;
+      return idx === this.game.attackerIndex;
+    }
+
+    createCardEl(card, extraClass = '') {
+      const div = document.createElement('div');
+      const color = isRedSuit(card.suit) ? 'red' : 'black';
+      const isTrump = card.suit === this.game.deck.trumpSuit ? 'trump-glow' : '';
+      div.className = `card ${color} ${isTrump} ${extraClass}`.trim();
+      div.innerHTML = `
+        <div class="card-corner"><span>${card.rank}</span><span>${card.suit}</span></div>
+        <div class="card-center">${card.suit}</div>
+        <div class="card-corner bottom"><span>${card.rank}</span><span>${card.suit}</span></div>
+      `;
+      return div;
+    }
+
+    animateCardFlight(fromEl, toEl, card) {
+      if (!fromEl || !toEl) return;
+      const r1 = fromEl.getBoundingClientRect();
+      const r2 = toEl.getBoundingClientRect();
+      const ghost = this.createCardEl(card, 'flying-card');
+      ghost.style.left = `${r1.left}px`;
+      ghost.style.top = `${r1.top}px`;
+      document.body.appendChild(ghost);
+      requestAnimationFrame(() => {
+        ghost.style.transform = `translate(${r2.left - r1.left}px, ${r2.top - r1.top}px)`;
+        ghost.style.opacity = '0.2';
+      });
+      setTimeout(() => ghost.remove(), 360);
+    }
+
+    render() {
+      const me = this.game.players[this.myIndex];
+      const opp = this.game.players[1 - this.myIndex];
+
+      this.el.myName.textContent = me.name;
+      this.el.oppName.textContent = opp.name;
+      this.el.oppAvatar.textContent = opp.avatar;
+      this.el.myScore.textContent = `Счёт: ${me.score}`;
+      this.el.oppScore.textContent = `Счёт: ${opp.score}`;
+      this.el.oppCardCount.textContent = `🃏 ${opp.hand.length}`;
+      this.el.variantBadge.textContent = this.game.variant === 'podkidnoy' ? 'Подкидной' : 'Переводной';
+
+      const myActive = this.isPlayerActive(this.myIndex);
+      const oppActive = this.isPlayerActive(1 - this.myIndex);
+      this.el.hudMe.classList.toggle('active-turn', myActive);
+      this.el.hudOpp.classList.toggle('active-turn', oppActive);
+
+      this.el.myRole.textContent = this.game.attackerIndex === this.myIndex ? 'Атака' : (this.game.defenderTaking ? 'Берёт...' : 'Защита');
+      this.el.oppRole.textContent = this.game.attackerIndex === (1 - this.myIndex) ? 'Атака' : (this.game.defenderTaking ? 'Берёт...' : 'Защита');
+
+      // Колода и козырь
+      const deckLen = this.game.deck.cards.length;
+      this.el.deckCount.textContent = deckLen;
+      this.el.deckStack.classList.toggle('hidden', deckLen === 0);
+      this.el.trumpIndicator.classList.toggle('hidden', deckLen > 0);
+      this.el.trumpIndicator.textContent = this.game.deck.trumpSuit;
+      this.el.trumpIndicator.style.color = isRedSuit(this.game.deck.trumpSuit) ? '#ef4444' : '#f8fafc';
+      this.el.trumpCardEl.innerHTML = '';
+      if (this.game.deck.trumpCard && deckLen > 0) {
+        this.el.trumpCardEl.appendChild(this.createCardEl(this.game.deck.trumpCard));
       }
-    }
+      this.el.deckBackEl.classList.toggle('hidden', deckLen <= 1);
 
-    endGame(isVictory, reason) {
-      this.mode = isVictory ? 'victory' : 'gameover';
-      if (!isVictory) {
-        this.audio.playDie();
-        this.renderer.triggerShake(10, 0.4);
-        const h = this.snake.segments[0];
-        this.particles.burst((h.x + 0.5) * this.renderer.cell, (h.y + 0.5) * this.renderer.cell, '#ff007f', 32);
-      } else {
-        this.audio.playLevelUp();
+      // Рука соперника
+      this.el.oppHand.innerHTML = '';
+      for (let i = 0; i < opp.hand.length; i++) {
+        const back = document.createElement('div');
+        back.className = 'card back';
+        this.el.oppHand.appendChild(back);
       }
-      this.saveScore(this.score);
-      const best = Math.max(this.getBestScore(), this.score);
 
-      document.getElementById('endTitle').textContent = isVictory ? 'Победа!' : 'Игра окончена';
-      document.getElementById('endSubtitle').textContent = reason;
-      document.getElementById('endScore').textContent = this.score;
-      document.getElementById('endBest').textContent = best;
-      document.getElementById('endLevel').textContent = this.level;
-      document.getElementById('endLength').textContent = this.snake.maxLength;
-      this.setOverlays({ end: true });
-      this.updateHUD();
-    }
-
-    updateHUD() {
-      document.getElementById('hudScore').textContent = this.score;
-      document.getElementById('hudBest').textContent = Math.max(this.getBestScore(), this.score);
-      document.getElementById('hudLevel').textContent = `${this.level}/${MAX_LEVEL}`;
-      document.getElementById('hudLength').textContent = this.snake.segments.length;
-      document.getElementById('hudCombo').textContent = `×${this.combo}`;
-      document.getElementById('boostFill').style.width = `${Math.max(0, Math.min(100, this.boost))}%`;
-    }
-
-    loop(now) {
-      const dt = Math.min(0.05, (now - this.lastTime) / 1000);
-      this.lastTime = now;
-
-      let alpha = 1;
-
-      if (this.mode === 'playing') {
-        // Таймеры комбо и замедления
-        if (this.comboTimer > 0) {
-          this.comboTimer -= dt;
-          if (this.comboTimer <= 0) this.combo = 1;
+      // Стол
+      this.el.battlefield.innerHTML = '';
+      this.game.table.forEach(pair => {
+        const pEl = document.createElement('div');
+        pEl.className = 'pair';
+        pEl.appendChild(this.createCardEl(pair.attack, 'attack-card'));
+        if (pair.defend) {
+          pEl.appendChild(this.createCardEl(pair.defend, 'defend-card'));
         }
-        if (this.slowTimer > 0) this.slowTimer -= dt;
+        this.el.battlefield.appendChild(pEl);
+      });
 
-        // Шкала ускорения
-        if (this.input.boostHeld && this.boost > 0) {
-          this.boost = Math.max(0, this.boost - dt * 42);
+      // Моя рука
+      this.el.myHand.innerHTML = '';
+      const isAttacker = this.game.attackerIndex === this.myIndex;
+      me.hand.forEach(card => {
+        const canAtk = isAttacker && this.game.canAttackWith(card);
+        const canTrf = !isAttacker && this.game.canTransferWith(card);
+        const canDef = !isAttacker && !this.game.defenderTaking && this.game.table.some(p => !p.defend && this.game.canBeat(p.attack, card));
+        const playable = (canAtk || canDef || canTrf) && this.game.status === 'playing';
+        const cEl = this.createCardEl(card, playable ? 'playable' : '');
+        cEl.onclick = () => {
+          if (!playable) return;
+          this.animateCardFlight(cEl, this.el.battlefield, card);
+          if (canAtk) this.onAction('attack', card.id);
+          else if (canTrf) this.onAction('transfer', card.id);
+          else if (canDef) this.onAction('defend', card.id);
+        };
+        this.el.myHand.appendChild(cEl);
+      });
+
+      // Кнопки действий
+      const canBito = isAttacker && this.game.table.length > 0 && (this.game.defenderTaking || this.game.table.every(p => p.defend));
+      const canTake = !isAttacker && !this.game.defenderTaking && this.game.table.some(p => !p.defend);
+      this.el.btnBito.classList.toggle('hidden', !canBito || this.game.defenderTaking);
+      this.el.btnPass.classList.toggle('hidden', !(canBito && this.game.defenderTaking));
+      this.el.btnTake.classList.toggle('hidden', !canTake);
+
+      // Лог
+      this.el.logBody.innerHTML = this.game.log.map(l => `<div>${l}</div>`).join('');
+      this.el.logBody.scrollTop = this.el.logBody.scrollHeight;
+
+      // Конец игры
+      if (this.game.status === 'finished') {
+        this.el.resultModal.classList.remove('hidden');
+        if (this.game.winnerIndex === -1) {
+          this.el.resultTitle.textContent = 'Ничья!';
+          this.el.resultDesc.textContent = 'Карты закончились одновременно.';
+        } else if (this.game.winnerIndex === this.myIndex) {
+          this.el.resultTitle.textContent = 'Победа! 🎉';
+          this.el.resultDesc.textContent = 'Вы избавились от всех карт первым!';
+          this.audio.win();
         } else {
-          this.boost = Math.min(100, this.boost + dt * 20);
+          this.el.resultTitle.textContent = 'Поражение';
+          this.el.resultDesc.textContent = `${opp.name} оказался быстрее.`;
+          this.audio.lose();
         }
-
-        // Обновление бонусной и ядовитой еды
-        this.food.update(dt, () => this.findFreeCell());
-
-        // Движение врагов (чуть медленнее змейки)
-        this.enemyAccum += dt;
-        const enemyStep = Math.max(0.18, 0.34 - (this.level - 1) * 0.03);
-        if (this.enemyAccum >= enemyStep) {
-          this.enemyAccum -= enemyStep;
-          this.updateEnemies();
-        }
-
-        // Фиксированный шаг логики змейки
-        const stepDuration = 1 / this.getCurrentSpeed();
-        this.accumulator += dt;
-        while (this.accumulator >= stepDuration && this.mode === 'playing') {
-          this.accumulator -= stepDuration;
-          this.stepLogic();
-        }
-        alpha = Math.min(1, this.accumulator / stepDuration);
-        this.updateHUD();
+        this.el.resultScore.textContent = `${me.name} ${me.score} : ${opp.score} ${opp.name}`;
       }
+    }
 
-      this.particles.update(dt);
-      this.renderer.draw({
-        snake: this.snake,
-        food: this.food,
-        walls: this.walls,
-        mines: this.mines,
-        enemies: this.enemies,
-        portals: this.portals,
-        particles: this.particles
-      }, alpha, dt);
+    sendChatMessage(text) {
+      if (!text) return;
+      const sender = this.game.players[this.myIndex].name;
+      this.appendChat(sender, text);
+      if (this.mode === 'online') {
+        this.network.send({ type: 'chat', sender, text });
+      }
+    }
 
-      requestAnimationFrame((t) => this.loop(t));
+    appendChat(sender, text) {
+      const div = document.createElement('div');
+      div.innerHTML = `<strong>${sender}:</strong> ${text.replace(/</g, '&lt;')}`;
+      this.el.chatBody.appendChild(div);
+      this.el.chatBody.scrollTop = this.el.chatBody.scrollHeight;
+    }
+
+    showScreen(name) {
+      this.el.lobby.classList.toggle('active', name === 'lobby');
+      this.el.game.classList.toggle('active', name === 'game');
+    }
+
+    goToLobby() {
+      this.audio.click();
+      clearInterval(this.timerInterval);
+      clearTimeout(this.botTimeout);
+      this.network.destroy();
+      this.el.resultModal.classList.add('hidden');
+      this.el.createdRoomBox.classList.add('hidden');
+      this.el.netStatus.textContent = '';
+      this.showScreen('lobby');
+    }
+
+    showToast(text) {
+      const t = document.createElement('div');
+      t.className = 'toast';
+      t.textContent = text;
+      document.body.appendChild(t);
+      setTimeout(() => t.remove(), 2200);
     }
   }
 
-  new Game();
+  new UI();
 })();
 </script>
 </body>
