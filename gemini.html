@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Дурак Online</title>
-<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
 <style>
   :root {
     --bg: #0f172a;
@@ -610,6 +609,7 @@
 (() => {
   'use strict';
 
+  const WS_SERVER_URL = 'wss://durak-a1iz.onrender.com';
   const SUITS = ['♠', '♣', '♥', '♦'];
   const RANKS = ['6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
   const RANK_VALUE = { '6':6, '7':7, '8':8, '9':9, '10':10, 'J':11, 'Q':12, 'K':13, 'A':14 };
@@ -700,7 +700,7 @@
         }
       }
       this.shuffle();
-      this.trumpCard = this.cards[0]; // нижняя карта колоды
+      this.trumpCard = this.cards[0];
       this.trumpSuit = this.trumpCard.suit;
     }
     shuffle() {
@@ -769,14 +769,12 @@
         if (game.table.length === 0) {
           return { type: 'attack', card: this.pickAttackCard(bot.hand, trump) };
         }
-        // Если соперник уже объявил «беру», можно докинуть (осторожно в сложном)
         const throwIns = bot.hand.filter(c => game.canAttackWith(c));
         if (throwIns.length === 0) return { type: 'bito' };
         if (this.difficulty === 'easy') {
           if (Math.random() < 0.4) return { type: 'attack', card: throwIns[0] };
           return { type: 'bito' };
         }
-        // Средний и сложный: не тратим козыри, если карт в колоде много
         const nonTrump = throwIns.filter(c => c.suit !== trump).sort((a, b) => a.value - b.value);
         if (nonTrump.length > 0) return { type: 'attack', card: nonTrump[0] };
         if (game.deck.cards.length === 0 && throwIns.length > 0) {
@@ -787,11 +785,9 @@
         }
         return { type: 'bito' };
       } else {
-        // Защита или перевод
         const undefeated = game.table.filter(p => !p.defend);
         if (undefeated.length === 0) return { type: 'pass' };
 
-        // Проверяем возможность перевода (если все карты не побиты)
         if (game.variant === 'perevodnoy' && game.canTransferNow(botIndex)) {
           const transferCard = bot.hand.find(c => game.canTransferWith(c));
           if (transferCard) {
@@ -813,7 +809,6 @@
         if (this.difficulty === 'easy') {
           return { type: 'defend', card: valid[Math.floor(Math.random() * valid.length)], attackId: target.id };
         }
-        // На сложном не бьём мелкую карту тузом-козырем, если колода полная
         if (this.difficulty === 'hard' && game.deck.cards.length > 8 && valid[0].suit === trump && valid[0].value >= 13 && target.suit !== trump && target.value <= 9 && game.table.length <= 2) {
           return { type: 'take' };
         }
@@ -830,7 +825,6 @@
       if (this.difficulty === 'easy') {
         return sorted[Math.floor(Math.random() * Math.min(3, sorted.length))];
       }
-      // На среднем и сложном предпочитаем парные некозырные карты
       const counts = {};
       sorted.forEach(c => { counts[c.rank] = (counts[c.rank] || 0) + 1; });
       const pair = sorted.find(c => c.suit !== trump && counts[c.rank] >= 2);
@@ -849,12 +843,12 @@
         new Player(0, 'Игрок', '😎', false),
         new Player(1, 'Бот', '🤖', true)
       ];
-      this.table = []; // [{ attack, defend }]
+      this.table = [];
       this.attackerIndex = 0;
       this.defenderIndex = 1;
       this.defenderTaking = false;
-      this.status = 'playing'; // playing | finished
-      this.winnerIndex = null; // 0, 1, or -1 (draw)
+      this.status = 'playing';
+      this.winnerIndex = null;
       this.turnTimer = 30;
       this.log = [];
       this.firstBitoDone = false;
@@ -1001,7 +995,6 @@
     finishBito(playerIndex) {
       if (playerIndex !== this.attackerIndex || this.table.length === 0) return false;
       if (this.defenderTaking) {
-        // Атакующий завершил подкидывание, защищающийся забирает всё
         const defender = this.players[this.defenderIndex];
         this.table.forEach(p => {
           defender.hand.push(p.attack);
@@ -1096,88 +1089,102 @@
   }
 
   /**
-   * NetworkManager — WebRTC через PeerJS (код комнаты 6 символов)
+   * NetworkManager — WebSocket-клиент с keep-alive ping и автопереподключением
    */
   class NetworkManager {
     constructor(onEvent) {
-      this.peer = null;
-      this.conn = null;
+      this.ws = null;
       this.isHost = false;
       this.roomCode = '';
       this.onEvent = onEvent;
+      this.pingTimer = null;
+      this.reconnectTimer = null;
     }
+
     generateCode() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let code = '';
       for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
       return code;
     }
-    createRoom() {
-      if (typeof Peer === 'undefined') {
-        this.onEvent('error', 'PeerJS не загрузился. Проверьте интернет.');
-        return;
+
+    connect(onOpenAction) {
+      if (this.ws) {
+        this.ws.onclose = null;
+        this.ws.close();
       }
-      this.isHost = true;
-      this.roomCode = this.generateCode();
-      this.peer = new Peer('durak-online-' + this.roomCode);
-      this.peer.on('open', () => {
-        this.onEvent('roomCreated', this.roomCode);
-      });
-      this.peer.on('connection', (conn) => {
-        this.conn = conn;
-        this.setupConn();
-      });
-      this.peer.on('error', () => {
-        this.onEvent('error', 'Ошибка сети или код занят.');
-      });
-    }
-    joinRoom(code) {
-      if (typeof Peer === 'undefined') {
-        this.onEvent('error', 'PeerJS не загрузился.');
-        return;
-      }
-      this.isHost = false;
-      this.roomCode = code.toUpperCase();
-      this.peer = new Peer();
-      this.peer.on('open', () => {
-        this.conn = this.peer.connect('durak-online-' + this.roomCode);
-        this.setupConn();
-      });
-      this.peer.on('error', () => {
-        this.onEvent('error', 'Не удалось найти комнату.');
-      });
-    }
-    setupConn() {
-      this.conn.on('open', () => {
-        this.onEvent('connected', { isHost: this.isHost });
-      });
-      this.conn.on('data', (data) => {
-        this.onEvent('data', data);
-      });
-      this.conn.on('close', () => {
-        this.onEvent('disconnected', null);
-        // Попытка переподключения для клиента
-        if (!this.isHost && this.roomCode) {
-          setTimeout(() => {
-            if (this.peer && !this.peer.destroyed) {
-              this.conn = this.peer.connect('durak-online-' + this.roomCode);
-              this.setupConn();
-            }
+      this.ws = new WebSocket(WS_SERVER_URL);
+
+      this.ws.onopen = () => {
+        clearInterval(this.pingTimer);
+        this.pingTimer = setInterval(() => {
+          if (this.ws && this.ws.readyState === 1) {
+            this.ws.send(JSON.stringify({ type: 'ping' }));
+          }
+        }, 25000);
+        if (onOpenAction) onOpenAction();
+      };
+
+      this.ws.onmessage = (event) => {
+        const msg = JSON.parse(event.data);
+        if (msg.type === 'pong') return;
+        if (msg.type === 'roomCreated') this.onEvent('roomCreated', msg.code);
+        else if (msg.type === 'connected') this.onEvent('connected', { isHost: msg.isHost });
+        else if (msg.type === 'data') this.onEvent('data', msg.payload);
+        else if (msg.type === 'error') this.onEvent('error', msg.message);
+        else if (msg.type === 'peerDisconnected') this.onEvent('disconnected', null);
+      };
+
+      this.ws.onerror = () => {
+        this.onEvent('error', 'Ошибка подключения к серверу (возможно, он просыпается — подождите 30 сек).');
+      };
+
+      this.ws.onclose = () => {
+        clearInterval(this.pingTimer);
+        if (this.roomCode) {
+          this.reconnectTimer = setTimeout(() => {
+            this.connect(() => {
+              this.ws.send(JSON.stringify({
+                type: this.isHost ? 'create' : 'join',
+                code: this.roomCode
+              }));
+            });
           }, 2500);
         }
+      };
+    }
+
+    createRoom() {
+      this.isHost = true;
+      this.roomCode = this.generateCode();
+      this.connect(() => {
+        this.ws.send(JSON.stringify({ type: 'create', code: this.roomCode }));
       });
     }
+
+    joinRoom(code) {
+      this.isHost = false;
+      this.roomCode = code.toUpperCase();
+      this.connect(() => {
+        this.ws.send(JSON.stringify({ type: 'join', code: this.roomCode }));
+      });
+    }
+
     send(payload) {
-      if (this.conn && this.conn.open) {
-        this.conn.send(payload);
+      if (this.ws && this.ws.readyState === 1) {
+        this.ws.send(JSON.stringify({ type: 'relay', payload }));
       }
     }
+
     destroy() {
-      if (this.conn) this.conn.close();
-      if (this.peer) this.peer.destroy();
-      this.conn = null;
-      this.peer = null;
+      clearInterval(this.pingTimer);
+      clearTimeout(this.reconnectTimer);
       this.roomCode = '';
+      if (this.ws) {
+        this.ws.onclose = null;
+        this.ws.close();
+        this.ws = null;
+      }
     }
   }
 
@@ -1190,7 +1197,7 @@
       this.game = new Game('podkidnoy');
       this.bot = new BotAI('medium');
       this.network = new NetworkManager((evt, payload) => this.handleNetworkEvent(evt, payload));
-      this.mode = 'offline'; // offline | online
+      this.mode = 'offline';
       this.myIndex = 0;
       this.selectedVariant = 'podkidnoy';
       this.timerInterval = null;
@@ -1331,7 +1338,6 @@
         }
       };
 
-      // Drawers
       document.getElementById('btn-toggle-log').onclick = () => {
         this.el.logDrawer.classList.toggle('hidden');
         this.el.chatDrawer.classList.add('hidden');
@@ -1579,7 +1585,6 @@
       this.el.myRole.textContent = this.game.attackerIndex === this.myIndex ? 'Атака' : (this.game.defenderTaking ? 'Берёт...' : 'Защита');
       this.el.oppRole.textContent = this.game.attackerIndex === (1 - this.myIndex) ? 'Атака' : (this.game.defenderTaking ? 'Берёт...' : 'Защита');
 
-      // Колода и козырь
       const deckLen = this.game.deck.cards.length;
       this.el.deckCount.textContent = deckLen;
       this.el.deckStack.classList.toggle('hidden', deckLen === 0);
@@ -1592,7 +1597,6 @@
       }
       this.el.deckBackEl.classList.toggle('hidden', deckLen <= 1);
 
-      // Рука соперника
       this.el.oppHand.innerHTML = '';
       for (let i = 0; i < opp.hand.length; i++) {
         const back = document.createElement('div');
@@ -1600,7 +1604,6 @@
         this.el.oppHand.appendChild(back);
       }
 
-      // Стол
       this.el.battlefield.innerHTML = '';
       this.game.table.forEach(pair => {
         const pEl = document.createElement('div');
@@ -1612,7 +1615,6 @@
         this.el.battlefield.appendChild(pEl);
       });
 
-      // Моя рука
       this.el.myHand.innerHTML = '';
       const isAttacker = this.game.attackerIndex === this.myIndex;
       me.hand.forEach(card => {
@@ -1631,18 +1633,15 @@
         this.el.myHand.appendChild(cEl);
       });
 
-      // Кнопки действий
       const canBito = isAttacker && this.game.table.length > 0 && (this.game.defenderTaking || this.game.table.every(p => p.defend));
       const canTake = !isAttacker && !this.game.defenderTaking && this.game.table.some(p => !p.defend);
       this.el.btnBito.classList.toggle('hidden', !canBito || this.game.defenderTaking);
       this.el.btnPass.classList.toggle('hidden', !(canBito && this.game.defenderTaking));
       this.el.btnTake.classList.toggle('hidden', !canTake);
 
-      // Лог
       this.el.logBody.innerHTML = this.game.log.map(l => `<div>${l}</div>`).join('');
       this.el.logBody.scrollTop = this.el.logBody.scrollHeight;
 
-      // Конец игры
       if (this.game.status === 'finished') {
         this.el.resultModal.classList.remove('hidden');
         if (this.game.winnerIndex === -1) {
