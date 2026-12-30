@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Таза Форель — Учёт продаж и партий</title>
-  <!-- Библиотеки для PDF и Excel прямо в браузере -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
@@ -60,7 +59,6 @@
       transition: background 0.2s, color 0.2s;
     }
 
-    /* Утилиты */
     .hidden { display: none !important; }
     .container { max-width: 1120px; margin: 0 auto; padding: 14px; }
     .btn {
@@ -72,14 +70,12 @@
     .btn:hover { background: var(--surface-2); }
     .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
     .btn-primary:hover { background: var(--primary-hover); }
-    .btn-success { background: var(--success); color: #fff; border-color: var(--success); }
     .btn-danger { background: var(--danger-bg); color: var(--danger); border-color: transparent; }
     .btn-danger:hover { background: var(--danger); color: #fff; }
     .btn-sm { padding: 5px 10px; font-size: 12.5px; border-radius: 7px; }
 
-    /* Экран входа */
     .auth-screen {
-      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+      min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px;
     }
     .auth-card {
       background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
@@ -97,7 +93,6 @@
       background: var(--danger-bg); color: var(--danger);
     }
 
-    /* Шапка */
     header {
       background: var(--surface); border-bottom: 1px solid var(--border);
       position: sticky; top: 0; z-index: 40; box-shadow: var(--shadow);
@@ -111,7 +106,6 @@
     .brand-sub { font-size: 11.5px; color: var(--text-muted); }
     .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-    /* Панель партий */
     .batch-bar {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
       padding: 12px 14px; margin-bottom: 14px; display: flex; flex-wrap: wrap;
@@ -125,7 +119,6 @@
     select:focus, input:focus, textarea:focus { border-color: var(--primary); }
     .batch-meta { font-size: 12.5px; color: var(--text-muted); width: 100%; margin-top: 2px; }
 
-    /* Карточки сводки */
     .stats-grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
       gap: 10px; margin-bottom: 14px;
@@ -142,7 +135,6 @@
     .text-warning { color: var(--warning); }
     .text-danger { color: var(--danger); }
 
-    /* Вкладки */
     .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
     .tab-btn {
       padding: 9px 16px; border-radius: 9px; border: 1px solid var(--border);
@@ -150,7 +142,6 @@
     }
     .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
-    /* Карточки форм и таблиц */
     .card {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
       padding: 14px; margin-bottom: 14px; box-shadow: var(--shadow);
@@ -171,7 +162,6 @@
       background: var(--primary-light); color: var(--text); display: flex; flex-wrap: wrap; gap: 14px;
     }
 
-    /* Поиск и таблица */
     .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 700px; }
@@ -190,7 +180,6 @@
     .row-actions { display: flex; gap: 4px; }
     .empty-state { text-align: center; padding: 28px 12px; color: var(--text-muted); font-size: 14px; }
 
-    /* Модальные окна */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 100;
       display: flex; align-items: center; justify-content: center; padding: 14px;
@@ -208,9 +197,14 @@
       border-bottom: 1px dashed var(--border); font-size: 14px;
     }
     .summary-row.bold { font-weight: 800; font-size: 15px; border-bottom: none; }
+
     footer {
-      text-align: center; padding: 18px; font-size: 12px; color: var(--text-muted);
+      text-align: center; padding: 20px 14px; font-size: 13px; color: var(--text-muted);
     }
+    footer a {
+      color: var(--primary); text-decoration: none; font-weight: 600;
+    }
+    footer a:hover { text-decoration: underline; }
 
     @media (max-width: 600px) {
       .stats-grid { grid-template-columns: repeat(2, 1fr); }
@@ -239,6 +233,10 @@
       </button>
       <div id="authError" class="auth-error hidden"></div>
     </div>
+    <footer>
+      © Сделано Дастаном Шадыбековым • Telegram:
+      <a href="https://t.me/dshadybekov" target="_blank" rel="noopener">@dshadybekov</a>
+    </footer>
   </div>
 
   <!-- ОСНОВНОЙ ИНТЕРФЕЙС -->
@@ -266,13 +264,12 @@
     </header>
 
     <div class="container">
-      <!-- Выбор и управление партиями -->
       <div class="batch-bar">
         <div class="batch-select-wrap">
           <label for="batchSelect" style="font-size:13px; font-weight:700;">Партия:</label>
           <select id="batchSelect" style="flex:1; max-width:340px; font-weight:600;"></select>
           <button class="btn btn-primary btn-sm" id="newBatchBtn">+ Новая партия</button>
-          <button class="btn btn-sm" id="editBatchBtn">⚙️</button>
+          <button class="btn btn-sm" id="editBatchBtn" title="Настройки партии">⚙️</button>
         </div>
         <div class="header-actions">
           <button class="btn btn-sm" id="exportPdfBtn">📄 PDF</button>
@@ -282,22 +279,21 @@
         <div class="batch-meta" id="batchMeta"></div>
       </div>
 
-      <!-- Карточки быстрой сводки -->
-      <div class="stats-grid" id="statsGrid">
+      <div class="stats-grid">
         <div class="stat-card">
           <div class="stat-label">Общая выручка</div>
           <div class="stat-val text-primary" id="statRevenue">0 сом</div>
-          <div class="stat-sub" id="statAvgPrice">Средняя цена: 0 сом/кг</div>
+          <div class="stat-sub" id="statAvgPrice">Ср. цена: 0 сом/кг</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Партнёр (70%) / Вы (30%)</div>
           <div class="stat-val" style="font-size:16px;" id="statSplit">0 / 0</div>
-          <div class="stat-sub" id="statSplitNote">от выручки (в Итогах — и от прибыли)</div>
+          <div class="stat-sub">от выручки (без вычета расходов)</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Продано (кг / шт)</div>
           <div class="stat-val" id="statWeight">0 кг</div>
-          <div class="stat-sub" id="statFishInfo">0 шт • ср. вес 0 г</div>
+          <div class="stat-sub" id="statFishInfo">0 шт • ср. 0 г</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Расходы (корма и др.)</div>
@@ -311,13 +307,11 @@
         </div>
       </div>
 
-      <!-- Вкладки -->
       <div class="tabs">
         <button class="tab-btn active" data-tab="salesTab">🐟 Продажи</button>
         <button class="tab-btn" data-tab="expensesTab">🥣 Корма и расходы</button>
       </div>
 
-      <!-- ВКЛАДКА: ПРОДАЖИ -->
       <div id="salesTab">
         <div class="card">
           <div class="card-header">
@@ -364,7 +358,7 @@
                 <button type="submit" class="btn btn-primary" id="saveSaleBtn">💾 Сохранить</button>
               </div>
             </div>
-            <div class="live-preview" id="salePreview">
+            <div class="live-preview">
               <span>Итого: <b id="prevSum">0 сом</b></span>
               <span>Средний вес 1 рыбы: <b id="prevAvgW">—</b></span>
             </div>
@@ -408,7 +402,6 @@
         </div>
       </div>
 
-      <!-- ВКЛАДКА: КОРМА И РАСХОДЫ -->
       <div id="expensesTab" class="hidden">
         <div class="card">
           <div class="card-header">
@@ -477,7 +470,10 @@
       </div>
     </div>
 
-    <footer>© Таза Форель • Дастан Шадыбеков</footer>
+    <footer>
+      © Сделано Дастаном Шадыбековым • Telegram:
+      <a href="https://t.me/dshadybekov" target="_blank" rel="noopener">@dshadybekov</a>
+    </footer>
   </div>
 
   <!-- МОДАЛЬНОЕ ОКНО: НОВАЯ / РЕДАКТИРОВАНИЕ ПАРТИИ -->
@@ -535,15 +531,12 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
+      getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
       getFirestore, collection, doc, getDocs, addDoc, updateDoc, deleteDoc, query, orderBy
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // =========================================================================
-    // 1. ВАШИ ДАННЫЕ ИЗ FIREBASE CONSOLE (уже настроено!)
-    // =========================================================================
     const firebaseConfig = {
       apiKey: "AIzaSyC1RCWRcw2Jq9ZSBWGh2pjlWbYtHhSsXy0",
       authDomain: "taza-forel.firebaseapp.com",
@@ -554,22 +547,14 @@
       measurementId: "G-9WRNTYGG4Z"
     };
 
-    // Белый список Google-аккаунтов (ТОЛЬКО эти email смогут войти)
-    const ALLOWED_EMAILS = [
-      "9.dasik@gmail.com"
-      // Если позже захотите дать доступ партнёру — добавьте его email сюда через запятую
-    ].map(e => e.toLowerCase());
-
-    // Автоматический выход, если не заходили больше 30 дней
+    const ALLOWED_EMAILS = ["9.dasik@gmail.com"].map(e => e.toLowerCase());
     const MAX_INACTIVE_DAYS = 30;
-    // =========================================================================
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
     const provider = new GoogleAuthProvider();
 
-    // Состояние приложения
     let batches = [];
     let currentBatchId = null;
     let sales = [];
@@ -578,7 +563,6 @@
     let editingExpId = null;
     let editingBatchId = null;
 
-    // Утилиты форматирования
     const fmt = n => Math.round(Number(n) || 0).toLocaleString("ru-RU");
     const fmtKg = n => (Number(n) || 0).toLocaleString("ru-RU", { maximumFractionDigits: 2 });
     const todayStr = () => new Date().toISOString().split("T")[0];
@@ -593,16 +577,38 @@
       localStorage.setItem("tf_theme", next);
     };
 
-    // Авторизация
+    // Авторизация (поддержка и обычного браузера, и Telegram Mini App)
     const authScreen = document.getElementById("authScreen");
     const appScreen = document.getElementById("appScreen");
     const authError = document.getElementById("authError");
 
+    const isMobileOrTelegram = /Telegram|Android|iPhone|iPad|iPod|WebView/i.test(navigator.userAgent) ||
+      Boolean(window.TelegramWebviewProxy);
+
+    getRedirectResult(auth).catch(e => {
+      authError.textContent = "Ошибка входа: " + e.message;
+      authError.classList.remove("hidden");
+    });
+
     document.getElementById("googleLoginBtn").onclick = async () => {
       authError.classList.add("hidden");
       try {
-        await signInWithPopup(auth, provider);
+        if (isMobileOrTelegram) {
+          await signInWithRedirect(auth, provider);
+        } else {
+          await signInWithPopup(auth, provider);
+        }
       } catch (e) {
+        if (e.code === "auth/popup-blocked" || e.code === "auth/popup-closed-by-user") {
+          try {
+            await signInWithRedirect(auth, provider);
+            return;
+          } catch (e2) {
+            authError.textContent = "Ошибка входа: " + e2.message;
+            authError.classList.remove("hidden");
+            return;
+          }
+        }
         authError.textContent = "Ошибка входа: " + e.message;
         authError.classList.remove("hidden");
       }
@@ -620,7 +626,6 @@
         return;
       }
 
-      // Проверка срока неактивности (30 дней)
       const lastVisit = Number(localStorage.getItem("tf_last_visit") || 0);
       const now = Date.now();
       if (lastVisit && (now - lastVisit) > MAX_INACTIVE_DAYS * 86400000) {
@@ -631,10 +636,9 @@
         return;
       }
 
-      // Проверка белого списка email
       if (!ALLOWED_EMAILS.includes((user.email || "").toLowerCase())) {
         await signOut(auth);
-        authError.textContent = "Доступ закрыт. Аккаунт " + user.email + " не добавлен в список разрешённых.";
+        authError.textContent = "Доступ закрыт. Аккаунт " + user.email + " не разрешён.";
         authError.classList.remove("hidden");
         return;
       }
@@ -644,7 +648,6 @@
       authScreen.classList.add("hidden");
       appScreen.classList.remove("hidden");
 
-      // Устанавливаем даты по умолчанию
       document.getElementById("saleDate").value = todayStr();
       document.getElementById("expDate").value = todayStr();
       const lastPrice = localStorage.getItem("tf_last_price");
@@ -664,7 +667,7 @@
       };
     });
 
-    // ==================== ПАРТИИ ====================
+    // ПАРТИИ
     async function loadBatches() {
       const q = query(collection(db, "batches"), orderBy("createdAt", "desc"));
       const snap = await getDocs(q);
@@ -715,7 +718,6 @@
       renderAll();
     }
 
-    // Модальное окно партии
     const batchModal = document.getElementById("batchModal");
     document.getElementById("newBatchBtn").onclick = () => {
       editingBatchId = null;
@@ -773,7 +775,7 @@
       await loadBatches();
     };
 
-    // ==================== ПРОДАЖИ ====================
+    // ПРОДАЖИ
     function updateSalePreview() {
       const w = Number(document.getElementById("saleWeight").value) || 0;
       const c = Number(document.getElementById("saleCount").value) || 0;
@@ -856,7 +858,7 @@
     document.getElementById("searchSales").addEventListener("input", renderSalesTable);
     document.getElementById("filterType").addEventListener("change", renderSalesTable);
 
-    // ==================== РАСХОДЫ / КОРМА ====================
+    // РАСХОДЫ / КОРМА
     function calcExpTotal() {
       const w = Number(document.getElementById("expWeight").value) || 0;
       const p = Number(document.getElementById("expPrice").value) || 0;
@@ -922,7 +924,7 @@
       await loadBatchData();
     };
 
-    // ==================== РАСЧЁТЫ И ОТРИСОВКА ====================
+    // РАСЧЁТЫ И ОТРИСОВКА
     function calcStats() {
       let totalW = 0, totalCount = 0, totalRev = 0, debtSum = 0;
       let retW = 0, retRev = 0, retC = 0;
@@ -1061,7 +1063,7 @@
       });
     }
 
-    // ==================== ИТОГИ И ЭКСПОРТ ====================
+    // ИТОГИ И ЭКСПОРТ
     function buildTextReport() {
       const st = calcStats();
       const name = st.batch?.name || "Партия";
@@ -1126,7 +1128,6 @@
     document.getElementById("copyReportBtn").onclick = copyReport;
     document.getElementById("sumCopyBtn").onclick = copyReport;
 
-    // Экспорт в Excel (.xlsx)
     document.getElementById("exportExcelBtn").onclick = () => {
       const st = calcStats();
       const wb = XLSX.utils.book_new();
@@ -1143,8 +1144,7 @@
         "Статус": s.status === "debt" ? "В долг" : "Оплачено",
         "Покупатель / прим.": s.note || ""
       }));
-      const wsSales = XLSX.utils.json_to_sheet(salesRows);
-      XLSX.utils.book_append_sheet(wb, wsSales, "Продажи");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(salesRows), "Продажи");
 
       const expRows = expenses.map((e, i) => ({
         "№": i + 1,
@@ -1155,8 +1155,7 @@
         "Цена/кг": e.price || 0,
         "Сумма (сом)": e.total
       }));
-      const wsExp = XLSX.utils.json_to_sheet(expRows);
-      XLSX.utils.book_append_sheet(wb, wsExp, "Корма и расходы");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(expRows), "Корма и расходы");
 
       const sumRows = [
         ["Показатель", "Значение"],
@@ -1174,13 +1173,11 @@
         ["Партнёру 70% от прибыли", Math.round(st.profit * 0.7)],
         ["Дастану 30% от прибыли", Math.round(st.profit * 0.3)]
       ];
-      const wsSum = XLSX.utils.aoa_to_sheet(sumRows);
-      XLSX.utils.book_append_sheet(wb, wsSum, "Итоги");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sumRows), "Итоги");
 
       XLSX.writeFile(wb, `TazaForel_${(st.batch?.name || "Report").replace(/\s+/g, "_")}.xlsx`);
     };
 
-    // Экспорт в PDF (с полной поддержкой кириллицы через рендер HTML)
     async function exportPDF() {
       const st = calcStats();
       const wrap = document.createElement("div");
@@ -1239,6 +1236,9 @@
           </thead>
           <tbody>${rowsHtml}</tbody>
         </table>
+        <div style="margin-top:16px; text-align:center; color:#64748b; font-size:11px;">
+          © Сделано Дастаном Шадыбековым • Telegram: @dshadybekov
+        </div>
       `;
       document.body.appendChild(wrap);
       const canvas = await html2canvas(wrap, { scale: 2 });
