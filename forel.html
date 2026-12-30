@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Таза Форель — Учёт продаж и партий</title>
+  <!-- Библиотеки для PDF и Excel прямо в браузере -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --primary-light: #e0f2fe;
+      --success: #16a34a;
+      --success-bg: #dcfce7;
+      --warning: #d97706;
+      --warning-bg: #fef3c7;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --radius: 12px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #1e293b;
+      --surface-2: #0f172a;
+      --border: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-hover: #0ea5e9;
+      --primary-light: rgba(56, 189, 248, 0.15);
+      --success: #4ade80;
+      --success-bg: rgba(74, 222, 128, 0.15);
+      --warning: #fbbf24;
+      --warning-bg: rgba(251, 191, 36, 0.15);
+      --danger: #f87171;
+      --danger-bg: rgba(248, 113, 113, 0.15);
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.45;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    /* Утилиты */
+    .hidden { display: none !important; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 14px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 14px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600;
+      cursor: pointer; transition: 0.15s; white-space: nowrap;
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; border-color: var(--success); }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); border-color: transparent; }
+    .btn-danger:hover { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 5px 10px; font-size: 12.5px; border-radius: 7px; }
+
+    /* Экран входа */
+    .auth-screen {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .auth-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      padding: 34px 28px; width: 100%; max-width: 400px; text-align: center; box-shadow: var(--shadow);
+    }
+    .auth-card p { color: var(--text-muted); font-size: 14px; margin: 10px 0 22px; }
+    .google-btn {
+      width: 100%; padding: 12px 16px; font-size: 15px; border-radius: 10px;
+      background: var(--primary); color: #fff; border: none; font-weight: 600; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+    }
+    .google-btn:hover { background: var(--primary-hover); }
+    .auth-error {
+      margin-top: 14px; padding: 10px; border-radius: 8px; font-size: 13px;
+      background: var(--danger-bg); color: var(--danger);
+    }
+
+    /* Шапка */
+    header {
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 40; box-shadow: var(--shadow);
+    }
+    .header-inner {
+      max-width: 1120px; margin: 0 auto; padding: 10px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-title { font-size: 17px; font-weight: 800; letter-spacing: -0.3px; }
+    .brand-sub { font-size: 11.5px; color: var(--text-muted); }
+    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* Панель партий */
+    .batch-bar {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 12px 14px; margin-bottom: 14px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 10px; box-shadow: var(--shadow);
+    }
+    .batch-select-wrap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1; min-width: 240px; }
+    select, input, textarea {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 11px; font-size: 14px; font-family: inherit; outline: none;
+    }
+    select:focus, input:focus, textarea:focus { border-color: var(--primary); }
+    .batch-meta { font-size: 12.5px; color: var(--text-muted); width: 100%; margin-top: 2px; }
+
+    /* Карточки сводки */
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px; margin-bottom: 14px;
+    }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 12px 14px; box-shadow: var(--shadow);
+    }
+    .stat-label { font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
+    .stat-val { font-size: 20px; font-weight: 800; }
+    .stat-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+    .text-primary { color: var(--primary); }
+    .text-success { color: var(--success); }
+    .text-warning { color: var(--warning); }
+    .text-danger { color: var(--danger); }
+
+    /* Вкладки */
+    .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 9px 16px; border-radius: 9px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text-muted); font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Карточки форм и таблиц */
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px; margin-bottom: 14px; box-shadow: var(--shadow);
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 8px; margin-bottom: 12px;
+    }
+    .card-title { font-size: 15.5px; font-weight: 700; }
+    .form-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px; align-items: end;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+    .live-preview {
+      margin-top: 10px; padding: 8px 12px; border-radius: 8px; font-size: 13px;
+      background: var(--primary-light); color: var(--text); display: flex; flex-wrap: wrap; gap: 14px;
+    }
+
+    /* Поиск и таблица */
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 700px; }
+    th, td {
+      padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle;
+    }
+    th { font-size: 12px; color: var(--text-muted); font-weight: 700; background: var(--surface-2); }
+    tr:hover td { background: var(--surface-2); }
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 11.5px; font-weight: 700;
+    }
+    .badge-retail { background: var(--primary-light); color: var(--primary); }
+    .badge-wholesale { background: var(--warning-bg); color: var(--warning); }
+    .badge-paid { background: var(--success-bg); color: var(--success); }
+    .badge-debt { background: var(--danger-bg); color: var(--danger); }
+    .row-actions { display: flex; gap: 4px; }
+    .empty-state { text-align: center; padding: 28px 12px; color: var(--text-muted); font-size: 14px; }
+
+    /* Модальные окна */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 100;
+      display: flex; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; padding: 18px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+    }
+    .modal-title { font-size: 17px; font-weight: 800; margin-bottom: 12px; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+
+    .summary-row {
+      display: flex; justify-content: space-between; padding: 7px 0;
+      border-bottom: 1px dashed var(--border); font-size: 14px;
+    }
+    .summary-row.bold { font-weight: 800; font-size: 15px; border-bottom: none; }
+    footer {
+      text-align: center; padding: 18px; font-size: 12px; color: var(--text-muted);
+    }
+
+    @media (max-width: 600px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .stat-val { font-size: 17px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ЭКРАН АВТОРИЗАЦИИ -->
+  <div id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <div style="display:flex; justify-content:center; margin-bottom:10px;">
+        <svg width="72" height="72" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="40" cy="40" r="38" fill="#0284c7" fill-opacity="0.12" stroke="#0284c7" stroke-width="2.5"/>
+          <path d="M16 42C24 27 42 25 56 36C60 33 65 29 66 29C65 35 63 39 61 41C63 43 65 47 66 53C65 53 60 49 56 46C42 57 24 55 16 42Z" fill="#0284c7"/>
+          <circle cx="26" cy="39" r="2.5" fill="#ffffff"/>
+          <path d="M35 37C39 40 43 40 47 37" stroke="#e0f2fe" stroke-width="2" stroke-linecap="round"/>
+          <path d="M18 58C26 54 34 62 42 58C50 54 58 62 64 58" stroke="#0ea5e9" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h2>Таза Форель</h2>
+      <p>Личный кабинет учёта продаж, кормов и расчёта с партнёром (70/30). Доступ только по вашему Google-аккаунту.</p>
+      <button id="googleLoginBtn" class="google-btn">
+        Войти через Google
+      </button>
+      <div id="authError" class="auth-error hidden"></div>
+    </div>
+  </div>
+
+  <!-- ОСНОВНОЙ ИНТЕРФЕЙС -->
+  <div id="appScreen" class="hidden">
+    <header>
+      <div class="header-inner">
+        <div class="brand">
+          <svg width="38" height="38" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="40" cy="40" r="38" fill="#0284c7" fill-opacity="0.14" stroke="#0284c7" stroke-width="3"/>
+            <path d="M16 42C24 27 42 25 56 36C60 33 65 29 66 29C65 35 63 39 61 41C63 43 65 47 66 53C65 53 60 49 56 46C42 57 24 55 16 42Z" fill="#0284c7"/>
+            <circle cx="26" cy="39" r="2.5" fill="#ffffff"/>
+            <path d="M18 58C26 54 34 62 42 58C50 54 58 62 64 58" stroke="#0ea5e9" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <div>
+            <div class="brand-title">Таза Форель</div>
+            <div class="brand-sub" id="userEmailDisplay"></div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-sm" id="themeToggleBtn" title="Сменить тему">🌓 Тема</button>
+          <button class="btn btn-sm" id="summaryBtn">📊 Итоги партии</button>
+          <button class="btn btn-sm" id="logoutBtn">Выйти</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="container">
+      <!-- Выбор и управление партиями -->
+      <div class="batch-bar">
+        <div class="batch-select-wrap">
+          <label for="batchSelect" style="font-size:13px; font-weight:700;">Партия:</label>
+          <select id="batchSelect" style="flex:1; max-width:340px; font-weight:600;"></select>
+          <button class="btn btn-primary btn-sm" id="newBatchBtn">+ Новая партия</button>
+          <button class="btn btn-sm" id="editBatchBtn">⚙️</button>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-sm" id="exportPdfBtn">📄 PDF</button>
+          <button class="btn btn-sm" id="exportExcelBtn">📗 Excel</button>
+          <button class="btn btn-sm" id="copyReportBtn">📋 Отчёт</button>
+        </div>
+        <div class="batch-meta" id="batchMeta"></div>
+      </div>
+
+      <!-- Карточки быстрой сводки -->
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-card">
+          <div class="stat-label">Общая выручка</div>
+          <div class="stat-val text-primary" id="statRevenue">0 сом</div>
+          <div class="stat-sub" id="statAvgPrice">Средняя цена: 0 сом/кг</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Партнёр (70%) / Вы (30%)</div>
+          <div class="stat-val" style="font-size:16px;" id="statSplit">0 / 0</div>
+          <div class="stat-sub" id="statSplitNote">от выручки (в Итогах — и от прибыли)</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Продано (кг / шт)</div>
+          <div class="stat-val" id="statWeight">0 кг</div>
+          <div class="stat-sub" id="statFishInfo">0 шт • ср. вес 0 г</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Расходы (корма и др.)</div>
+          <div class="stat-val text-warning" id="statExpenses">0 сом</div>
+          <div class="stat-sub" id="statFcr">Корм: 0 кг • FCR: —</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Чистая прибыль</div>
+          <div class="stat-val text-success" id="statProfit">0 сом</div>
+          <div class="stat-sub" id="statDebt">В долгах: 0 сом</div>
+        </div>
+      </div>
+
+      <!-- Вкладки -->
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="salesTab">🐟 Продажи</button>
+        <button class="tab-btn" data-tab="expensesTab">🥣 Корма и расходы</button>
+      </div>
+
+      <!-- ВКЛАДКА: ПРОДАЖИ -->
+      <div id="salesTab">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title" id="saleFormTitle">Добавить продажу</div>
+            <button class="btn btn-sm hidden" id="cancelEditSaleBtn">Отменить редактирование</button>
+          </div>
+          <form id="saleForm">
+            <div class="form-grid">
+              <div class="field">
+                <label>Дата</label>
+                <input type="date" id="saleDate" required />
+              </div>
+              <div class="field">
+                <label>Вес (кг)</label>
+                <input type="number" id="saleWeight" step="0.01" min="0.01" placeholder="4.0" required />
+              </div>
+              <div class="field">
+                <label>Кол-во рыб (шт)</label>
+                <input type="number" id="saleCount" step="1" min="0" placeholder="5" />
+              </div>
+              <div class="field">
+                <label>Цена за 1 кг (сом)</label>
+                <input type="number" id="salePrice" step="1" min="1" placeholder="550" required />
+              </div>
+              <div class="field">
+                <label>Тип продажи</label>
+                <select id="saleType">
+                  <option value="retail">Розница</option>
+                  <option value="wholesale">Опт</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Оплата</label>
+                <select id="saleStatus">
+                  <option value="paid">Оплачено</option>
+                  <option value="debt">В долг</option>
+                </select>
+              </div>
+              <div class="field" style="grid-column: span 2;">
+                <label>Примечание / Покупатель</label>
+                <input type="text" id="saleNote" placeholder="Например: Азамат, магазин у центра" />
+              </div>
+              <div class="field">
+                <button type="submit" class="btn btn-primary" id="saveSaleBtn">💾 Сохранить</button>
+              </div>
+            </div>
+            <div class="live-preview" id="salePreview">
+              <span>Итого: <b id="prevSum">0 сом</b></span>
+              <span>Средний вес 1 рыбы: <b id="prevAvgW">—</b></span>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Список продаж</div>
+            <div class="toolbar">
+              <input type="text" id="searchSales" placeholder="Поиск по покупателю..." style="width:190px;" />
+              <select id="filterType">
+                <option value="all">Все типы</option>
+                <option value="retail">Только розница</option>
+                <option value="wholesale">Только опт</option>
+                <option value="debt">Только в долг</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>№</th>
+                  <th>Дата</th>
+                  <th>Вес (кг)</th>
+                  <th>Шт</th>
+                  <th>Ср. вес</th>
+                  <th>Тип</th>
+                  <th>Цена/кг</th>
+                  <th>Сумма</th>
+                  <th>Покупатель / прим.</th>
+                  <th>Статус</th>
+                  <th>Действия</th>
+                </tr>
+              </thead>
+              <tbody id="salesTableBody"></tbody>
+            </table>
+            <div id="salesEmpty" class="empty-state hidden">В этой партии пока нет продаж.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ВКЛАДКА: КОРМА И РАСХОДЫ -->
+      <div id="expensesTab" class="hidden">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title" id="expFormTitle">Добавить корм или расход</div>
+            <button class="btn btn-sm hidden" id="cancelEditExpBtn">Отменить редактирование</button>
+          </div>
+          <form id="expForm">
+            <div class="form-grid">
+              <div class="field">
+                <label>Дата</label>
+                <input type="date" id="expDate" required />
+              </div>
+              <div class="field">
+                <label>Категория</label>
+                <select id="expCategory">
+                  <option value="feed">Корм</option>
+                  <option value="other">Прочее (малёк, лекарство и др.)</option>
+                </select>
+              </div>
+              <div class="field" style="grid-column: span 2;">
+                <label>Название / описание</label>
+                <input type="text" id="expName" placeholder="Например: Корм Aller 4 мм" required />
+              </div>
+              <div class="field">
+                <label>Кол-во (кг)</label>
+                <input type="number" id="expWeight" step="0.1" min="0" placeholder="25" />
+              </div>
+              <div class="field">
+                <label>Цена за 1 кг / ед (сом)</label>
+                <input type="number" id="expPrice" step="1" min="0" placeholder="140" />
+              </div>
+              <div class="field">
+                <label>Общая сумма (сом)</label>
+                <input type="number" id="expTotal" step="1" min="1" placeholder="Авто или вручную" required />
+              </div>
+              <div class="field">
+                <button type="submit" class="btn btn-primary" id="saveExpBtn">💾 Сохранить</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Список кормов и расходов</div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>№</th>
+                  <th>Дата</th>
+                  <th>Тип</th>
+                  <th>Описание</th>
+                  <th>Вес (кг)</th>
+                  <th>Цена/кг</th>
+                  <th>Сумма</th>
+                  <th>Действия</th>
+                </tr>
+              </thead>
+              <tbody id="expTableBody"></tbody>
+            </table>
+            <div id="expEmpty" class="empty-state hidden">В этой партии пока нет записей о кормах и расходах.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer>© Таза Форель • Дастан Шадыбеков</footer>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: НОВАЯ / РЕДАКТИРОВАНИЕ ПАРТИИ -->
+  <div id="batchModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-title" id="batchModalTitle">Новая партия</div>
+      <form id="batchForm">
+        <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
+          <div class="field" style="grid-column: span 2;">
+            <label>Название / номер партии</label>
+            <input type="text" id="bName" placeholder="Например: Партия №1 — Бассейн 4 (товарная)" required />
+          </div>
+          <div class="field">
+            <label>Дата завоза (посадки)</label>
+            <input type="date" id="bStartDate" />
+          </div>
+          <div class="field">
+            <label>Стартовый средний вес (г)</label>
+            <input type="number" id="bStartWeight" min="0" step="1" placeholder="300" />
+          </div>
+          <div class="field">
+            <label>Стартовое кол-во (шт)</label>
+            <input type="number" id="bStartCount" min="0" step="1" placeholder="1500" />
+          </div>
+          <div class="field">
+            <label>Статус партии</label>
+            <select id="bStatus">
+              <option value="active">Активная</option>
+              <option value="closed">Закрыта (архив)</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-danger hidden" id="deleteBatchBtn">Удалить партию</button>
+          <button type="button" class="btn" id="closeBatchModal">Отмена</button>
+          <button type="submit" class="btn btn-primary">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: ИТОГИ ПАРТИИ -->
+  <div id="summaryModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-title" id="sumModalTitle">Итоги партии</div>
+      <div id="summaryContent"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn" id="sumCopyBtn">📋 Копировать текст</button>
+        <button type="button" class="btn" id="sumPdfBtn">📄 Скачать PDF</button>
+        <button type="button" class="btn" id="sumCloseBtn">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore, collection, doc, getDocs, addDoc, updateDoc, deleteDoc, query, orderBy
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. ВАШИ ДАННЫЕ ИЗ FIREBASE CONSOLE (уже настроено!)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyC1RCWRcw2Jq9ZSBWGh2pjlWbYtHhSsXy0",
+      authDomain: "taza-forel.firebaseapp.com",
+      projectId: "taza-forel",
+      storageBucket: "taza-forel.firebasestorage.app",
+      messagingSenderId: "150493154190",
+      appId: "1:150493154190:web:c956269af930cde169f2df",
+      measurementId: "G-9WRNTYGG4Z"
+    };
+
+    // Белый список Google-аккаунтов (ТОЛЬКО эти email смогут войти)
+    const ALLOWED_EMAILS = [
+      "9.dasik@gmail.com"
+      // Если позже захотите дать доступ партнёру — добавьте его email сюда через запятую
+    ].map(e => e.toLowerCase());
+
+    // Автоматический выход, если не заходили больше 30 дней
+    const MAX_INACTIVE_DAYS = 30;
+    // =========================================================================
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+
+    // Состояние приложения
+    let batches = [];
+    let currentBatchId = null;
+    let sales = [];
+    let expenses = [];
+    let editingSaleId = null;
+    let editingExpId = null;
+    let editingBatchId = null;
+
+    // Утилиты форматирования
+    const fmt = n => Math.round(Number(n) || 0).toLocaleString("ru-RU");
+    const fmtKg = n => (Number(n) || 0).toLocaleString("ru-RU", { maximumFractionDigits: 2 });
+    const todayStr = () => new Date().toISOString().split("T")[0];
+    const fmtDate = s => s ? s.split("-").reverse().join(".") : "—";
+
+    // Тема
+    const savedTheme = localStorage.getItem("tf_theme") || "light";
+    document.documentElement.setAttribute("data-theme", savedTheme);
+    document.getElementById("themeToggleBtn").onclick = () => {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem("tf_theme", next);
+    };
+
+    // Авторизация
+    const authScreen = document.getElementById("authScreen");
+    const appScreen = document.getElementById("appScreen");
+    const authError = document.getElementById("authError");
+
+    document.getElementById("googleLoginBtn").onclick = async () => {
+      authError.classList.add("hidden");
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (e) {
+        authError.textContent = "Ошибка входа: " + e.message;
+        authError.classList.remove("hidden");
+      }
+    };
+
+    document.getElementById("logoutBtn").onclick = async () => {
+      localStorage.removeItem("tf_last_visit");
+      await signOut(auth);
+    };
+
+    onAuthStateChanged(auth, async user => {
+      if (!user) {
+        authScreen.classList.remove("hidden");
+        appScreen.classList.add("hidden");
+        return;
+      }
+
+      // Проверка срока неактивности (30 дней)
+      const lastVisit = Number(localStorage.getItem("tf_last_visit") || 0);
+      const now = Date.now();
+      if (lastVisit && (now - lastVisit) > MAX_INACTIVE_DAYS * 86400000) {
+        localStorage.removeItem("tf_last_visit");
+        await signOut(auth);
+        authError.textContent = "Прошло больше 30 дней с последнего визита. Войдите снова.";
+        authError.classList.remove("hidden");
+        return;
+      }
+
+      // Проверка белого списка email
+      if (!ALLOWED_EMAILS.includes((user.email || "").toLowerCase())) {
+        await signOut(auth);
+        authError.textContent = "Доступ закрыт. Аккаунт " + user.email + " не добавлен в список разрешённых.";
+        authError.classList.remove("hidden");
+        return;
+      }
+
+      localStorage.setItem("tf_last_visit", String(now));
+      document.getElementById("userEmailDisplay").textContent = user.email;
+      authScreen.classList.add("hidden");
+      appScreen.classList.remove("hidden");
+
+      // Устанавливаем даты по умолчанию
+      document.getElementById("saleDate").value = todayStr();
+      document.getElementById("expDate").value = todayStr();
+      const lastPrice = localStorage.getItem("tf_last_price");
+      if (lastPrice) document.getElementById("salePrice").value = lastPrice;
+
+      await loadBatches();
+    });
+
+    // Вкладки
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        document.getElementById("salesTab").classList.toggle("hidden", tab !== "salesTab");
+        document.getElementById("expensesTab").classList.toggle("hidden", tab !== "expensesTab");
+      };
+    });
+
+    // ==================== ПАРТИИ ====================
+    async function loadBatches() {
+      const q = query(collection(db, "batches"), orderBy("createdAt", "desc"));
+      const snap = await getDocs(q);
+      batches = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+      const sel = document.getElementById("batchSelect");
+      sel.innerHTML = "";
+      if (batches.length === 0) {
+        sel.innerHTML = `<option value="">Нет партий — создайте первую</option>`;
+        currentBatchId = null;
+        sales = [];
+        expenses = [];
+        renderAll();
+        return;
+      }
+
+      batches.forEach(b => {
+        const opt = document.createElement("option");
+        opt.value = b.id;
+        opt.textContent = b.name + (b.status === "closed" ? " (архив)" : "");
+        sel.appendChild(opt);
+      });
+
+      const savedId = localStorage.getItem("tf_current_batch");
+      currentBatchId = batches.find(b => b.id === savedId)?.id || batches[0].id;
+      sel.value = currentBatchId;
+      await loadBatchData();
+    }
+
+    document.getElementById("batchSelect").onchange = async e => {
+      currentBatchId = e.target.value;
+      localStorage.setItem("tf_current_batch", currentBatchId);
+      cancelEditSale();
+      cancelEditExp();
+      await loadBatchData();
+    };
+
+    async function loadBatchData() {
+      if (!currentBatchId) { sales = []; expenses = []; renderAll(); return; }
+      const sSnap = await getDocs(query(collection(db, "batches", currentBatchId, "sales"), orderBy("date", "asc")));
+      sales = sSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      sales.sort((a, b) => (a.num || 0) - (b.num || 0));
+
+      const eSnap = await getDocs(query(collection(db, "batches", currentBatchId, "expenses"), orderBy("date", "asc")));
+      expenses = eSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      expenses.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+
+      renderAll();
+    }
+
+    // Модальное окно партии
+    const batchModal = document.getElementById("batchModal");
+    document.getElementById("newBatchBtn").onclick = () => {
+      editingBatchId = null;
+      document.getElementById("batchModalTitle").textContent = "Новая партия";
+      document.getElementById("bName").value = `Партия №${batches.length + 1}`;
+      document.getElementById("bStartDate").value = todayStr();
+      document.getElementById("bStartWeight").value = "";
+      document.getElementById("bStartCount").value = "";
+      document.getElementById("bStatus").value = "active";
+      document.getElementById("deleteBatchBtn").classList.add("hidden");
+      batchModal.classList.remove("hidden");
+    };
+
+    document.getElementById("editBatchBtn").onclick = () => {
+      const b = batches.find(x => x.id === currentBatchId);
+      if (!b) return;
+      editingBatchId = b.id;
+      document.getElementById("batchModalTitle").textContent = "Редактировать партию";
+      document.getElementById("bName").value = b.name || "";
+      document.getElementById("bStartDate").value = b.startDate || "";
+      document.getElementById("bStartWeight").value = b.startWeight || "";
+      document.getElementById("bStartCount").value = b.startCount || "";
+      document.getElementById("bStatus").value = b.status || "active";
+      document.getElementById("deleteBatchBtn").classList.remove("hidden");
+      batchModal.classList.remove("hidden");
+    };
+
+    document.getElementById("closeBatchModal").onclick = () => batchModal.classList.add("hidden");
+
+    document.getElementById("batchForm").onsubmit = async e => {
+      e.preventDefault();
+      const data = {
+        name: document.getElementById("bName").value.trim(),
+        startDate: document.getElementById("bStartDate").value || "",
+        startWeight: Number(document.getElementById("bStartWeight").value) || 0,
+        startCount: Number(document.getElementById("bStartCount").value) || 0,
+        status: document.getElementById("bStatus").value
+      };
+      if (editingBatchId) {
+        await updateDoc(doc(db, "batches", editingBatchId), data);
+      } else {
+        data.createdAt = Date.now();
+        const ref = await addDoc(collection(db, "batches"), data);
+        localStorage.setItem("tf_current_batch", ref.id);
+      }
+      batchModal.classList.add("hidden");
+      await loadBatches();
+    };
+
+    document.getElementById("deleteBatchBtn").onclick = async () => {
+      if (!editingBatchId) return;
+      if (!confirm("Удалить эту партию? Лучше вместо удаления перевести статус в «Архив». Точно удалить?")) return;
+      await deleteDoc(doc(db, "batches", editingBatchId));
+      batchModal.classList.add("hidden");
+      await loadBatches();
+    };
+
+    // ==================== ПРОДАЖИ ====================
+    function updateSalePreview() {
+      const w = Number(document.getElementById("saleWeight").value) || 0;
+      const c = Number(document.getElementById("saleCount").value) || 0;
+      const p = Number(document.getElementById("salePrice").value) || 0;
+      document.getElementById("prevSum").textContent = `${fmt(w * p)} сом`;
+      document.getElementById("prevAvgW").textContent = (w > 0 && c > 0) ? `${Math.round((w * 1000) / c)} г` : "—";
+    }
+    ["saleWeight", "saleCount", "salePrice"].forEach(id => {
+      document.getElementById(id).addEventListener("input", updateSalePreview);
+    });
+
+    function cancelEditSale() {
+      editingSaleId = null;
+      document.getElementById("saleFormTitle").textContent = "Добавить продажу";
+      document.getElementById("saveSaleBtn").textContent = "💾 Сохранить";
+      document.getElementById("cancelEditSaleBtn").classList.add("hidden");
+      document.getElementById("saleWeight").value = "";
+      document.getElementById("saleCount").value = "";
+      document.getElementById("saleNote").value = "";
+      updateSalePreview();
+    }
+    document.getElementById("cancelEditSaleBtn").onclick = cancelEditSale;
+
+    document.getElementById("saleForm").onsubmit = async e => {
+      e.preventDefault();
+      if (!currentBatchId) { alert("Сначала создайте партию!"); return; }
+      const weight = Number(document.getElementById("saleWeight").value);
+      const count = Number(document.getElementById("saleCount").value) || 0;
+      const price = Number(document.getElementById("salePrice").value);
+      const data = {
+        date: document.getElementById("saleDate").value,
+        weight, count, price,
+        total: Math.round(weight * price),
+        type: document.getElementById("saleType").value,
+        status: document.getElementById("saleStatus").value,
+        note: document.getElementById("saleNote").value.trim()
+      };
+      localStorage.setItem("tf_last_price", String(price));
+
+      if (editingSaleId) {
+        await updateDoc(doc(db, "batches", currentBatchId, "sales", editingSaleId), data);
+        cancelEditSale();
+      } else {
+        const nextNum = sales.length ? Math.max(...sales.map(s => s.num || 0)) + 1 : 1;
+        data.num = nextNum;
+        await addDoc(collection(db, "batches", currentBatchId, "sales"), data);
+        document.getElementById("saleWeight").value = "";
+        document.getElementById("saleCount").value = "";
+        document.getElementById("saleNote").value = "";
+        updateSalePreview();
+      }
+      await loadBatchData();
+    };
+
+    window.editSale = id => {
+      const s = sales.find(x => x.id === id);
+      if (!s) return;
+      editingSaleId = id;
+      document.getElementById("saleFormTitle").textContent = `Редактировать запись №${s.num}`;
+      document.getElementById("saveSaleBtn").textContent = "✅ Обновить";
+      document.getElementById("cancelEditSaleBtn").classList.remove("hidden");
+      document.getElementById("saleDate").value = s.date || todayStr();
+      document.getElementById("saleWeight").value = s.weight;
+      document.getElementById("saleCount").value = s.count || "";
+      document.getElementById("salePrice").value = s.price;
+      document.getElementById("saleType").value = s.type || "retail";
+      document.getElementById("saleStatus").value = s.status || "paid";
+      document.getElementById("saleNote").value = s.note || "";
+      updateSalePreview();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    window.deleteSale = async id => {
+      const s = sales.find(x => x.id === id);
+      if (!confirm(`Удалить продажу №${s?.num || ""} (${fmt(s?.total || 0)} сом)?`)) return;
+      await deleteDoc(doc(db, "batches", currentBatchId, "sales", id));
+      await loadBatchData();
+    };
+
+    document.getElementById("searchSales").addEventListener("input", renderSalesTable);
+    document.getElementById("filterType").addEventListener("change", renderSalesTable);
+
+    // ==================== РАСХОДЫ / КОРМА ====================
+    function calcExpTotal() {
+      const w = Number(document.getElementById("expWeight").value) || 0;
+      const p = Number(document.getElementById("expPrice").value) || 0;
+      if (w > 0 && p > 0) document.getElementById("expTotal").value = Math.round(w * p);
+    }
+    document.getElementById("expWeight").addEventListener("input", calcExpTotal);
+    document.getElementById("expPrice").addEventListener("input", calcExpTotal);
+
+    function cancelEditExp() {
+      editingExpId = null;
+      document.getElementById("expFormTitle").textContent = "Добавить корм или расход";
+      document.getElementById("saveExpBtn").textContent = "💾 Сохранить";
+      document.getElementById("cancelEditExpBtn").classList.add("hidden");
+      document.getElementById("expName").value = "";
+      document.getElementById("expWeight").value = "";
+      document.getElementById("expPrice").value = "";
+      document.getElementById("expTotal").value = "";
+    }
+    document.getElementById("cancelEditExpBtn").onclick = cancelEditExp;
+
+    document.getElementById("expForm").onsubmit = async e => {
+      e.preventDefault();
+      if (!currentBatchId) { alert("Сначала создайте партию!"); return; }
+      const data = {
+        date: document.getElementById("expDate").value,
+        category: document.getElementById("expCategory").value,
+        name: document.getElementById("expName").value.trim(),
+        weight: Number(document.getElementById("expWeight").value) || 0,
+        price: Number(document.getElementById("expPrice").value) || 0,
+        total: Number(document.getElementById("expTotal").value) || 0
+      };
+      if (editingExpId) {
+        await updateDoc(doc(db, "batches", currentBatchId, "expenses", editingExpId), data);
+        cancelEditExp();
+      } else {
+        await addDoc(collection(db, "batches", currentBatchId, "expenses"), data);
+        document.getElementById("expName").value = "";
+        document.getElementById("expWeight").value = "";
+        document.getElementById("expPrice").value = "";
+        document.getElementById("expTotal").value = "";
+      }
+      await loadBatchData();
+    };
+
+    window.editExp = id => {
+      const x = expenses.find(i => i.id === id);
+      if (!x) return;
+      editingExpId = id;
+      document.getElementById("expFormTitle").textContent = "Редактировать расход";
+      document.getElementById("saveExpBtn").textContent = "✅ Обновить";
+      document.getElementById("cancelEditExpBtn").classList.remove("hidden");
+      document.getElementById("expDate").value = x.date || todayStr();
+      document.getElementById("expCategory").value = x.category || "feed";
+      document.getElementById("expName").value = x.name || "";
+      document.getElementById("expWeight").value = x.weight || "";
+      document.getElementById("expPrice").value = x.price || "";
+      document.getElementById("expTotal").value = x.total || "";
+    };
+
+    window.deleteExp = async id => {
+      if (!confirm("Удалить эту запись о расходе?")) return;
+      await deleteDoc(doc(db, "batches", currentBatchId, "expenses", id));
+      await loadBatchData();
+    };
+
+    // ==================== РАСЧЁТЫ И ОТРИСОВКА ====================
+    function calcStats() {
+      let totalW = 0, totalCount = 0, totalRev = 0, debtSum = 0;
+      let retW = 0, retRev = 0, retC = 0;
+      let whW = 0, whRev = 0, whC = 0;
+
+      sales.forEach(s => {
+        const w = Number(s.weight) || 0;
+        const c = Number(s.count) || 0;
+        const rev = Number(s.total) || (w * (Number(s.price) || 0));
+        totalW += w; totalCount += c; totalRev += rev;
+        if (s.status === "debt") debtSum += rev;
+        if (s.type === "wholesale") { whW += w; whRev += rev; whC += c; }
+        else { retW += w; retRev += rev; retC += c; }
+      });
+
+      let totalExp = 0, feedW = 0;
+      expenses.forEach(e => {
+        totalExp += Number(e.total) || 0;
+        if (e.category === "feed") feedW += Number(e.weight) || 0;
+      });
+
+      const avgPrice = totalW > 0 ? totalRev / totalW : 0;
+      const avgFishW = totalCount > 0 ? (totalW * 1000) / totalCount : 0;
+      const profit = totalRev - totalExp;
+      const fcr = (totalW > 0 && feedW > 0) ? (feedW / totalW) : 0;
+
+      const batch = batches.find(b => b.id === currentBatchId);
+      let days = 0;
+      if (batch?.startDate && sales.length) {
+        const lastDate = sales[sales.length - 1].date;
+        if (lastDate) {
+          days = Math.max(0, Math.round((new Date(lastDate) - new Date(batch.startDate)) / 86400000));
+        }
+      }
+
+      return {
+        batch, totalW, totalCount, totalRev, debtSum,
+        retW, retRev, retC, whW, whRev, whC,
+        totalExp, feedW, avgPrice, avgFishW, profit, fcr, days
+      };
+    }
+
+    function renderAll() {
+      const st = calcStats();
+      const b = st.batch;
+
+      document.getElementById("batchMeta").textContent = b
+        ? `Завоз: ${fmtDate(b.startDate)} • Старт: ${b.startWeight ? b.startWeight + " г" : "—"} • Запущено: ${b.startCount ? fmt(b.startCount) + " шт" : "—"}`
+        : "Создайте первую партию, чтобы начать вести учёт.";
+
+      document.getElementById("statRevenue").textContent = `${fmt(st.totalRev)} сом`;
+      document.getElementById("statAvgPrice").textContent = `Ср. цена: ${fmt(st.avgPrice)} сом/кг`;
+      document.getElementById("statSplit").textContent = `${fmt(st.totalRev * 0.7)} / ${fmt(st.totalRev * 0.3)}`;
+      document.getElementById("statWeight").textContent = `${fmtKg(st.totalW)} кг`;
+      document.getElementById("statFishInfo").textContent = `${fmt(st.totalCount)} шт • ср. ${st.avgFishW ? Math.round(st.avgFishW) + " г" : "—"}`;
+      document.getElementById("statExpenses").textContent = `${fmt(st.totalExp)} сом`;
+      document.getElementById("statFcr").textContent = `Корм: ${fmtKg(st.feedW)} кг • FCR: ${st.fcr ? st.fcr.toFixed(2) : "—"}`;
+      document.getElementById("statProfit").textContent = `${fmt(st.profit)} сом`;
+      document.getElementById("statDebt").textContent = `В долгах: ${fmt(st.debtSum)} сом`;
+
+      renderSalesTable();
+      renderExpTable();
+    }
+
+    function renderSalesTable() {
+      const tbody = document.getElementById("salesTableBody");
+      const q = document.getElementById("searchSales").value.trim().toLowerCase();
+      const f = document.getElementById("filterType").value;
+
+      const filtered = sales.filter(s => {
+        if (q && !(s.note || "").toLowerCase().includes(q)) return false;
+        if (f === "retail" && s.type === "wholesale") return false;
+        if (f === "wholesale" && s.type !== "wholesale") return false;
+        if (f === "debt" && s.status !== "debt") return false;
+        return true;
+      });
+
+      tbody.innerHTML = "";
+      document.getElementById("salesEmpty").classList.toggle("hidden", filtered.length > 0);
+
+      filtered.forEach(s => {
+        const avgG = (s.weight > 0 && s.count > 0) ? Math.round((s.weight * 1000) / s.count) + " г" : "—";
+        const typeBadge = s.type === "wholesale"
+          ? `<span class="badge badge-wholesale">Опт</span>`
+          : `<span class="badge badge-retail">Розница</span>`;
+        const statusBadge = s.status === "debt"
+          ? `<span class="badge badge-debt">В долг</span>`
+          : `<span class="badge badge-paid">Оплачено</span>`;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><b>#${s.num}</b></td>
+          <td>${fmtDate(s.date)}</td>
+          <td><b>${fmtKg(s.weight)}</b></td>
+          <td>${s.count || "—"}</td>
+          <td>${avgG}</td>
+          <td>${typeBadge}</td>
+          <td>${fmt(s.price)}</td>
+          <td><b>${fmt(s.total)}</b></td>
+          <td>${s.note || "—"}</td>
+          <td>${statusBadge}</td>
+          <td>
+            <div class="row-actions">
+              <button class="btn btn-sm" onclick="editSale('${s.id}')" title="Редактировать">✏️</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteSale('${s.id}')" title="Удалить">🗑</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderExpTable() {
+      const tbody = document.getElementById("expTableBody");
+      tbody.innerHTML = "";
+      document.getElementById("expEmpty").classList.toggle("hidden", expenses.length > 0);
+
+      expenses.forEach((e, i) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><b>#${i + 1}</b></td>
+          <td>${fmtDate(e.date)}</td>
+          <td>${e.category === "feed" ? "Корм" : "Прочее"}</td>
+          <td>${e.name || "—"}</td>
+          <td>${e.weight ? fmtKg(e.weight) : "—"}</td>
+          <td>${e.price ? fmt(e.price) : "—"}</td>
+          <td><b>${fmt(e.total)} сом</b></td>
+          <td>
+            <div class="row-actions">
+              <button class="btn btn-sm" onclick="editExp('${e.id}')">✏️</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteExp('${e.id}')">🗑</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // ==================== ИТОГИ И ЭКСПОРТ ====================
+    function buildTextReport() {
+      const st = calcStats();
+      const name = st.batch?.name || "Партия";
+      return [
+        `🐟 ТАЗА ФОРЕЛЬ — ${name}`,
+        `Дата отчёта: ${fmtDate(todayStr())}`,
+        st.batch?.startDate ? `Завоз: ${fmtDate(st.batch.startDate)} (старт: ${st.batch.startWeight || 0} г)` : "",
+        st.days ? `Длительность цикла: ${st.days} дн.` : "",
+        `------------------------`,
+        `Всего продано: ${fmtKg(st.totalW)} кг (${fmt(st.totalCount)} шт)`,
+        `Средний вес 1 рыбы: ${st.avgFishW ? Math.round(st.avgFishW) + " г" : "—"}`,
+        `• Розница: ${fmtKg(st.retW)} кг — ${fmt(st.retRev)} сом (ср. ${st.retW ? fmt(st.retRev / st.retW) : 0} сом/кг)`,
+        `• Опт: ${fmtKg(st.whW)} кг — ${fmt(st.whRev)} сом (ср. ${st.whW ? fmt(st.whRev / st.whW) : 0} сом/кг)`,
+        `Общая средняя цена: ${fmt(st.avgPrice)} сом/кг`,
+        `Общая выручка: ${fmt(st.totalRev)} сом`,
+        `Расходы (корма и др.): ${fmt(st.totalExp)} сом (корм: ${fmtKg(st.feedW)} кг${st.fcr ? ", FCR: " + st.fcr.toFixed(2) : ""})`,
+        `Чистая прибыль: ${fmt(st.profit)} сом`,
+        `В долгах (не оплачено): ${fmt(st.debtSum)} сом`,
+        `------------------------`,
+        `Расчёт от ВЫРУЧКИ:`,
+        `• Партнёру (70%): ${fmt(st.totalRev * 0.7)} сом`,
+        `• Дастану (30%): ${fmt(st.totalRev * 0.3)} сом`,
+        `Расчёт от ЧИСТОЙ ПРИБЫЛИ:`,
+        `• Партнёру (70%): ${fmt(st.profit * 0.7)} сом`,
+        `• Дастану (30%): ${fmt(st.profit * 0.3)} сом`
+      ].filter(Boolean).join("\n");
+    }
+
+    document.getElementById("summaryBtn").onclick = () => {
+      const st = calcStats();
+      document.getElementById("sumModalTitle").textContent = `Итоги: ${st.batch?.name || "—"}`;
+      document.getElementById("summaryContent").innerHTML = `
+        <div class="summary-row"><span>Завоз / цикл</span><b>${fmtDate(st.batch?.startDate)} (${st.days ? st.days + " дн." : "—"})</b></div>
+        <div class="summary-row"><span>Прирост (ср. вес)</span><b>${st.batch?.startWeight || "—"} г → ${st.avgFishW ? Math.round(st.avgFishW) + " г" : "—"}</b></div>
+        <div class="summary-row"><span>Всего продано</span><b>${fmtKg(st.totalW)} кг (${fmt(st.totalCount)} шт)</b></div>
+        <div class="summary-row"><span>Розница</span><b>${fmtKg(st.retW)} кг • ${fmt(st.retRev)} сом (ср. ${st.retW ? fmt(st.retRev / st.retW) : 0})</b></div>
+        <div class="summary-row"><span>Опт</span><b>${fmtKg(st.whW)} кг • ${fmt(st.whRev)} сом (ср. ${st.whW ? fmt(st.whRev / st.whW) : 0})</b></div>
+        <div class="summary-row"><span>Общая средняя цена</span><b>${fmt(st.avgPrice)} сом/кг</b></div>
+        <div class="summary-row bold"><span>Общая выручка</span><span class="text-primary">${fmt(st.totalRev)} сом</span></div>
+        <div class="summary-row"><span>Расходы (корм ${fmtKg(st.feedW)} кг, FCR ${st.fcr ? st.fcr.toFixed(2) : "—"})</span><b class="text-warning">-${fmt(st.totalExp)} сом</b></div>
+        <div class="summary-row bold"><span>Чистая прибыль</span><span class="text-success">${fmt(st.profit)} сом</span></div>
+        <div class="summary-row"><span>В долгах</span><b class="text-danger">${fmt(st.debtSum)} сом</b></div>
+        <div style="margin-top:10px; padding:10px; background:var(--surface-2); border-radius:9px;">
+          <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px; font-weight:700;">РАСЧЁТ 70 / 30 (от выручки)</div>
+          <div class="summary-row"><span>Партнёр (70%)</span><b>${fmt(st.totalRev * 0.7)} сом</b></div>
+          <div class="summary-row" style="border:none;"><span>Дастан (30%)</span><b>${fmt(st.totalRev * 0.3)} сом</b></div>
+        </div>
+        <div style="margin-top:8px; padding:10px; background:var(--primary-light); border-radius:9px;">
+          <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px; font-weight:700;">РАСЧЁТ 70 / 30 (от чистой прибыли)</div>
+          <div class="summary-row"><span>Партнёр (70%)</span><b>${fmt(st.profit * 0.7)} сом</b></div>
+          <div class="summary-row" style="border:none;"><span>Дастан (30%)</span><b>${fmt(st.profit * 0.3)} сом</b></div>
+        </div>
+      `;
+      document.getElementById("summaryModal").classList.remove("hidden");
+    };
+    document.getElementById("sumCloseBtn").onclick = () => document.getElementById("summaryModal").classList.add("hidden");
+
+    async function copyReport() {
+      await navigator.clipboard.writeText(buildTextReport());
+      alert("Отчёт скопирован! Можно вставить в WhatsApp или Telegram.");
+    }
+    document.getElementById("copyReportBtn").onclick = copyReport;
+    document.getElementById("sumCopyBtn").onclick = copyReport;
+
+    // Экспорт в Excel (.xlsx)
+    document.getElementById("exportExcelBtn").onclick = () => {
+      const st = calcStats();
+      const wb = XLSX.utils.book_new();
+
+      const salesRows = sales.map(s => ({
+        "№": s.num,
+        "Дата": fmtDate(s.date),
+        "Вес (кг)": s.weight,
+        "Штук": s.count || 0,
+        "Ср. вес (г)": (s.weight > 0 && s.count > 0) ? Math.round((s.weight * 1000) / s.count) : "",
+        "Тип": s.type === "wholesale" ? "Опт" : "Розница",
+        "Цена/кг": s.price,
+        "Сумма (сом)": s.total,
+        "Статус": s.status === "debt" ? "В долг" : "Оплачено",
+        "Покупатель / прим.": s.note || ""
+      }));
+      const wsSales = XLSX.utils.json_to_sheet(salesRows);
+      XLSX.utils.book_append_sheet(wb, wsSales, "Продажи");
+
+      const expRows = expenses.map((e, i) => ({
+        "№": i + 1,
+        "Дата": fmtDate(e.date),
+        "Категория": e.category === "feed" ? "Корм" : "Прочее",
+        "Описание": e.name,
+        "Вес (кг)": e.weight || 0,
+        "Цена/кг": e.price || 0,
+        "Сумма (сом)": e.total
+      }));
+      const wsExp = XLSX.utils.json_to_sheet(expRows);
+      XLSX.utils.book_append_sheet(wb, wsExp, "Корма и расходы");
+
+      const sumRows = [
+        ["Показатель", "Значение"],
+        ["Партия", st.batch?.name || ""],
+        ["Всего продано (кг)", st.totalW],
+        ["Всего продано (шт)", st.totalCount],
+        ["Средняя цена (сом/кг)", Math.round(st.avgPrice)],
+        ["Выручка Розница (сом)", st.retRev],
+        ["Выручка Опт (сом)", st.whRev],
+        ["Общая выручка (сом)", st.totalRev],
+        ["Расходы / корма (сом)", st.totalExp],
+        ["Чистая прибыль (сом)", st.profit],
+        ["Партнёру 70% от выручки", Math.round(st.totalRev * 0.7)],
+        ["Дастану 30% от выручки", Math.round(st.totalRev * 0.3)],
+        ["Партнёру 70% от прибыли", Math.round(st.profit * 0.7)],
+        ["Дастану 30% от прибыли", Math.round(st.profit * 0.3)]
+      ];
+      const wsSum = XLSX.utils.aoa_to_sheet(sumRows);
+      XLSX.utils.book_append_sheet(wb, wsSum, "Итоги");
+
+      XLSX.writeFile(wb, `TazaForel_${(st.batch?.name || "Report").replace(/\s+/g, "_")}.xlsx`);
+    };
+
+    // Экспорт в PDF (с полной поддержкой кириллицы через рендер HTML)
+    async function exportPDF() {
+      const st = calcStats();
+      const wrap = document.createElement("div");
+      wrap.style.cssText = "position:fixed; left:-9999px; top:0; width:780px; background:#fff; color:#0f172a; padding:26px; font-family:Arial,sans-serif; font-size:12px;";
+      const rowsHtml = sales.map(s => `
+        <tr>
+          <td style="border:1px solid #cbd5e1; padding:5px;">${s.num}</td>
+          <td style="border:1px solid #cbd5e1; padding:5px;">${fmtDate(s.date)}</td>
+          <td style="border:1px solid #cbd5e1; padding:5px;">${fmtKg(s.weight)}</td>
+          <td style="border:1px solid #cbd5e1; padding:5px;">${s.count || "—"}</td>
+          <td style="border:1px solid #cbd5e1; padding:5px;">${s.weight > 0 && s.count > 0 ? Math.round((s.weight*1000)/s.count)+" г" : "—"}</td>
+          <td style="border:1px solid #cbd5e1; padding:5px;">${s.type === "wholesale" ? "Опт" : "Розница"}</td>
+          <td style="border:1px solid #cbd5e1; padding:5px;">${fmt(s.price)}</td>
+          <td style="border:1px solid #cbd5e1; padding:5px;"><b>${fmt(s.total)}</b></td>
+          <td style="border:1px solid #cbd5e1; padding:5px;">${s.note || ""}</td>
+        </tr>`).join("");
+
+      wrap.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #0284c7; padding-bottom:10px; margin-bottom:14px;">
+          <div>
+            <h2 style="margin:0; color:#0284c7;">ТАЗА ФОРЕЛЬ</h2>
+            <div style="color:#475569;">Отчёт: ${st.batch?.name || "—"}</div>
+          </div>
+          <div style="text-align:right; color:#475569;">
+            <div>Дата: ${fmtDate(todayStr())}</div>
+            <div>Завоз: ${fmtDate(st.batch?.startDate)} (${st.batch?.startWeight || "—"} г)</div>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px; background:#f8fafc; padding:10px; border:1px solid #e2e8f0;">
+          <div>Продано: <b>${fmtKg(st.totalW)} кг (${fmt(st.totalCount)} шт)</b></div>
+          <div>Ср. цена: <b>${fmt(st.avgPrice)} сом/кг</b></div>
+          <div>Розница: <b>${fmtKg(st.retW)} кг / ${fmt(st.retRev)} сом</b></div>
+          <div>Опт: <b>${fmtKg(st.whW)} кг / ${fmt(st.whRev)} сом</b></div>
+          <div>Общая выручка: <b>${fmt(st.totalRev)} сом</b></div>
+          <div>Расходы/корма: <b>${fmt(st.totalExp)} сом</b> (${fmtKg(st.feedW)} кг)</div>
+          <div>Чистая прибыль: <b>${fmt(st.profit)} сом</b></div>
+          <div>В долгах: <b>${fmt(st.debtSum)} сом</b></div>
+          <div style="color:#0369a1;">От выручки — Партнёр 70%: <b>${fmt(st.totalRev*0.7)} сом</b></div>
+          <div style="color:#0369a1;">От выручки — Дастан 30%: <b>${fmt(st.totalRev*0.3)} сом</b></div>
+          <div style="color:#15803d;">От прибыли — Партнёр 70%: <b>${fmt(st.profit*0.7)} сом</b></div>
+          <div style="color:#15803d;">От прибыли — Дастан 30%: <b>${fmt(st.profit*0.3)} сом</b></div>
+        </div>
+        <table style="width:100%; border-collapse:collapse; font-size:11px;">
+          <thead>
+            <tr style="background:#e0f2fe;">
+              <th style="border:1px solid #cbd5e1; padding:5px;">№</th>
+              <th style="border:1px solid #cbd5e1; padding:5px;">Дата</th>
+              <th style="border:1px solid #cbd5e1; padding:5px;">Кг</th>
+              <th style="border:1px solid #cbd5e1; padding:5px;">Шт</th>
+              <th style="border:1px solid #cbd5e1; padding:5px;">Ср. вес</th>
+              <th style="border:1px solid #cbd5e1; padding:5px;">Тип</th>
+              <th style="border:1px solid #cbd5e1; padding:5px;">Цена</th>
+              <th style="border:1px solid #cbd5e1; padding:5px;">Сумма</th>
+              <th style="border:1px solid #cbd5e1; padding:5px;">Примечание</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+      document.body.appendChild(wrap);
+      const canvas = await html2canvas(wrap, { scale: 2 });
+      document.body.removeChild(wrap);
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF("p", "mm", "a4");
+      const imgData = canvas.toDataURL("image/png");
+      const pdfW = pdf.internal.pageSize.getWidth() - 16;
+      const pdfH = (canvas.height * pdfW) / canvas.width;
+      pdf.addImage(imgData, "PNG", 8, 8, pdfW, pdfH);
+      pdf.save(`TazaForel_${(st.batch?.name || "Report").replace(/\s+/g, "_")}.pdf`);
+    }
+    document.getElementById("exportPdfBtn").onclick = exportPDF;
+    document.getElementById("sumPdfBtn").onclick = exportPDF;
+  </script>
+</body>
+</html>
