@@ -62,16 +62,16 @@
     }
     .top-bar {
       background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 12px; margin-bottom: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+      padding: 12px; margin-bottom: 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
     }
-    .field label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 4px; }
+    .field label { display: block; font-size: 0.72rem; color: var(--muted); margin-bottom: 4px; }
     .field input, .field select {
       width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
-      padding: 9px 10px; border-radius: 10px; font-size: 1rem; font-weight: 600;
+      padding: 8px 9px; border-radius: 10px; font-size: 0.95rem; font-weight: 600;
     }
     .date-row {
       grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between;
-      gap: 8px; padding-top: 6px; border-top: 1px solid var(--border); flex-wrap: wrap;
+      gap: 8px; padding-top: 8px; border-top: 1px solid var(--border); flex-wrap: wrap;
     }
     .fasting-badge {
       display: inline-flex; align-items: center; gap: 6px;
@@ -94,12 +94,24 @@
       background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
       padding: 14px; margin-bottom: 12px;
     }
+    .pool-card.empty-pool {
+      opacity: 0.72;
+      background: var(--card);
+      border-style: dashed;
+      padding: 12px 14px;
+    }
     .pool-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .pool-card.empty-pool .pool-head { margin-bottom: 0; }
     .pool-title { font-size: 1.05rem; font-weight: 700; color: #e0f2fe; }
     .pellet-tag {
       background: rgba(0, 180, 216, 0.18); color: #67e8f9;
       border: 1px solid rgba(0, 180, 216, 0.4); padding: 4px 9px; border-radius: 999px;
       font-size: 0.78rem; font-weight: 700;
+    }
+    .empty-tag {
+      background: rgba(148, 163, 184, 0.16); color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.3); padding: 4px 9px; border-radius: 999px;
+      font-size: 0.76rem; font-weight: 600;
     }
     .alert-box {
       background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.4);
@@ -126,6 +138,20 @@
     .pool-footer-info {
       margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border);
       display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted);
+    }
+    .forecast-box {
+      margin-top: 10px; padding: 10px; border-radius: 10px;
+      background: rgba(0, 180, 216, 0.08); border: 1px solid rgba(0, 180, 216, 0.28);
+      font-size: 0.8rem;
+    }
+    .forecast-box .f-title { font-weight: 700; color: #67e8f9; margin-bottom: 6px; }
+    .forecast-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .f-item { background: rgba(11, 22, 34, 0.65); padding: 6px 8px; border-radius: 8px; }
+    .f-item span { display: block; font-size: 0.68rem; color: var(--muted); }
+    .f-item b { font-size: 0.88rem; color: #fff; }
+    .pellet-plan {
+      margin-top: 8px; padding-top: 6px; border-top: 1px dashed rgba(255,255,255,0.12);
+      font-size: 0.76rem; color: #bae6fd;
     }
     .btn {
       width: 100%; padding: 12px; border: none; border-radius: 12px;
@@ -154,7 +180,6 @@
 </head>
 <body>
 
-  <!-- Экран входа (покажется только если не авторизованы) -->
   <div id="authScreen" class="container hidden">
     <div class="auth-box">
       <h2>Таза Форель — Кормление</h2>
@@ -164,24 +189,27 @@
     </div>
   </div>
 
-  <!-- Основной интерфейс -->
   <div id="appScreen" class="container hidden">
     <header>
       <div>
         <h1>Таза Форель — Кормление</h1>
         <p><span class="sync-dot" id="syncDot"></span><span id="syncText">Облако подключено</span></p>
       </div>
-      <a href="index.html" class="back-btn">← К продажам</a>
+      <a href="forel.html" class="back-btn">← К продажам</a>
     </header>
 
     <div class="top-bar">
       <div class="field">
-        <label>Температура воды (°C)</label>
+        <label>Температура (°C)</label>
         <input type="number" id="waterTemp" min="0" max="20" step="0.5" value="12" />
       </div>
       <div class="field">
-        <label>Плановый КК (FCR)</label>
-        <input type="number" id="fcrInput" min="0.6" max="2.5" step="0.05" value="1.10" />
+        <label>Плановый КК</label>
+        <input type="number" id="fcrInput" min="0.6" max="2.5" step="0.05" value="1.20" />
+      </div>
+      <div class="field">
+        <label>Цена корма (сом/кг)</label>
+        <input type="number" id="feedPriceInput" min="0" step="1" value="140" />
       </div>
       <div class="date-row">
         <div class="field" style="flex:1; min-width:150px;">
@@ -197,7 +225,7 @@
 
     <div class="tabs">
       <button class="tab-btn active" data-tab="tab-feed">Кормление</button>
-      <button class="tab-btn" data-tab="tab-pools">Бассейны и неделя</button>
+      <button class="tab-btn" data-tab="tab-pools">Бассейны и цель</button>
       <button class="tab-btn" data-tab="tab-history">Итоги и журнал</button>
     </div>
 
@@ -210,7 +238,7 @@
       <div class="summary-card">
         <h2>Еженедельный пересчёт прироста</h2>
         <p style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;">
-          Система возьмёт весь отмеченный («Да») корм за неделю, разделит на плановый КК и увеличит среднюю навеску в каждом бассейне.
+          Система возьмёт весь отмеченный («Да») корм за неделю, разделит на плановый КК и увеличит среднюю навеску в каждом бассейне с рыбой.
         </p>
         <button class="btn btn-success" id="closeWeekBtn">Закрыть неделю и пересчитать вес</button>
       </div>
@@ -293,14 +321,50 @@
     return { pct, pellet: row.pellet, nearChange, nextPellet: nextRow ? nextRow.pellet : null, changeAt: row.max };
   }
 
+  // Прогноз роста до целевого веса (по шагам, с учётом смены гранул и 6 кормовых дней в неделю)
+  function calcGrowthPlan(count, startW, targetW, tempC, fcr, feedPrice) {
+    if (count <= 0 || startW <= 0 || targetW <= startW || fcr <= 0) return null;
+    const gainPerFishKg = (targetW - startW) / 1000;
+    const feedPerFishKg = gainPerFishKg * fcr;
+    const totalFeedKg = feedPerFishKg * count;
+    const totalCost = totalFeedKg * (Number(feedPrice) || 0);
+
+    // Разбивка корма по размерам гранул и оценка срока (дней с учётом ВС разгрузки)
+    const pelletKg = {};
+    let curW = startW;
+    let feedDays = 0;
+    while (curW < targetW && feedDays < 1500) {
+      const info = getFeedInfo(curW, tempC);
+      const dailyFeedPerFishG = curW * (info.pct / 100);
+      const dailyGainG = dailyFeedPerFishG / fcr;
+      if (dailyGainG <= 0.01) break;
+      const stepKg = (dailyFeedPerFishG * count) / 1000;
+      pelletKg[info.pellet] = (pelletKg[info.pellet] || 0) + stepKg;
+      curW += dailyGainG;
+      feedDays++;
+    }
+    const calendarDays = Math.round(feedDays * (7 / 6));
+    return {
+      feedPerFishKg,
+      totalFeedKg,
+      bags: totalFeedKg / 25,
+      totalCost,
+      calendarDays,
+      pelletKg
+    };
+  }
+
+  const fmt = n => Math.round(Number(n) || 0).toLocaleString("ru-RU");
+
   const DEFAULT_STATE = {
     waterTemp: 12,
-    fcr: 1.10,
+    fcr: 1.20,
+    feedPrice: 140,
     pools: [
-      { id: 1, name: "Бассейн №1", count: 1500, avgWeight: 53,  weekFedKg: 0, totalFedKg: 0 },
-      { id: 2, name: "Бассейн №2", count: 1500, avgWeight: 93,  weekFedKg: 0, totalFedKg: 0 },
-      { id: 3, name: "Бассейн №3", count: 1500, avgWeight: 250, weekFedKg: 0, totalFedKg: 0 },
-      { id: 4, name: "Бассейн №4", count: 1500, avgWeight: 420, weekFedKg: 0, totalFedKg: 0 }
+      { id: 1, name: "Бассейн №1", count: 1500, avgWeight: 53,  targetWeight: 2000, weekFedKg: 0, totalFedKg: 0 },
+      { id: 2, name: "Бассейн №2", count: 1500, avgWeight: 93,  targetWeight: 2000, weekFedKg: 0, totalFedKg: 0 },
+      { id: 3, name: "Бассейн №3", count: 1500, avgWeight: 250, targetWeight: 2000, weekFedKg: 0, totalFedKg: 0 },
+      { id: 4, name: "Бассейн №4", count: 0,    avgWeight: 0,   targetWeight: 2000, weekFedKg: 0, totalFedKg: 0 }
     ],
     logs: {}
   };
@@ -310,6 +374,7 @@
   const dateInput = document.getElementById("currentDate");
   const waterInput = document.getElementById("waterTemp");
   const fcrInput = document.getElementById("fcrInput");
+  const feedPriceInput = document.getElementById("feedPriceInput");
   const fastingToggle = document.getElementById("fastingToggle");
   const fastingBadge = document.getElementById("fastingBadge");
   const syncText = document.getElementById("syncText");
@@ -318,6 +383,7 @@
   dateInput.value = new Date().toISOString().slice(0, 10);
   const isSunday = s => new Date(s + "T12:00:00").getDay() === 0;
   const syncFastingUI = () => fastingBadge.classList.toggle("active", fastingToggle.checked);
+  const isPoolActive = p => (Number(p.count) > 0 && Number(p.avgWeight) > 0);
 
   async function saveState() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -351,14 +417,17 @@
       syncText.textContent = "Офлайн-режим";
       syncDot.style.background = "#f59e0b";
     }
-    waterInput.value = state.waterTemp;
-    fcrInput.value = state.fcr;
+    state.pools = (state.pools || DEFAULT_STATE.pools).map(p => ({
+      targetWeight: 2000, ...p
+    }));
+    waterInput.value = state.waterTemp ?? 12;
+    fcrInput.value = state.fcr ?? 1.20;
+    feedPriceInput.value = state.feedPrice ?? 140;
     fastingToggle.checked = isSunday(dateInput.value);
     syncFastingUI();
     render();
   }
 
-  // Авторизация (единая с index.html)
   const isMobileOrTelegram = /Telegram|Android|iPhone|iPad|iPod|WebView/i.test(navigator.userAgent) || Boolean(window.TelegramWebviewProxy);
   getRedirectResult(auth).catch(() => {});
   document.getElementById("loginBtn").onclick = async () => {
@@ -387,6 +456,9 @@
     const dateKey = dateInput.value;
     const isFasting = fastingToggle.checked;
     const temp = Number(waterInput.value) || 0;
+    const fcr = Number(fcrInput.value) || 1.2;
+    const feedPrice = Number(feedPriceInput.value) || 0;
+
     const feedContainer = document.getElementById("feedPoolsContainer");
     const editContainer = document.getElementById("editPoolsContainer");
     feedContainer.innerHTML = "";
@@ -395,9 +467,10 @@
     let totalBiomassAll = 0, totalDailyAll = 0, totalWeekFedAll = 0, totalAllTimeFed = 0;
 
     state.pools.forEach(pool => {
-      const info = getFeedInfo(pool.avgWeight, temp);
-      const biomassKg = (pool.count * pool.avgWeight) / 1000;
-      const dailyKg = isFasting ? 0 : (biomassKg * info.pct) / 100;
+      const active = isPoolActive(pool);
+      const info = active ? getFeedInfo(pool.avgWeight, temp) : null;
+      const biomassKg = active ? (pool.count * pool.avgWeight) / 1000 : 0;
+      const dailyKg = (!active || isFasting) ? 0 : (biomassKg * info.pct) / 100;
       const mealKg = dailyKg / 2;
 
       totalBiomassAll += biomassKg;
@@ -405,68 +478,103 @@
       totalWeekFedAll += pool.weekFedKg || 0;
       totalAllTimeFed += pool.totalFedKg || 0;
 
-      const dayLog = (state.logs[dateKey] && state.logs[dateKey][pool.id]) || { am: null, pm: null, amKg: 0, pmKg: 0 };
-
+      // === Вкладка 1: Кормление ===
       const card = document.createElement("div");
-      card.className = "pool-card";
-      card.innerHTML = `
-        <div class="pool-head">
-          <div class="pool-title">${pool.name} (${pool.count} шт)</div>
-          <div class="pellet-tag">${info.pellet}</div>
-        </div>
-        ${info.nearChange ? `<div class="alert-box">⚠️ Скоро смена гранулы и сортировка: при ${info.changeAt} г переход на <b>${info.nextPellet}</b></div>` : ""}
-        <div class="stats-grid">
-          <div class="stat"><div class="val">${pool.avgWeight.toFixed(0)} г</div><div class="lbl">Средн. навеска</div></div>
-          <div class="stat"><div class="val">${biomassKg.toFixed(1)} кг</div><div class="lbl">Биомасса</div></div>
-          <div class="stat"><div class="val">${info.pct.toFixed(2)}%</div><div class="lbl">Норма/сутки</div></div>
-        </div>
-        ${isFasting
-          ? `<div class="alert-box" style="text-align:center; background:rgba(239,68,68,0.14); border-color:rgba(239,68,68,0.4); color:#fca5a5;">Сегодня разгрузочный день (0 кг корма)</div>`
-          : `<div class="feed-row">
-               <div class="feed-box">
-                 <div class="time">🌅 Утро</div>
-                 <div class="amt">${mealKg.toFixed(2)} кг</div>
-                 <div class="yn-group">
-                   <button class="yn-btn yes ${dayLog.am === 'yes' ? 'selected' : ''}" onclick="setFeed(${pool.id}, 'am', 'yes', ${mealKg.toFixed(3)})">Да</button>
-                   <button class="yn-btn no ${dayLog.am === 'no' ? 'selected' : ''}" onclick="setFeed(${pool.id}, 'am', 'no', 0)">Нет</button>
+      if (!active) {
+        card.className = "pool-card empty-pool";
+        card.innerHTML = `
+          <div class="pool-head">
+            <div class="pool-title" style="color:var(--muted);">${pool.name}</div>
+            <div class="empty-tag">Нет рыбы (пуст)</div>
+          </div>`;
+      } else {
+        const dayLog = (state.logs[dateKey] && state.logs[dateKey][pool.id]) || { am: null, pm: null, amKg: 0, pmKg: 0 };
+        card.className = "pool-card";
+        card.innerHTML = `
+          <div class="pool-head">
+            <div class="pool-title">${pool.name} (${pool.count} шт)</div>
+            <div class="pellet-tag">${info.pellet}</div>
+          </div>
+          ${info.nearChange ? `<div class="alert-box">⚠️ Скоро смена гранулы и сортировка: при ${info.changeAt} г переход на <b>${info.nextPellet}</b></div>` : ""}
+          <div class="stats-grid">
+            <div class="stat"><div class="val">${pool.avgWeight.toFixed(0)} г</div><div class="lbl">Средн. навеска</div></div>
+            <div class="stat"><div class="val">${biomassKg.toFixed(1)} кг</div><div class="lbl">Биомасса</div></div>
+            <div class="stat"><div class="val">${info.pct.toFixed(2)}%</div><div class="lbl">Норма/сутки</div></div>
+          </div>
+          ${isFasting
+            ? `<div class="alert-box" style="text-align:center; background:rgba(239,68,68,0.14); border-color:rgba(239,68,68,0.4); color:#fca5a5;">Сегодня разгрузочный день (0 кг корма)</div>`
+            : `<div class="feed-row">
+                 <div class="feed-box">
+                   <div class="time">🌅 Утро</div>
+                   <div class="amt">${mealKg.toFixed(2)} кг</div>
+                   <div class="yn-group">
+                     <button class="yn-btn yes ${dayLog.am === 'yes' ? 'selected' : ''}" onclick="setFeed(${pool.id}, 'am', 'yes', ${mealKg.toFixed(3)})">Да</button>
+                     <button class="yn-btn no ${dayLog.am === 'no' ? 'selected' : ''}" onclick="setFeed(${pool.id}, 'am', 'no', 0)">Нет</button>
+                   </div>
                  </div>
-               </div>
-               <div class="feed-box">
-                 <div class="time">🌇 Вечер</div>
-                 <div class="amt">${mealKg.toFixed(2)} кг</div>
-                 <div class="yn-group">
-                   <button class="yn-btn yes ${dayLog.pm === 'yes' ? 'selected' : ''}" onclick="setFeed(${pool.id}, 'pm', 'yes', ${mealKg.toFixed(3)})">Да</button>
-                   <button class="yn-btn no ${dayLog.pm === 'no' ? 'selected' : ''}" onclick="setFeed(${pool.id}, 'pm', 'no', 0)">Нет</button>
+                 <div class="feed-box">
+                   <div class="time">🌇 Вечер</div>
+                   <div class="amt">${mealKg.toFixed(2)} кг</div>
+                   <div class="yn-group">
+                     <button class="yn-btn yes ${dayLog.pm === 'yes' ? 'selected' : ''}" onclick="setFeed(${pool.id}, 'pm', 'yes', ${mealKg.toFixed(3)})">Да</button>
+                     <button class="yn-btn no ${dayLog.pm === 'no' ? 'selected' : ''}" onclick="setFeed(${pool.id}, 'pm', 'no', 0)">Нет</button>
+                   </div>
                  </div>
-               </div>
-             </div>`
-        }
-        <div class="pool-footer-info">
-          <span>За неделю: <b>${(pool.weekFedKg || 0).toFixed(2)} кг</b></span>
-          <span>Всего: <b>${(pool.totalFedKg || 0).toFixed(1)} кг</b></span>
-        </div>`;
+               </div>`
+          }
+          <div class="pool-footer-info">
+            <span>За неделю: <b>${(pool.weekFedKg || 0).toFixed(2)} кг</b></span>
+            <span>Всего: <b>${(pool.totalFedKg || 0).toFixed(1)} кг</b></span>
+          </div>`;
+      }
       feedContainer.appendChild(card);
+
+      // === Вкладка 2: Бассейны и цель роста ===
+      const plan = active ? calcGrowthPlan(pool.count, pool.avgWeight, Number(pool.targetWeight) || 0, temp, fcr, feedPrice) : null;
+      let planHtml = "";
+      if (plan) {
+        const pelletsLine = Object.entries(plan.pelletKg)
+          .map(([p, kg]) => `<b>${p}</b>: ${kg.toFixed(0)} кг`)
+          .join(" • ");
+        planHtml = `
+          <div class="forecast-box">
+            <div class="f-title">🎯 Прогноз до ${pool.targetWeight} г (при КК ${fcr.toFixed(2)})</div>
+            <div class="forecast-grid">
+              <div class="f-item"><span>На 1 рыбу нужно</span><b>${plan.feedPerFishKg.toFixed(2)} кг корма</b></div>
+              <div class="f-item"><span>Всего на бассейн</span><b>${plan.totalFeedKg.toFixed(0)} кг (${plan.bags.toFixed(1)} меш.)</b></div>
+              <div class="f-item"><span>Бюджет на корм</span><b>${fmt(plan.totalCost)} сом</b></div>
+              <div class="f-item"><span>Примерный срок</span><b>~${plan.calendarDays} дн. (с учётом Вс)</b></div>
+            </div>
+            <div class="pellet-plan">Гранулы: ${pelletsLine}</div>
+          </div>`;
+      } else if (!active) {
+        planHtml = `<div style="margin-top:8px; font-size:0.76rem; color:var(--muted);">Бассейн пуст — введите количество и навеску, когда запустите рыбу.</div>`;
+      }
 
       const eCard = document.createElement("div");
       eCard.className = "pool-card";
       eCard.innerHTML = `
         <div class="pool-head">
           <div class="pool-title">${pool.name}</div>
-          <div class="pellet-tag">${info.pellet}</div>
+          <div class="${active ? 'pellet-tag' : 'empty-tag'}">${active ? info.pellet : 'Пуст'}</div>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-          <div class="field"><label>Кол-во рыбы (шт)</label>
-            <input type="number" value="${pool.count}" onchange="updatePool(${pool.id}, 'count', this.value)" />
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+          <div class="field"><label>Рыбы (шт)</label>
+            <input type="number" min="0" value="${pool.count}" onchange="updatePool(${pool.id}, 'count', this.value)" />
           </div>
-          <div class="field"><label>Средняя навеска (г)</label>
-            <input type="number" step="0.1" value="${pool.avgWeight}" onchange="updatePool(${pool.id}, 'avgWeight', this.value)" />
+          <div class="field"><label>Сейчас (г)</label>
+            <input type="number" min="0" step="0.1" value="${pool.avgWeight}" onchange="updatePool(${pool.id}, 'avgWeight', this.value)" />
           </div>
-        </div>`;
+          <div class="field"><label>Цель (г)</label>
+            <input type="number" min="0" step="50" value="${pool.targetWeight || 2000}" onchange="updatePool(${pool.id}, 'targetWeight', this.value)" />
+          </div>
+        </div>
+        ${planHtml}`;
       editContainer.appendChild(eCard);
     });
 
     document.getElementById("summaryStats").innerHTML = `
-      <div class="kv"><span>Общая биомасса (4 бассейна)</span><b>${totalBiomassAll.toFixed(1)} кг</b></div>
+      <div class="kv"><span>Общая биомасса</span><b>${totalBiomassAll.toFixed(1)} кг</b></div>
       <div class="kv"><span>Норма корма в день</span><b>${totalDailyAll.toFixed(2)} кг</b></div>
       <div class="kv"><span>Расход за 6 кормовых дней</span><b>${(totalDailyAll * 6).toFixed(1)} кг (${((totalDailyAll * 6) / 25).toFixed(1)} меш.)</b></div>
       <div class="kv"><span>Отмечено за текущую неделю</span><b>${totalWeekFedAll.toFixed(2)} кг</b></div>
@@ -521,10 +629,10 @@
   };
 
   document.getElementById("closeWeekBtn").addEventListener("click", () => {
-    const fcr = Number(fcrInput.value) || 1.1;
+    const fcr = Number(fcrInput.value) || 1.2;
     let summary = "Неделя закрыта! Новый вес:\n";
     state.pools.forEach(p => {
-      if (p.count > 0 && p.weekFedKg > 0) {
+      if (isPoolActive(p) && p.weekFedKg > 0) {
         const gainPerFishG = ((p.weekFedKg / fcr) * 1000) / p.count;
         p.avgWeight = Number((p.avgWeight + gainPerFishG).toFixed(1));
         summary += `• ${p.name}: +${gainPerFishG.toFixed(1)} г → ${p.avgWeight} г\n`;
@@ -545,7 +653,8 @@
   });
 
   waterInput.addEventListener("change", () => { state.waterTemp = Number(waterInput.value) || 0; render(); saveState(); });
-  fcrInput.addEventListener("change", () => { state.fcr = Number(fcrInput.value) || 1.1; saveState(); });
+  fcrInput.addEventListener("change", () => { state.fcr = Number(fcrInput.value) || 1.2; render(); saveState(); });
+  feedPriceInput.addEventListener("change", () => { state.feedPrice = Number(feedPriceInput.value) || 0; render(); saveState(); });
   dateInput.addEventListener("change", () => { fastingToggle.checked = isSunday(dateInput.value); syncFastingUI(); render(); });
   fastingToggle.addEventListener("change", () => { syncFastingUI(); render(); });
 
